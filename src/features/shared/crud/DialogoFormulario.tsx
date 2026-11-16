@@ -108,6 +108,7 @@ export function DialogoFormulario({
           <LoadingButton
             type="submit"
             form={formularioId}
+            formNoValidate
             variant="contained"
             loading={guardando}
           >
@@ -119,6 +120,7 @@ export function DialogoFormulario({
       <Box
         id={formularioId}
         component="form"
+        noValidate
         onSubmit={async (evento) => {
           evento.preventDefault();
           if (esquema) {

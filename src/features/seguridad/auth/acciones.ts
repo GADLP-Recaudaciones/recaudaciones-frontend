@@ -3,8 +3,10 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { datosConexionDesde } from "@/lib/http/conexion";
+import { validarFormulario } from "@/features/shared/schemas/zod";
 import { MENSAJES, RUTAS } from "../comun/constantes";
 import type { ResultadoLogin } from "./tipos";
+import { loginSchema } from "./schemas/login.schema";
 import { mensajeSeguro } from "./services/errores";
 import {
   cerrarSesionEnBackend,
@@ -59,13 +61,16 @@ export async function iniciarSesionAction(
   password: string,
   destino?: string,
 ): Promise<ResultadoLogin> {
-  const usuarioNormalizado = username.trim();
-  if (!usuarioNormalizado || !password) {
+  const validacion = validarFormulario(loginSchema, { username, password });
+  if (!validacion.ok) {
     return {
       ok: false,
-      mensaje: "Completa el usuario y la contraseña.",
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
     };
   }
+
+  const usuarioNormalizado = username.trim();
 
   try {
     const sesionBackend = await iniciarSesionEnBackend(

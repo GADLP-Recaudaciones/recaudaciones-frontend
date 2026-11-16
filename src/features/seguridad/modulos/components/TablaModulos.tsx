@@ -1,5 +1,6 @@
 "use client";
 
+import { moduloSchema } from "../schemas/modulo.schema";
 import { useMemo, useState } from "react";
 import { Alert, Stack } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
@@ -14,10 +15,12 @@ import { PERMISOS } from "../../comun/constantes";
 import { useSession } from "../../auth/components/SessionProvider";
 import { useListadoSeguridad } from "../../comun/hooks/useListadoSeguridad";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
-import {
-  DialogoFormulario,
-  type CampoFormulario,
-} from "../../comun/components/DialogoFormulario";
+import { DialogoFormulario } from "@/features/shared/crud/DialogoFormulario";
+import type {
+  CampoFormulario,
+  ValoresFormulario,
+} from "@/features/shared/crud/tipos";
+import { texto } from "@/features/shared/schemas/campos";
 import { SelectorEstado } from "../../comun/components/SelectorEstado";
 import { textoOMa } from "../../comun/utilidades";
 import type { ModuloSeguridad } from "../tipos";
@@ -55,8 +58,7 @@ const CAMPOS: CampoFormulario[] = [
   {
     nombre: "descripcion",
     etiqueta: "Descripción",
-    multiline: true,
-    filas: 3,
+    tipo: "multiline",
   },
 ];
 
@@ -75,6 +77,7 @@ export function TablaModulos() {
   }>({ abierto: false, modulo: null });
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
+  const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
   const [porCambiarEstado, setPorCambiarEstado] = useState<ModuloSeguridad | null>(null);
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
 
@@ -121,6 +124,7 @@ export function TablaModulos() {
                 label="Editar"
                 onClick={() => {
                   setErrorFormulario(null);
+                  setErroresCampo({});
                   setFormulario({ abierto: true, modulo: parametros.row });
                 }}
               />,
@@ -149,31 +153,34 @@ export function TablaModulos() {
     [puede],
   );
 
-  const guardar = async (valores: Record<string, string>) => {
+  const guardar = async (valores: ValoresFormulario) => {
     setGuardando(true);
     setErrorFormulario(null);
+    setErroresCampo({});
 
     const resultado = formulario.modulo
       ? await actualizarModuloAction(formulario.modulo.id, {
-          nombre: valores.nombre,
-          codigo: valores.codigo,
-          ruta: valores.ruta,
-          descripcion: valores.descripcion,
+          nombre: texto(valores.nombre),
+          codigo: texto(valores.codigo),
+          ruta: texto(valores.ruta),
+          descripcion: texto(valores.descripcion),
         })
       : await crearModuloAction({
-          nombre: valores.nombre,
-          codigo: valores.codigo,
-          ruta: valores.ruta,
-          descripcion: valores.descripcion,
+          nombre: texto(valores.nombre),
+          codigo: texto(valores.codigo),
+          ruta: texto(valores.ruta),
+          descripcion: texto(valores.descripcion),
         });
 
     setGuardando(false);
     if (resultado.ok) {
       toast.success(resultado.mensaje);
+      setErroresCampo({});
       setFormulario({ abierto: false, modulo: null });
       listado.recargar();
     } else {
       setErrorFormulario(resultado.mensaje);
+      setErroresCampo(resultado.errores ?? {});
     }
   };
 
@@ -218,6 +225,7 @@ export function TablaModulos() {
           puede(PERMISOS.moduloCrear)
             ? () => {
                 setErrorFormulario(null);
+                  setErroresCampo({});
                 setFormulario({ abierto: true, modulo: null });
               }
             : undefined
@@ -245,9 +253,12 @@ export function TablaModulos() {
         }}
         guardando={guardando}
         error={errorFormulario}
+        esquema={moduloSchema}
+        erroresServidor={erroresCampo}
         textoGuardar={formulario.modulo ? "Guardar cambios" : "Registrar"}
         onCerrar={() => {
-          if (!guardando) setFormulario({ abierto: false, modulo: null });
+          if (!guardando) setErroresCampo({});
+      setFormulario({ abierto: false, modulo: null });
         }}
         onGuardar={guardar}
       />

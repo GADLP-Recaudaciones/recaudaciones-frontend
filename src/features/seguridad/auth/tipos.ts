@@ -61,4 +61,8 @@ export interface SesionServidor {
 /** Resultado de la Server Action de login. */
 export type ResultadoLogin =
   | { ok: true; redireccion: string }
-  | { ok: false; mensaje: string };
+  | {
+      ok: false;
+      mensaje: string;
+      errores?: Record<string, string>;
+    };

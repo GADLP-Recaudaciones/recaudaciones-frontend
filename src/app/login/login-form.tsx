@@ -14,6 +14,8 @@ import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import { useToast } from "@/common/components/ToastProvider";
 import { iniciarSesionAction } from "@/features/seguridad/auth/acciones";
+import { loginSchema } from "@/features/seguridad/auth/schemas/login.schema";
+import { validarFormulario } from "@/features/shared/schemas/zod";
 import styles from "./login.module.css";
 
 /**
@@ -36,8 +38,18 @@ export function LoginForm({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  const limpiarError = (campo: string) => {
+    setErroresCampo((previos) => {
+      if (!previos[campo]) return previos;
+      const siguientes = { ...previos };
+      delete siguientes[campo];
+      return siguientes;
+    });
+  };
 
   const aviso =
     motivo === "sesion"
@@ -50,17 +62,21 @@ export function LoginForm({
     evento.preventDefault();
     setError("");
 
-    if (!username.trim() || !password) {
+    const validacion = validarFormulario(loginSchema, { username, password });
+    if (!validacion.ok) {
+      setErroresCampo(validacion.errores);
+      setError(validacion.mensaje);
       toast.warning("Completa los campos obligatorios");
-      setError("Completa los campos obligatorios");
       return;
     }
+    setErroresCampo({});
 
     setLoading(true);
     try {
       const resultado = await iniciarSesionAction(username, password, destino);
       if (!resultado.ok) {
         setError(resultado.mensaje);
+        setErroresCampo(resultado.errores ?? {});
         toast.error(resultado.mensaje);
         return;
       }
@@ -146,32 +162,38 @@ export function LoginForm({
           <form onSubmit={handleSubmit} className={styles.form}>
             <label htmlFor="username">Usuario</label>
             <div
-              className={`${styles.inputWrap} ${error && !username ? styles.inputError : ""}`}
+              className={`${styles.inputWrap} ${erroresCampo.username ? styles.inputError : ""}`}
             >
               <PersonOutlineRoundedIcon />
               <input
                 id="username"
                 type="text"
                 value={username}
-                onChange={(evento) => setUsername(evento.target.value)}
+                onChange={(evento) => {
+                  setUsername(evento.target.value);
+                  limpiarError("username");
+                }}
                 placeholder="Ingrese su nombre de usuario"
                 autoComplete="username"
               />
             </div>
-            {error && !username && (
-              <span className={styles.fieldError}>Este campo es requerido</span>
-            )}
+            {erroresCampo.username ? (
+              <span className={styles.fieldError}>{erroresCampo.username}</span>
+            ) : null}
 
             <label htmlFor="password">Contraseña</label>
             <div
-              className={`${styles.inputWrap} ${error && !password ? styles.inputError : ""}`}
+              className={`${styles.inputWrap} ${erroresCampo.password ? styles.inputError : ""}`}
             >
               <LockOutlinedIcon />
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}
                 value={password}
-                onChange={(evento) => setPassword(evento.target.value)}
+                onChange={(evento) => {
+                  setPassword(evento.target.value);
+                  limpiarError("password");
+                }}
                 placeholder="Ingrese su contraseña"
                 autoComplete="current-password"
               />
@@ -184,11 +206,11 @@ export function LoginForm({
                 {showPassword ? <VisibilityOutlinedIcon /> : <VisibilityOffOutlinedIcon />}
               </button>
             </div>
-            {error && !password && (
-              <span className={styles.fieldError}>Este campo es requerido</span>
-            )}
+            {erroresCampo.password ? (
+              <span className={styles.fieldError}>{erroresCampo.password}</span>
+            ) : null}
 
-            {error && username && password ? (
+            {error && !erroresCampo.username && !erroresCampo.password ? (
               <p className={styles.formError} role="alert">
                 {error}
               </p>

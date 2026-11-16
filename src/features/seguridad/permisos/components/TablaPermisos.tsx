@@ -1,5 +1,6 @@
 "use client";
 
+import { permisoSchema } from "../schemas/permiso.schema";
 import { useMemo, useState } from "react";
 import { Alert, Stack } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
@@ -14,10 +15,12 @@ import { PERMISOS } from "../../comun/constantes";
 import { useSession } from "../../auth/components/SessionProvider";
 import { useListadoSeguridad } from "../../comun/hooks/useListadoSeguridad";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
-import {
-  DialogoFormulario,
-  type CampoFormulario,
-} from "../../comun/components/DialogoFormulario";
+import { DialogoFormulario } from "@/features/shared/crud/DialogoFormulario";
+import type {
+  CampoFormulario,
+  ValoresFormulario,
+} from "@/features/shared/crud/tipos";
+import { texto } from "@/features/shared/schemas/campos";
 import { SelectorEstado } from "../../comun/components/SelectorEstado";
 import type { PermisoSeguridad } from "../tipos";
 import {
@@ -46,8 +49,7 @@ const CAMPOS: CampoFormulario[] = [
     nombre: "descripcion",
     etiqueta: "Descripción",
     requerido: true,
-    multiline: true,
-    filas: 3,
+    tipo: "multiline",
   },
 ];
 
@@ -66,6 +68,7 @@ export function TablaPermisos() {
   }>({ abierto: false, permiso: null });
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
+  const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
   const [porCambiarEstado, setPorCambiarEstado] = useState<PermisoSeguridad | null>(null);
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
 
@@ -98,6 +101,7 @@ export function TablaPermisos() {
                 label="Editar"
                 onClick={() => {
                   setErrorFormulario(null);
+                  setErroresCampo({});
                   setFormulario({ abierto: true, permiso: parametros.row });
                 }}
               />,
@@ -126,27 +130,30 @@ export function TablaPermisos() {
     [puede],
   );
 
-  const guardar = async (valores: Record<string, string>) => {
+  const guardar = async (valores: ValoresFormulario) => {
     setGuardando(true);
     setErrorFormulario(null);
+    setErroresCampo({});
 
     const resultado = formulario.permiso
       ? await actualizarPermisoAction(formulario.permiso.id, {
-          codigo: valores.codigo,
-          descripcion: valores.descripcion,
+          codigo: texto(valores.codigo),
+          descripcion: texto(valores.descripcion),
         })
       : await crearPermisoAction({
-          codigo: valores.codigo,
-          descripcion: valores.descripcion,
+          codigo: texto(valores.codigo),
+          descripcion: texto(valores.descripcion),
         });
 
     setGuardando(false);
     if (resultado.ok) {
       toast.success(resultado.mensaje);
+      setErroresCampo({});
       setFormulario({ abierto: false, permiso: null });
       listado.recargar();
     } else {
       setErrorFormulario(resultado.mensaje);
+      setErroresCampo(resultado.errores ?? {});
     }
   };
 
@@ -191,6 +198,7 @@ export function TablaPermisos() {
           puede(PERMISOS.permisoCrear)
             ? () => {
                 setErrorFormulario(null);
+                  setErroresCampo({});
                 setFormulario({ abierto: true, permiso: null });
               }
             : undefined
@@ -216,9 +224,12 @@ export function TablaPermisos() {
         }}
         guardando={guardando}
         error={errorFormulario}
+        esquema={permisoSchema}
+        erroresServidor={erroresCampo}
         textoGuardar={formulario.permiso ? "Guardar cambios" : "Registrar"}
         onCerrar={() => {
-          if (!guardando) setFormulario({ abierto: false, permiso: null });
+          if (!guardando) setErroresCampo({});
+      setFormulario({ abierto: false, permiso: null });
         }}
         onGuardar={guardar}
       />

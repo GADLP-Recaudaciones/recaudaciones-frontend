@@ -45,6 +45,7 @@ El seed [`docs/seguridad/seed-fase2.sql`](../seguridad/seed-fase2.sql) crea los
 src/features/catalogos/
 ├── bancos/
 │   ├── components/TablaBancos.tsx
+│   ├── schemas/banco.schema.ts
 │   ├── services/servicio-bancos.ts
 │   ├── tipos.ts
 │   └── acciones.ts
@@ -61,6 +62,7 @@ src/features/catalogos/
 src/features/aranceles/
 ├── tipos-tramite/
 │   ├── components/TablaTiposTramite.tsx
+│   ├── schemas/tipo-tramite.schema.ts
 │   ├── services/servicio-tipos-tramite.ts
 │   ├── tipos.ts
 │   └── acciones.ts
@@ -68,6 +70,7 @@ src/features/aranceles/
 ├── detalles/
 ├── tarifas/
 │   ├── components/TablaTarifas.tsx
+│   ├── schemas/tarifa.schema.ts
 │   ├── services/servicio-tarifas.ts
 │   ├── tipos.ts
 │   ├── acciones.ts
@@ -78,10 +81,11 @@ src/features/aranceles/
 
 src/features/shared/crud/
 ├── tipos.ts                    # CampoFormulario, ValoresFormulario
-├── DialogoFormulario.tsx       # formulario genérico
+├── DialogoFormulario.tsx       # formulario genérico + errores Zod
 └── TablaRecurso.tsx            # listado + diálogos + estado
 
-src/features/shared/schemas/campos.ts    # validaciones compartidas
+src/features/shared/schemas/campos.ts    # normalización compartida
+src/features/shared/schemas/zod.ts       # helpers Zod + validarFormulario
 src/features/shared/utils/opciones.ts    # etiquetas de selects
 src/features/seguridad/                  # auth, usuarios, roles, módulos, permisos, sesiones
 src/types/audit.types.ts                 # tipo Auditoria compartido
@@ -90,17 +94,40 @@ src/types/audit.types.ts                 # tipo Auditoria compartido
 Cada subdominio repite la estructura de Seguridad:
 
 - `components/` → tabla y formulario del recurso.
+- `schemas/` → esquema Zod del formulario.
 - `services/` → llamadas HTTP server-only.
 - `tipos.ts` → entidad y DTO.
-- `acciones.ts` → Server Actions con validación de permiso.
+- `acciones.ts` → Server Actions con validación de permiso y Zod.
 
 Las páginas solo importan el componente; no contienen lógica de datos.
+
+## 5. Validación con Zod
+
+Cada formulario declara su esquema en `<recurso>/schemas/*.schema.ts`. El
+diálogo genérico valida antes de llamar a la Server Action y muestra el error
+debajo de cada campo:
+
+```tsx
+<TablaRecurso<Banco>
+  cargar={listarBancosAction}
+  esquema={bancoSchema}
+  ...
+/>
+```
+
+La misma validación se ejecuta en la Server Action, por lo que no se puede
+saltar llamando la acción directamente. `validarFormulario` devuelve
+`{ ok: false, mensaje, errores }` y `TablaRecurso` pinta esos errores por
+campo.
+
+Los helpers (`textoRequerido`, `idRequerido`, `numeroRequerido`,
+`fechaRequerida`, etc.) viven en `features/shared/schemas/zod.ts`.
 
 Cada página `page.tsx` es un Server Component que exige `X_VER` antes de
 renderizar. Las tablas son client components que consumen Server Actions; el
 JWT sigue en cookie httpOnly.
 
-## 5. Decisiones
+## 6. Decisiones
 
 - Los selects de relaciones se cargan una vez en el layout del área
   (`CatalogoOpcionesProvider` / `ArancelOpcionesProvider`), no por fila.
@@ -112,7 +139,7 @@ JWT sigue en cookie httpOnly.
   subscriber global (ver `CAMBIOS-BACKEND.md`), porque el UUID fijo de los
   controladores no existía en la base.
 
-## 6. Pendientes conscientes
+## 7. Pendientes conscientes
 
 - El endpoint `POST /catalogos/calendario/rango` existe pero la interfaz solo
   da de alta fechas individuales; falta el diálogo de rango.

@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { arancelGeneralSchema } from "./schemas/arancel-general.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -29,6 +31,15 @@ export async function listarArancelesGeneralesAction(
 export async function crearArancelGeneralAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(arancelGeneralSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const datos = {
     dependencia_id: texto(valores.dependencia_id),
     nro_arancel_gral: texto(valores.nro_arancel_gral),
@@ -36,7 +47,7 @@ export async function crearArancelGeneralAction(
     cuenta_destino_id: opcional(valores.cuenta_destino_id),
   };
   if (!datos.dependencia_id || !datos.nro_arancel_gral || !datos.descripcion) {
-    return { ok: false, mensaje: "Dependencia, número y descripción son obligatorios." };
+    return { ok: false, mensaje: "Dependencia, nÃºmero y descripciÃ³n son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.arancelGeneralGestionar,
@@ -52,6 +63,15 @@ export async function actualizarArancelGeneralAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(arancelGeneralSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.arancelGeneralGestionar,
     async ({ token }) => {
@@ -77,3 +97,4 @@ export async function cambiarEstadoArancelGeneralAction(id: string): Promise<Res
     [RUTAS.arancelGenerales],
   );
 }
+

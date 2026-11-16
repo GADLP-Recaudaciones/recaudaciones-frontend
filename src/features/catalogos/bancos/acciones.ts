@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { bancoSchema } from "./schemas/banco.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -28,6 +30,15 @@ export async function listarBancosAction(
 export async function crearBancoAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(bancoSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const nombre = texto(valores.nombre);
   if (!nombre) return { ok: false, mensaje: "El nombre del banco es obligatorio." };
   return ejecutarAccion(
@@ -47,6 +58,15 @@ export async function actualizarBancoAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(bancoSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.bancoGestionar,
     async ({ token }) => {
@@ -70,3 +90,4 @@ export async function cambiarEstadoBancoAction(id: string): Promise<ResultadoAcc
     [RUTAS.catalogoBancos],
   );
 }
+

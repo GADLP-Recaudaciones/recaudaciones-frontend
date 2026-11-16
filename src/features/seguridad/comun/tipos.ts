@@ -52,7 +52,12 @@ export interface ParametrosListado {
  */
 export type ResultadoAccion =
   | { ok: true; mensaje: string }
-  | { ok: false; mensaje: string };
+  | {
+      ok: false;
+      mensaje: string;
+      /** Errores por campo devueltos por la validación Zod del servidor. */
+      errores?: Record<string, string>;
+    };
 
 /**
  * Resultado de una Server Action de listado.

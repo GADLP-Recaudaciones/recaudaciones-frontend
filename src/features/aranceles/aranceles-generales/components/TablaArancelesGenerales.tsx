@@ -1,5 +1,6 @@
 "use client";
 
+import { arancelGeneralSchema } from "../schemas/arancel-general.schema";
 /**
  * Módulo: Aranceles
  * Archivo: TablaArancelesGenerales.tsx
@@ -82,6 +83,7 @@ export function TablaArancelesGenerales() {
   return (
     <TablaRecurso<ArancelGeneral>
       cargar={listarArancelesGeneralesAction}
+      esquema={arancelGeneralSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

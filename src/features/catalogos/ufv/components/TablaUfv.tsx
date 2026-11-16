@@ -1,5 +1,6 @@
 "use client";
 
+import { ufvSchema } from "../schemas/ufv.schema";
 /**
  * Módulo: Catálogos
  * Archivo: TablaUfv.tsx
@@ -71,6 +72,7 @@ export function TablaUfv() {
   return (
     <TablaRecurso<Ufv>
       cargar={listarUfvAction}
+      esquema={ufvSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

@@ -1,5 +1,6 @@
 "use client";
 
+import { interesSchema } from "../schemas/interes.schema";
 /**
  * Módulo: Catálogos
  * Archivo: TablaIntereses.tsx
@@ -69,6 +70,7 @@ export function TablaIntereses() {
   return (
     <TablaRecurso<Interes>
       cargar={listarInteresesAction}
+      esquema={interesSchema}
       columnas={columnas}
       campos={CAMPOS_INTERES}
       valoresIniciales={(fila) => ({

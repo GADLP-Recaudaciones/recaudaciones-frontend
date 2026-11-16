@@ -1,5 +1,6 @@
 "use client";
 
+import { cuentaBancariaSchema } from "../schemas/cuenta-bancaria.schema";
 /**
  * Módulo: Catálogos
  * Archivo: TablaCuentasBancarias.tsx
@@ -78,6 +79,7 @@ export function TablaCuentasBancarias() {
   return (
     <TablaRecurso<CuentaBancaria>
       cargar={listarCuentasBancariasAction}
+      esquema={cuentaBancariaSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

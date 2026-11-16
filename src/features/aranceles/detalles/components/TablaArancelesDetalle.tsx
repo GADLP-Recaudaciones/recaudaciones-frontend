@@ -1,5 +1,6 @@
 "use client";
 
+import { arancelDetalleSchema } from "../schemas/arancel-detalle.schema";
 /**
  * Módulo: Aranceles
  * Archivo: TablaArancelesDetalle.tsx
@@ -92,6 +93,7 @@ export function TablaArancelesDetalle() {
   return (
     <TablaRecurso<ArancelDetalle>
       cargar={listarArancelesDetalleAction}
+      esquema={arancelDetalleSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

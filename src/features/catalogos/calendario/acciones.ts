@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { calendarioSchema } from "./schemas/calendario.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -28,6 +30,15 @@ export async function listarCalendarioAction(
 export async function crearCalendarioAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(calendarioSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const fecha = texto(valores.fecha);
   if (!fecha) return { ok: false, mensaje: "La fecha es obligatoria." };
   return ejecutarAccion(
@@ -48,6 +59,15 @@ export async function actualizarCalendarioAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(calendarioSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.calendarioGestionar,
     async ({ token }) => {
@@ -72,3 +92,4 @@ export async function cambiarEstadoCalendarioAction(id: string): Promise<Resulta
     [RUTAS.catalogoCalendario],
   );
 }
+

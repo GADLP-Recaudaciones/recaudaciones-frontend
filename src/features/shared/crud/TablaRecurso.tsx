@@ -18,6 +18,7 @@ import type {
   ResultadoListado,
 } from "@/features/seguridad/comun/tipos";
 import { DialogoFormulario } from "./DialogoFormulario";
+import type { EsquemaFormulario } from "@/features/shared/schemas/zod";
 import type {
   CampoFormulario,
   PermisosRecurso,
@@ -37,6 +38,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   columnas,
   campos,
   valoresIniciales,
+  esquema,
   crear,
   actualizar,
   cambiarEstado,
@@ -51,6 +53,8 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   columnas: GridColDef<T>[];
   campos: CampoFormulario[];
   valoresIniciales: (fila: T | null) => ValoresFormulario;
+  /** Esquema Zod que valida el formulario antes de enviarlo. */
+  esquema?: EsquemaFormulario;
   crear: (valores: ValoresFormulario) => Promise<ResultadoAccion>;
   actualizar: (id: string, valores: ValoresFormulario) => Promise<ResultadoAccion>;
   cambiarEstado: (id: string) => Promise<ResultadoAccion>;
@@ -75,6 +79,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   }>({ abierto: false, fila: null });
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
+  const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
 
   const [porCambiarEstado, setPorCambiarEstado] = useState<T | null>(null);
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
@@ -99,6 +104,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
                 label="Editar"
                 onClick={() => {
                   setErrorFormulario(null);
+                  setErroresCampo({});
                   setFormulario({ abierto: true, fila: parametros.row });
                 }}
               />,
@@ -138,10 +144,12 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
     setGuardando(false);
     if (resultado.ok) {
       toast.success(resultado.mensaje);
+      setErroresCampo({});
       setFormulario({ abierto: false, fila: null });
       listado.recargar();
     } else {
       setErrorFormulario(resultado.mensaje);
+      setErroresCampo(resultado.errores ?? {});
     }
   };
 
@@ -190,6 +198,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
           puede(permisos.crear)
             ? () => {
                 setErrorFormulario(null);
+                setErroresCampo({});
                 setFormulario({ abierto: true, fila: null });
               }
             : undefined
@@ -205,6 +214,8 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         valoresIniciales={valoresIniciales(formulario.fila)}
         guardando={guardando}
         error={errorFormulario}
+        esquema={esquema}
+        erroresServidor={erroresCampo}
         textoGuardar={formulario.fila ? "Guardar cambios" : "Registrar"}
         onCerrar={() => {
           if (!guardando) setFormulario({ abierto: false, fila: null });

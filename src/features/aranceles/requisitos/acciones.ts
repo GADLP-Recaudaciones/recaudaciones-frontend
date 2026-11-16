@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { arancelRequisitoSchema } from "./schemas/arancel-requisito.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -29,6 +31,15 @@ export async function listarArancelesRequisitoAction(
 export async function crearArancelRequisitoAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(arancelRequisitoSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const datos = {
     tipo_tramite_id: texto(valores.tipo_tramite_id),
     requisito_catalogo_id: texto(valores.requisito_catalogo_id),
@@ -36,13 +47,13 @@ export async function crearArancelRequisitoAction(
     orden: Math.max(1, Math.trunc(numero(valores.orden))),
   };
   if (!datos.tipo_tramite_id || !datos.requisito_catalogo_id) {
-    return { ok: false, mensaje: "Tipo de trámite y requisito son obligatorios." };
+    return { ok: false, mensaje: "Tipo de trÃ¡mite y requisito son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.arancelRequisitoGestionar,
     async ({ token }) => {
       const respuesta = await crearArancelRequisito(token, datos);
-      return respuesta.message || "Requisito del trámite registrado correctamente.";
+      return respuesta.message || "Requisito del trÃ¡mite registrado correctamente.";
     },
     [RUTAS.arancelRequisitos],
   );
@@ -52,6 +63,15 @@ export async function actualizarArancelRequisitoAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(arancelRequisitoSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.arancelRequisitoGestionar,
     async ({ token }) => {
@@ -61,7 +81,7 @@ export async function actualizarArancelRequisitoAction(
         obligatorio: valores.obligatorio === true,
         orden: Math.max(1, Math.trunc(numero(valores.orden))),
       });
-      return respuesta.message || "Requisito del trámite actualizado correctamente.";
+      return respuesta.message || "Requisito del trÃ¡mite actualizado correctamente.";
     },
     [RUTAS.arancelRequisitos],
   );
@@ -77,3 +97,4 @@ export async function cambiarEstadoArancelRequisitoAction(id: string): Promise<R
     [RUTAS.arancelRequisitos],
   );
 }
+

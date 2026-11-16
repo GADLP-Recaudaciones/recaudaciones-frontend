@@ -1,5 +1,6 @@
 "use client";
 
+import { requisitoCatalogoSchema } from "../schemas/requisito.schema";
 /**
  * Módulo: Catálogos
  * Archivo: TablaRequisitos.tsx
@@ -48,6 +49,7 @@ export function TablaRequisitos() {
   return (
     <TablaRecurso<RequisitoCatalogo>
       cargar={listarRequisitosCatalogoAction}
+      esquema={requisitoCatalogoSchema}
       columnas={columnas}
       campos={CAMPOS_REQUISITO}
       valoresIniciales={(fila) => ({

@@ -1,5 +1,6 @@
 "use client";
 
+import { arancelRangoSchema } from "../schemas/arancel-rango.schema";
 /**
  * Módulo: Aranceles
  * Archivo: TablaArancelesRango.tsx
@@ -81,6 +82,7 @@ export function TablaArancelesRango() {
   return (
     <TablaRecurso<ArancelRango>
       cargar={listarArancelesRangoAction}
+      esquema={arancelRangoSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

@@ -1,5 +1,6 @@
 "use client";
 
+import { bancoSchema } from "../schemas/banco.schema";
 /**
  * Módulo: Catálogos
  * Archivo: TablaBancos.tsx
@@ -42,6 +43,7 @@ export function TablaBancos() {
   return (
     <TablaRecurso<Banco>
       cargar={listarBancosAction}
+      esquema={bancoSchema}
       columnas={columnas}
       campos={CAMPOS_BANCO}
       valoresIniciales={(fila) => ({

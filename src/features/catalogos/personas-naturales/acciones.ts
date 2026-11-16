@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { personaNaturalSchema } from "./schemas/persona-natural.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -29,6 +31,15 @@ export async function listarPersonasNaturalesAction(
 export async function crearPersonaNaturalAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(personaNaturalSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const datos = {
     tipo_documento: texto(valores.tipo_documento),
     numero_documento: texto(valores.numero_documento),
@@ -45,7 +56,7 @@ export async function crearPersonaNaturalAction(
     estado_civil: "NO DECLARADO",
   };
   if (!datos.tipo_documento || !datos.numero_documento || !datos.nombres) {
-    return { ok: false, mensaje: "Tipo y número de documento y nombres son obligatorios." };
+    return { ok: false, mensaje: "Tipo y nÃºmero de documento y nombres son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.personaNaturalGestionar,
@@ -61,6 +72,15 @@ export async function actualizarPersonaNaturalAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(personaNaturalSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.personaNaturalGestionar,
     async ({ token }) => {
@@ -94,3 +114,4 @@ export async function cambiarEstadoPersonaNaturalAction(id: string): Promise<Res
     [RUTAS.catalogoPersonasNaturales],
   );
 }
+

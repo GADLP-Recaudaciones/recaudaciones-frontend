@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { tarifaSchema } from "./schemas/tarifa.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -28,6 +30,15 @@ export async function listarTarifasAction(
 export async function crearTarifaAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(tarifaSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const datos = {
     arancel_det_id: texto(valores.arancel_det_id),
     vigente_desde: texto(valores.vigente_desde),
@@ -52,6 +63,15 @@ export async function actualizarTarifaAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(tarifaSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.tarifaGestionar,
     async ({ token }) => {
@@ -78,3 +98,4 @@ export async function cambiarEstadoTarifaAction(id: string): Promise<ResultadoAc
     [RUTAS.arancelTarifas],
   );
 }
+

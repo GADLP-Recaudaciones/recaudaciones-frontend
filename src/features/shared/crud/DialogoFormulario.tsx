@@ -8,12 +8,17 @@ import {
   Button,
   Checkbox,
   FormControlLabel,
+  FormHelperText,
   Grid,
   MenuItem,
   TextField,
 } from "@mui/material";
 import { FormModal } from "@/common/components/FormModal";
 import { LoadingButton } from "@/common/components/LoadingButton";
+import {
+  validarFormulario,
+  type EsquemaFormulario,
+} from "@/features/shared/schemas/zod";
 import type {
   CampoFormulario,
   ValorFormulario,
@@ -34,6 +39,8 @@ export function DialogoFormulario({
   valoresIniciales,
   guardando,
   error,
+  esquema,
+  erroresServidor,
   textoGuardar = "Guardar",
   onCerrar,
   onGuardar,
@@ -44,23 +51,48 @@ export function DialogoFormulario({
   valoresIniciales: ValoresFormulario;
   guardando: boolean;
   error: string | null;
+  /** Esquema Zod del recurso; valida antes de llamar a la Server Action. */
+  esquema?: EsquemaFormulario;
+  /** Errores por campo devueltos por el servidor. */
+  erroresServidor?: Record<string, string>;
   textoGuardar?: string;
   onCerrar: () => void;
   onGuardar: (valores: ValoresFormulario) => Promise<void>;
 }) {
   const [valores, setValores] = useState<ValoresFormulario>(valoresIniciales);
+  const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
   const formularioId = "formulario-recurso";
   const claveValores = JSON.stringify(valoresIniciales);
 
   useEffect(() => {
-    if (abierto) setValores(valoresIniciales);
+    if (abierto) {
+      setValores(valoresIniciales);
+      setErroresCampo({});
+    }
     // `claveValores` resume los valores sin depender de su identidad.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto, claveValores]);
 
+  // Integra los errores que devuelve la Server Action en el mismo estado
+  // local, para que se limpien al corregir el campo.
+  useEffect(() => {
+    if (erroresServidor && Object.keys(erroresServidor).length > 0) {
+      setErroresCampo((previos) => ({ ...previos, ...erroresServidor }));
+    }
+  }, [erroresServidor]);
+
   const cambiar = (nombre: string, valor: ValorFormulario) => {
     setValores((previos) => ({ ...previos, [nombre]: valor }));
+    setErroresCampo((previos) => {
+      if (!previos[nombre]) return previos;
+      const siguientes = { ...previos };
+      delete siguientes[nombre];
+      return siguientes;
+    });
   };
+
+  const errorDeCampo = (nombre: string): string | undefined =>
+    erroresCampo[nombre];
 
   return (
     <FormModal
@@ -89,6 +121,14 @@ export function DialogoFormulario({
         component="form"
         onSubmit={async (evento) => {
           evento.preventDefault();
+          if (esquema) {
+            const validacion = validarFormulario(esquema, valores);
+            if (!validacion.ok) {
+              setErroresCampo(validacion.errores);
+              return;
+            }
+          }
+          setErroresCampo({});
           await onGuardar(valores);
         }}
       >
@@ -117,7 +157,11 @@ export function DialogoFormulario({
                     }
                     label={campo.etiqueta}
                   />
-                  {campo.ayuda ? (
+                  {errorDeCampo(campo.nombre) ? (
+                    <FormHelperText error sx={{ ml: 4 }}>
+                      {errorDeCampo(campo.nombre)}
+                    </FormHelperText>
+                  ) : campo.ayuda ? (
                     <Box sx={{ color: "text.secondary", fontSize: 12, ml: 4 }}>
                       {campo.ayuda}
                     </Box>
@@ -139,7 +183,8 @@ export function DialogoFormulario({
                       cambiar(campo.nombre, evento.target.value)
                     }
                     required={campo.requerido}
-                    helperText={campo.ayuda}
+                    error={Boolean(errorDeCampo(campo.nombre))}
+                    helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
                   >
                     <MenuItem value="">
                       <em>Sin seleccionar</em>
@@ -168,6 +213,7 @@ export function DialogoFormulario({
                   required={campo.requerido}
                   multiline={campo.tipo === "multiline"}
                   rows={campo.tipo === "multiline" ? 3 : undefined}
+                  error={Boolean(errorDeCampo(campo.nombre))}
                   slotProps={{
                     htmlInput: {
                       maxLength: campo.maxLength,
@@ -176,7 +222,7 @@ export function DialogoFormulario({
                       step: campo.step,
                     },
                   }}
-                  helperText={campo.ayuda}
+                  helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
                 />
               </Grid>
             );

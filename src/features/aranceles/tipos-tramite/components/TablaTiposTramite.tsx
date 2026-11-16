@@ -1,5 +1,6 @@
 "use client";
 
+import { tipoTramiteSchema } from "../schemas/tipo-tramite.schema";
 /**
  * Módulo: Aranceles
  * Archivo: TablaTiposTramite.tsx
@@ -80,6 +81,7 @@ export function TablaTiposTramite() {
   return (
     <TablaRecurso<TipoTramite>
       cargar={listarTiposTramiteAction}
+      esquema={tipoTramiteSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

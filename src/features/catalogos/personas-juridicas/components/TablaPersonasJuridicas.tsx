@@ -1,5 +1,6 @@
 "use client";
 
+import { personaJuridicaSchema } from "../schemas/persona-juridica.schema";
 /**
  * Módulo: Catálogos
  * Archivo: TablaPersonasJuridicas.tsx
@@ -59,6 +60,7 @@ export function TablaPersonasJuridicas() {
   return (
     <TablaRecurso<PersonaJuridica>
       cargar={listarPersonasJuridicasAction}
+      esquema={personaJuridicaSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

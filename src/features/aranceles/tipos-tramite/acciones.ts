@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { tipoTramiteSchema } from "./schemas/tipo-tramite.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -13,7 +15,7 @@ import {
   cambiarEstadoTipoTramite,
 } from "./services/servicio-tipos-tramite";
 
-/* ------------------------------------------------------------ Tipos de trámite */
+/* ------------------------------------------------------------ Tipos de trÃ¡mite */
 export async function listarTiposTramiteAction(
   parametros: ParametrosListado,
 ): Promise<ResultadoListado<TipoTramite>> {
@@ -28,6 +30,15 @@ export async function listarTiposTramiteAction(
 export async function crearTipoTramiteAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(tipoTramiteSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const datos = {
     codigo: texto(valores.codigo),
     nombre: texto(valores.nombre),
@@ -38,13 +49,13 @@ export async function crearTipoTramiteAction(
     requiere_derivacion: valores.requiere_derivacion === true,
   };
   if (!datos.codigo || !datos.nombre || !datos.tipo_vut) {
-    return { ok: false, mensaje: "Código, nombre y tipo VUT son obligatorios." };
+    return { ok: false, mensaje: "CÃ³digo, nombre y tipo VUT son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.tipoTramiteGestionar,
     async ({ token }) => {
       const respuesta = await crearTipoTramite(token, datos);
-      return respuesta.message || "Tipo de trámite registrado correctamente.";
+      return respuesta.message || "Tipo de trÃ¡mite registrado correctamente.";
     },
     [RUTAS.arancelTiposTramite],
   );
@@ -54,6 +65,15 @@ export async function actualizarTipoTramiteAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(tipoTramiteSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.tipoTramiteGestionar,
     async ({ token }) => {
@@ -66,7 +86,7 @@ export async function actualizarTipoTramiteAction(
         requiere_hoja_ruta: valores.requiere_hoja_ruta === true,
         requiere_derivacion: valores.requiere_derivacion === true,
       });
-      return respuesta.message || "Tipo de trámite actualizado correctamente.";
+      return respuesta.message || "Tipo de trÃ¡mite actualizado correctamente.";
     },
     [RUTAS.arancelTiposTramite],
   );
@@ -77,8 +97,9 @@ export async function cambiarEstadoTipoTramiteAction(id: string): Promise<Result
     PERMISOS.tipoTramiteGestionar,
     async ({ token }) => {
       const respuesta = await cambiarEstadoTipoTramite(token, id);
-      return respuesta.message || "Estado del tipo de trámite actualizado.";
+      return respuesta.message || "Estado del tipo de trÃ¡mite actualizado.";
     },
     [RUTAS.arancelTiposTramite],
   );
 }
+

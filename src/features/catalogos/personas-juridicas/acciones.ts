@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { personaJuridicaSchema } from "./schemas/persona-juridica.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -13,7 +15,7 @@ import {
   cambiarEstadoPersonaJuridica,
 } from "./services/servicio-personas-juridicas";
 
-/* ---------------------------------------------------- Personas jurídicas */
+/* ---------------------------------------------------- Personas jurÃ­dicas */
 export async function listarPersonasJuridicasAction(
   parametros: ParametrosListado,
 ): Promise<ResultadoListado<PersonaJuridica>> {
@@ -29,6 +31,15 @@ export async function listarPersonasJuridicasAction(
 export async function crearPersonaJuridicaAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(personaJuridicaSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const datos = {
     nit: texto(valores.nit),
     razon_social: texto(valores.razon_social),
@@ -37,13 +48,13 @@ export async function crearPersonaJuridicaAction(
     email: opcional(valores.email),
   };
   if (!datos.nit || !datos.razon_social) {
-    return { ok: false, mensaje: "NIT y razón social son obligatorios." };
+    return { ok: false, mensaje: "NIT y razÃ³n social son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.personaJuridicaGestionar,
     async ({ token }) => {
       const respuesta = await crearPersonaJuridica(token, datos);
-      return respuesta.message || "Persona jurídica registrada correctamente.";
+      return respuesta.message || "Persona jurÃ­dica registrada correctamente.";
     },
     [RUTAS.catalogoPersonasJuridicas],
   );
@@ -53,6 +64,15 @@ export async function actualizarPersonaJuridicaAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(personaJuridicaSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.personaJuridicaGestionar,
     async ({ token }) => {
@@ -63,7 +83,7 @@ export async function actualizarPersonaJuridicaAction(
         telefono: opcional(valores.telefono),
         email: opcional(valores.email),
       });
-      return respuesta.message || "Persona jurídica actualizada correctamente.";
+      return respuesta.message || "Persona jurÃ­dica actualizada correctamente.";
     },
     [RUTAS.catalogoPersonasJuridicas],
   );
@@ -79,3 +99,4 @@ export async function cambiarEstadoPersonaJuridicaAction(id: string): Promise<Re
     [RUTAS.catalogoPersonasJuridicas],
   );
 }
+

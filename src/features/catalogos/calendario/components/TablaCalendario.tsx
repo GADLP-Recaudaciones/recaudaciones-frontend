@@ -1,5 +1,6 @@
 "use client";
 
+import { calendarioSchema } from "../schemas/calendario.schema";
 /**
  * Módulo: Catálogos
  * Archivo: TablaCalendario.tsx
@@ -68,6 +69,7 @@ export function TablaCalendario() {
   return (
     <TablaRecurso<Calendario>
       cargar={listarCalendarioAction}
+      esquema={calendarioSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

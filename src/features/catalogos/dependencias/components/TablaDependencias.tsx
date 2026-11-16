@@ -1,5 +1,6 @@
 "use client";
 
+import { dependenciaSchema } from "../schemas/dependencia.schema";
 /**
  * Módulo: Catálogos
  * Archivo: TablaDependencias.tsx
@@ -51,6 +52,7 @@ export function TablaDependencias() {
   return (
     <TablaRecurso<Dependencia>
       cargar={listarDependenciasAction}
+      esquema={dependenciaSchema}
       columnas={columnas}
       campos={CAMPOS_DEPENDENCIA}
       valoresIniciales={(fila) => ({

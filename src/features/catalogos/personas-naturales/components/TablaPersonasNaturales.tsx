@@ -1,5 +1,6 @@
 "use client";
 
+import { personaNaturalSchema } from "../schemas/persona-natural.schema";
 /**
  * Módulo: Catálogos
  * Archivo: TablaPersonasNaturales.tsx
@@ -74,6 +75,7 @@ export function TablaPersonasNaturales() {
   return (
     <TablaRecurso<PersonaNatural>
       cargar={listarPersonasNaturalesAction}
+      esquema={personaNaturalSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

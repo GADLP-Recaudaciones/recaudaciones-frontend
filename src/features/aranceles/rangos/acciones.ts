@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { arancelRangoSchema } from "./schemas/arancel-rango.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -28,6 +30,15 @@ export async function listarArancelesRangoAction(
 export async function crearArancelRangoAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(arancelRangoSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const datos = {
     tarifa_id: texto(valores.tarifa_id),
     desde: numero(valores.desde),
@@ -51,6 +62,15 @@ export async function actualizarArancelRangoAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(arancelRangoSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.arancelRangoGestionar,
     async ({ token }) => {
@@ -78,3 +98,4 @@ export async function cambiarEstadoArancelRangoAction(id: string): Promise<Resul
     [RUTAS.arancelRangos],
   );
 }
+

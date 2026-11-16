@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { arancelDetalleSchema } from "./schemas/arancel-detalle.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -29,6 +31,15 @@ export async function listarArancelesDetalleAction(
 export async function crearArancelDetalleAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(arancelDetalleSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const datos = {
     arancel_general_id: texto(valores.arancel_general_id),
     tipo_tramite_id: texto(valores.tipo_tramite_id),
@@ -38,7 +49,7 @@ export async function crearArancelDetalleAction(
     unidad_calculo: opcional(valores.unidad_calculo),
   };
   if (!datos.arancel_general_id || !datos.tipo_tramite_id || !datos.nro_arancel_det) {
-    return { ok: false, mensaje: "Arancel general, tipo de trámite y número son obligatorios." };
+    return { ok: false, mensaje: "Arancel general, tipo de trÃ¡mite y nÃºmero son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.arancelDetalleGestionar,
@@ -54,6 +65,15 @@ export async function actualizarArancelDetalleAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(arancelDetalleSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.arancelDetalleGestionar,
     async ({ token }) => {
@@ -81,3 +101,4 @@ export async function cambiarEstadoArancelDetalleAction(id: string): Promise<Res
     [RUTAS.arancelDetalles],
   );
 }
+

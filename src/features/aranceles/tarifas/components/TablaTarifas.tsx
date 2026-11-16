@@ -1,5 +1,6 @@
 "use client";
 
+import { tarifaSchema } from "../schemas/tarifa.schema";
 /**
  * Módulo: Aranceles
  * Archivo: TablaTarifas.tsx
@@ -98,6 +99,7 @@ export function TablaTarifas() {
   return (
     <TablaRecurso<Tarifa>
       cargar={listarTarifasAction}
+      esquema={tarifaSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { dependenciaSchema } from "./schemas/dependencia.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -28,13 +30,22 @@ export async function listarDependenciasAction(
 export async function crearDependenciaAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(dependenciaSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const datos = {
     codigo: texto(valores.codigo),
     nombre: texto(valores.nombre),
     abreviacion: texto(valores.abreviacion),
   };
   if (!datos.codigo || !datos.nombre || !datos.abreviacion) {
-    return { ok: false, mensaje: "Código, nombre y abreviación son obligatorios." };
+    return { ok: false, mensaje: "CÃ³digo, nombre y abreviaciÃ³n son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.dependenciaGestionar,
@@ -50,6 +61,15 @@ export async function actualizarDependenciaAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(dependenciaSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.dependenciaGestionar,
     async ({ token }) => {
@@ -74,3 +94,4 @@ export async function cambiarEstadoDependenciaAction(id: string): Promise<Result
     [RUTAS.catalogoDependencias],
   );
 }
+

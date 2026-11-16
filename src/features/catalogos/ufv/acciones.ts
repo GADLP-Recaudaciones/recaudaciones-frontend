@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { ufvSchema } from "./schemas/ufv.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -29,6 +31,15 @@ export async function listarUfvAction(
 export async function crearUfvAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(ufvSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const fecha = texto(valores.fecha);
   const valor = numero(valores.valor);
   if (!fecha) return { ok: false, mensaje: "La fecha es obligatoria." };
@@ -47,6 +58,15 @@ export async function actualizarUfvAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(ufvSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.ufvGestionar,
     async ({ token }) => {
@@ -76,8 +96,9 @@ export async function sincronizarUfvAction(): Promise<ResultadoAccion> {
     PERMISOS.ufvGestionar,
     async ({ token }) => {
       const respuesta = await sincronizarUfv(token);
-      return respuesta.message || "Sincronización de UFV ejecutada.";
+      return respuesta.message || "SincronizaciÃ³n de UFV ejecutada.";
     },
     [RUTAS.catalogoUfv],
   );
 }
+

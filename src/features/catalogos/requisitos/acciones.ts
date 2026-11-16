@@ -1,5 +1,7 @@
-"use server";
+﻿"use server";
 
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { requisitoCatalogoSchema } from "./schemas/requisito.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -28,12 +30,21 @@ export async function listarRequisitosCatalogoAction(
 export async function crearRequisitoCatalogoAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(requisitoCatalogoSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   const datos = {
     codigo: texto(valores.codigo),
     descripcion: texto(valores.descripcion),
   };
   if (!datos.codigo || !datos.descripcion) {
-    return { ok: false, mensaje: "Código y descripción son obligatorios." };
+    return { ok: false, mensaje: "CÃ³digo y descripciÃ³n son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.requisitoGestionar,
@@ -49,6 +60,15 @@ export async function actualizarRequisitoCatalogoAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
+
+  const validacion = validarFormulario(requisitoCatalogoSchema, valores);
+  if (!validacion.ok) {
+    return {
+      ok: false,
+      mensaje: validacion.mensaje,
+      errores: validacion.errores,
+    };
+  }
   return ejecutarAccion(
     PERMISOS.requisitoGestionar,
     async ({ token }) => {
@@ -72,3 +92,4 @@ export async function cambiarEstadoRequisitoCatalogoAction(id: string): Promise<
     [RUTAS.catalogoRequisitos],
   );
 }
+

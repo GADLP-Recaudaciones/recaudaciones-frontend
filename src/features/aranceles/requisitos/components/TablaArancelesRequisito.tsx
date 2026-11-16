@@ -1,5 +1,6 @@
 "use client";
 
+import { arancelRequisitoSchema } from "../schemas/arancel-requisito.schema";
 /**
  * Módulo: Aranceles
  * Archivo: TablaArancelesRequisito.tsx
@@ -89,6 +90,7 @@ export function TablaArancelesRequisito() {
   return (
     <TablaRecurso<ArancelRequisito>
       cargar={listarArancelesRequisitoAction}
+      esquema={arancelRequisitoSchema}
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({

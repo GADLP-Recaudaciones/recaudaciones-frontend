@@ -17,13 +17,19 @@ const UUID =
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Pasa el artículo inicial a minúscula: "El banco" → "el banco". */
+function minuscula(etiqueta: string): string {
+  if (!etiqueta) return etiqueta;
+  return etiqueta.charAt(0).toLocaleLowerCase("es") + etiqueta.slice(1);
+}
+
 /** Texto obligatorio con longitud máxima. */
 export function textoRequerido(etiqueta: string, max = 255) {
   return z
     .string()
     .trim()
-    .min(1, `${etiqueta} es obligatorio.`)
-    .max(max, `${etiqueta} no debe superar ${max} caracteres.`);
+    .min(1, `Ingrese ${minuscula(etiqueta)}.`)
+    .max(max, `Máximo ${max} caracteres.`);
 }
 
 /** Texto opcional; acepta cadena vacía. */
@@ -31,18 +37,27 @@ export function textoOpcional(etiqueta: string, max = 255) {
   return z
     .string()
     .trim()
-    .max(max, `${etiqueta} no debe superar ${max} caracteres.`);
+    .max(max, `Máximo ${max} caracteres.`);
 }
 
 /** Correo opcional; vacío se considera no informado. */
-export function emailOpcional(etiqueta = "El correo") {
+export function emailOpcional() {
   return z
     .string()
     .trim()
     .refine(
       (valor) => valor === "" || EMAIL.test(valor),
-      `${etiqueta} no tiene un formato válido.`,
+      "Ingrese un correo válido.",
     );
+}
+
+/** Correo obligatorio. */
+export function emailRequerido(etiqueta = "El correo") {
+  return z
+    .string()
+    .trim()
+    .min(1, `Ingrese ${minuscula(etiqueta)}.`)
+    .refine((valor) => EMAIL.test(valor), "Ingrese un correo válido.");
 }
 
 /** Fecha obligatoria en formato AAAA-MM-DD. */
@@ -50,7 +65,8 @@ export function fechaRequerida(etiqueta: string) {
   return z
     .string()
     .trim()
-    .regex(FECHA, `${etiqueta} debe tener formato AAAA-MM-DD.`);
+    .min(1, `Seleccione ${minuscula(etiqueta)}.`)
+    .regex(FECHA, "Seleccione una fecha válida.");
 }
 
 /** Fecha opcional; vacía se considera no informada. */
@@ -60,7 +76,7 @@ export function fechaOpcional(etiqueta: string) {
     .trim()
     .refine(
       (valor) => valor === "" || FECHA.test(valor),
-      `${etiqueta} debe tener formato AAAA-MM-DD.`,
+      `Seleccione una fecha válida para ${minuscula(etiqueta)}.`,
     );
 }
 
@@ -69,8 +85,8 @@ export function idRequerido(etiqueta: string) {
   return z
     .string()
     .trim()
-    .min(1, `${etiqueta} es obligatorio.`)
-    .regex(UUID, `${etiqueta} no es válido.`);
+    .min(1, `Elija ${minuscula(etiqueta)}.`)
+    .regex(UUID, "Elija una opción válida.");
 }
 
 /** UUID opcional para selects de relación. */
@@ -80,7 +96,7 @@ export function idOpcional(etiqueta: string) {
     .trim()
     .refine(
       (valor) => valor === "" || UUID.test(valor),
-      `${etiqueta} no es válido.`,
+      `Elija una opción válida para ${minuscula(etiqueta)}.`,
     );
 }
 
@@ -92,10 +108,10 @@ export function numeroRequerido(
   return z
     .string()
     .trim()
-    .min(1, `${etiqueta} es obligatorio.`)
+    .min(1, `Ingrese ${minuscula(etiqueta)}.`)
     .refine(
       (valor) => esNumeroValido(valor, opciones),
-      `${etiqueta} debe ser un número válido.`,
+      "Ingrese un valor numérico válido.",
     );
 }
 
@@ -109,7 +125,7 @@ export function numeroOpcional(
     .trim()
     .refine(
       (valor) => valor === "" || esNumeroValido(valor, opciones),
-      `${etiqueta} debe ser un número válido.`,
+      `Ingrese un valor numérico válido para ${minuscula(etiqueta)}.`,
     );
 }
 

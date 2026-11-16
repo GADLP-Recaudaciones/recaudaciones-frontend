@@ -1,5 +1,6 @@
 "use client";
 
+import { usuarioSchema } from "../schemas/usuario.schema";
 import { useMemo, useState } from "react";
 import { Alert, Stack } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
@@ -15,10 +16,12 @@ import { PERMISOS } from "../../comun/constantes";
 import { useSession } from "../../auth/components/SessionProvider";
 import { useListadoSeguridad } from "../../comun/hooks/useListadoSeguridad";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
-import {
-  DialogoFormulario,
-  type CampoFormulario,
-} from "../../comun/components/DialogoFormulario";
+import { DialogoFormulario } from "@/features/shared/crud/DialogoFormulario";
+import type {
+  CampoFormulario,
+  ValoresFormulario,
+} from "@/features/shared/crud/tipos";
+import { texto } from "@/features/shared/schemas/campos";
 import { SelectorEstado } from "../../comun/components/SelectorEstado";
 import { formatearFechaHora, nombreDeUsuario, textoOMa } from "../../comun/utilidades";
 import type { UsuarioSeguridad } from "../tipos";
@@ -76,6 +79,7 @@ export function TablaUsuarios() {
   }>({ abierto: false, usuario: null });
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
+  const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
 
   const [usuarioRoles, setUsuarioRoles] = useState<UsuarioSeguridad | null>(null);
   const [porCambiarEstado, setPorCambiarEstado] = useState<UsuarioSeguridad | null>(null);
@@ -136,6 +140,7 @@ export function TablaUsuarios() {
                 label="Editar"
                 onClick={() => {
                   setErrorFormulario(null);
+                  setErroresCampo({});
                   setFormulario({ abierto: true, usuario: parametros.row });
                 }}
               />,
@@ -174,18 +179,19 @@ export function TablaUsuarios() {
     [puede],
   );
 
-  const guardar = async (valores: Record<string, string>) => {
+  const guardar = async (valores: ValoresFormulario) => {
     setGuardando(true);
     setErrorFormulario(null);
+    setErroresCampo({});
 
     const datos = {
-      username: valores.username,
-      email: valores.email,
-      ci: valores.ci,
-      nombres: valores.nombres,
-      apellidoPaterno: valores.apellido_paterno,
-      apellidoMaterno: valores.apellido_materno,
-      celular: valores.celular,
+      username: texto(valores.username),
+      email: texto(valores.email),
+      ci: texto(valores.ci),
+      nombres: texto(valores.nombres),
+      apellidoPaterno: texto(valores.apellido_paterno),
+      apellidoMaterno: texto(valores.apellido_materno),
+      celular: texto(valores.celular),
     };
 
     const resultado = formulario.usuario
@@ -195,10 +201,12 @@ export function TablaUsuarios() {
     setGuardando(false);
     if (resultado.ok) {
       toast.success(resultado.mensaje);
+      setErroresCampo({});
       setFormulario({ abierto: false, usuario: null });
       listado.recargar();
     } else {
       setErrorFormulario(resultado.mensaje);
+      setErroresCampo(resultado.errores ?? {});
     }
   };
 
@@ -243,6 +251,7 @@ export function TablaUsuarios() {
           puede(PERMISOS.usuarioCrear)
             ? () => {
                 setErrorFormulario(null);
+                  setErroresCampo({});
                 setFormulario({ abierto: true, usuario: null });
               }
             : undefined
@@ -265,9 +274,12 @@ export function TablaUsuarios() {
         valoresIniciales={valoresDe(formulario.usuario)}
         guardando={guardando}
         error={errorFormulario}
+        esquema={usuarioSchema}
+        erroresServidor={erroresCampo}
         textoGuardar={formulario.usuario ? "Guardar cambios" : "Registrar"}
         onCerrar={() => {
-          if (!guardando) setFormulario({ abierto: false, usuario: null });
+          if (!guardando) setErroresCampo({});
+      setFormulario({ abierto: false, usuario: null });
         }}
         onGuardar={guardar}
       />

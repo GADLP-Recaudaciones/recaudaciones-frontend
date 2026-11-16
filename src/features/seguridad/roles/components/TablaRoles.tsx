@@ -1,5 +1,6 @@
 "use client";
 
+import { rolSchema } from "../schemas/rol.schema";
 import { useMemo, useState } from "react";
 import { Alert, Stack } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
@@ -15,10 +16,12 @@ import { PERMISOS } from "../../comun/constantes";
 import { useSession } from "../../auth/components/SessionProvider";
 import { useListadoSeguridad } from "../../comun/hooks/useListadoSeguridad";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
-import {
-  DialogoFormulario,
-  type CampoFormulario,
-} from "../../comun/components/DialogoFormulario";
+import { DialogoFormulario } from "@/features/shared/crud/DialogoFormulario";
+import type {
+  CampoFormulario,
+  ValoresFormulario,
+} from "@/features/shared/crud/tipos";
+import { texto } from "@/features/shared/schemas/campos";
 import { SelectorEstado } from "../../comun/components/SelectorEstado";
 import type { RolSeguridad } from "../tipos";
 import {
@@ -49,8 +52,7 @@ const CAMPOS: CampoFormulario[] = [
     nombre: "descripcion",
     etiqueta: "Descripción",
     requerido: true,
-    multiline: true,
-    filas: 3,
+    tipo: "multiline",
     maxLength: 150,
   },
 ];
@@ -70,6 +72,7 @@ export function TablaRoles() {
   }>({ abierto: false, rol: null });
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
+  const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
   const [rolPermisos, setRolPermisos] = useState<RolSeguridad | null>(null);
   const [porCambiarEstado, setPorCambiarEstado] = useState<RolSeguridad | null>(null);
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
@@ -103,6 +106,7 @@ export function TablaRoles() {
                 label="Editar"
                 onClick={() => {
                   setErrorFormulario(null);
+                  setErroresCampo({});
                   setFormulario({ abierto: true, rol: parametros.row });
                 }}
               />,
@@ -141,27 +145,30 @@ export function TablaRoles() {
     [puede],
   );
 
-  const guardar = async (valores: Record<string, string>) => {
+  const guardar = async (valores: ValoresFormulario) => {
     setGuardando(true);
     setErrorFormulario(null);
+    setErroresCampo({});
 
     const resultado = formulario.rol
       ? await actualizarRolAction(formulario.rol.id, {
-          codigo: valores.codigo,
-          descripcion: valores.descripcion,
+          codigo: texto(valores.codigo),
+          descripcion: texto(valores.descripcion),
         })
       : await crearRolAction({
-          codigo: valores.codigo,
-          descripcion: valores.descripcion,
+          codigo: texto(valores.codigo),
+          descripcion: texto(valores.descripcion),
         });
 
     setGuardando(false);
     if (resultado.ok) {
       toast.success(resultado.mensaje);
+      setErroresCampo({});
       setFormulario({ abierto: false, rol: null });
       listado.recargar();
     } else {
       setErrorFormulario(resultado.mensaje);
+      setErroresCampo(resultado.errores ?? {});
     }
   };
 
@@ -206,6 +213,7 @@ export function TablaRoles() {
           puede(PERMISOS.rolCrear)
             ? () => {
                 setErrorFormulario(null);
+                  setErroresCampo({});
                 setFormulario({ abierto: true, rol: null });
               }
             : undefined
@@ -231,9 +239,12 @@ export function TablaRoles() {
         }}
         guardando={guardando}
         error={errorFormulario}
+        esquema={rolSchema}
+        erroresServidor={erroresCampo}
         textoGuardar={formulario.rol ? "Guardar cambios" : "Registrar"}
         onCerrar={() => {
-          if (!guardando) setFormulario({ abierto: false, rol: null });
+          if (!guardando) setErroresCampo({});
+      setFormulario({ abierto: false, rol: null });
         }}
         onGuardar={guardar}
       />

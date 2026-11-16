@@ -7,26 +7,26 @@ backend NestJS existente, reutilizando la arquitectura de la fase 1.
 
 | Recurso | Ruta frontend | Endpoints backend |
 | --- | --- | --- |
-| Bancos | `/catalogo/bancos` | `GET/POST /banco`, `PATCH /banco/:id`, `PATCH /banco/:id/estado` |
-| Cuentas bancarias | `/catalogo/cuentas-bancarias` | `GET/POST /cuenta-bancaria`, `PATCH /cuenta-bancaria/:id`, `PATCH /cuenta-bancaria/:id/estado` |
-| Dependencias | `/catalogo/dependencias` | `GET/POST /dependencia`, `PATCH /dependencia/:id`, `PATCH /dependencia/estado/:id` |
-| Intereses | `/catalogo/intereses` | `GET/POST /interes`, `PATCH /interes/:id`, `PATCH /interes/:id/estado` |
-| Calendario | `/catalogo/calendario` | `GET/POST /catalogos/calendario`, `PATCH /catalogos/calendario/:id`, `PATCH /catalogos/calendario/:id/estado` |
-| Personas naturales | `/catalogo/personas-naturales` | `GET/POST /catalogos/personas-naturales`, … |
-| Personas jurídicas | `/catalogo/personas-juridicas` | `GET/POST /catalogos/personas-juridicas`, … |
-| Requisitos | `/catalogo/requisitos` | `GET/POST /requisito`, … |
-| UFV | `/catalogo/ufv` | `GET/POST /ufv`, `POST /ufv/sincronizar`, … |
+| Bancos | `/catalogos/bancos` | `GET/POST /banco`, `PATCH /banco/:id`, `PATCH /banco/:id/estado` |
+| Cuentas bancarias | `/catalogos/cuentas-bancarias` | `GET/POST /cuenta-bancaria`, `PATCH /cuenta-bancaria/:id`, `PATCH /cuenta-bancaria/:id/estado` |
+| Dependencias | `/catalogos/dependencias` | `GET/POST /dependencia`, `PATCH /dependencia/:id`, `PATCH /dependencia/estado/:id` |
+| Intereses | `/catalogos/intereses` | `GET/POST /interes`, `PATCH /interes/:id`, `PATCH /interes/:id/estado` |
+| Calendario | `/catalogos/calendario` | `GET/POST /catalogos/calendario`, `PATCH /catalogos/calendario/:id`, `PATCH /catalogos/calendario/:id/estado` |
+| Personas naturales | `/catalogos/personas-naturales` | `GET/POST /catalogos/personas-naturales`, … |
+| Personas jurídicas | `/catalogos/personas-juridicas` | `GET/POST /catalogos/personas-juridicas`, … |
+| Requisitos | `/catalogos/requisitos` | `GET/POST /requisito`, … |
+| UFV | `/catalogos/ufv` | `GET/POST /ufv`, `POST /ufv/sincronizar`, … |
 
 ## 2. Aranceles
 
 | Recurso | Ruta frontend | Endpoints backend |
 | --- | --- | --- |
-| Tipos de trámite | `/arancel/tipos-tramite` | `GET/POST /tipo-tramite-catalogo`, … |
-| Aranceles generales | `/arancel/aranceles` | `GET/POST /arancel-general`, … |
-| Detalles de arancel | `/arancel/detalles` | `GET/POST /arancel-detalle`, … |
-| Tarifas | `/arancel/tarifas` | `GET/POST /tarifa`, … |
-| Rangos | `/arancel/rangos` | `GET/POST /arancel-rango`, … |
-| Requisitos del trámite | `/arancel/requisitos` | `GET/POST /arancel-requisito`, … |
+| Tipos de trámite | `/aranceles/tipos-tramite` | `GET/POST /tipo-tramite-catalogo`, … |
+| Aranceles generales | `/aranceles/aranceles` | `GET/POST /arancel-general`, … |
+| Detalles de arancel | `/aranceles/detalles` | `GET/POST /arancel-detalle`, … |
+| Tarifas | `/aranceles/tarifas` | `GET/POST /tarifa`, … |
+| Rangos | `/aranceles/rangos` | `GET/POST /arancel-rango`, … |
+| Requisitos del trámite | `/aranceles/requisitos` | `GET/POST /arancel-requisito`, … |
 
 ## 3. Permisos
 
@@ -42,28 +42,59 @@ El seed [`docs/seguridad/seed-fase2.sql`](../seguridad/seed-fase2.sql) crea los
 ## 4. Estructura
 
 ```
-src/modules/catalogo/
-├── tipos.ts
-├── acciones.ts                 # Server Actions (CRUD + estado)
-├── servidor/servicio-catalogo.ts
-└── componentes/
-    ├── CatalogoOpciones.tsx    # bancos y dependencias precargados
-    ├── TablaCatalogosSimples.tsx
-    └── TablaCatalogosRelacionados.tsx
+src/features/catalogos/
+├── bancos/
+│   ├── components/TablaBancos.tsx
+│   ├── services/servicio-bancos.ts
+│   ├── tipos.ts
+│   └── acciones.ts
+├── dependencias/
+├── cuentas-bancarias/
+├── intereses/
+├── calendario/
+├── personas-naturales/
+├── personas-juridicas/
+├── requisitos/
+├── ufv/
+└── comun/components/CatalogoOpciones.tsx
 
-src/modules/arancel/
-├── tipos.ts
-├── acciones.ts
-├── servidor/servicio-arancel.ts
-└── componentes/
-    ├── ArancelOpciones.tsx
-    └── TablasArancel.tsx
+src/features/aranceles/
+├── tipos-tramite/
+│   ├── components/TablaTiposTramite.tsx
+│   ├── services/servicio-tipos-tramite.ts
+│   ├── tipos.ts
+│   └── acciones.ts
+├── aranceles-generales/
+├── detalles/
+├── tarifas/
+│   ├── components/TablaTarifas.tsx
+│   ├── services/servicio-tarifas.ts
+│   ├── tipos.ts
+│   ├── acciones.ts
+│   └── utils/calculadora-arancel.ts
+├── rangos/
+├── requisitos/
+└── comun/components/ArancelOpciones.tsx
 
-src/common/crud/
+src/features/shared/crud/
 ├── tipos.ts                    # CampoFormulario, ValoresFormulario
 ├── DialogoFormulario.tsx       # formulario genérico
 └── TablaRecurso.tsx            # listado + diálogos + estado
+
+src/features/shared/schemas/campos.ts    # validaciones compartidas
+src/features/shared/utils/opciones.ts    # etiquetas de selects
+src/features/seguridad/                  # auth, usuarios, roles, módulos, permisos, sesiones
+src/types/audit.types.ts                 # tipo Auditoria compartido
 ```
+
+Cada subdominio repite la estructura de Seguridad:
+
+- `components/` → tabla y formulario del recurso.
+- `services/` → llamadas HTTP server-only.
+- `tipos.ts` → entidad y DTO.
+- `acciones.ts` → Server Actions con validación de permiso.
+
+Las páginas solo importan el componente; no contienen lógica de datos.
 
 Cada página `page.tsx` es un Server Component que exige `X_VER` antes de
 renderizar. Las tablas son client components que consumen Server Actions; el

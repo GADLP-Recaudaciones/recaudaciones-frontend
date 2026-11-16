@@ -9,8 +9,8 @@ import {
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import LinkCardActionArea from "@/common/components/LinkCardActionArea";
 import { PageHeader } from "@/common/components/PageHeader";
-import { exigirSesion } from "@/modules/seguridad/auth/servidor/sesion";
-import { nombreCompleto } from "@/modules/seguridad/auth/contexto";
+import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
+import { nombreCompleto } from "@/features/seguridad/auth/contexto";
 
 /**
  * Módulo: Seguridad / Inicio

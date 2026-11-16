@@ -1,0 +1,64 @@
+"use client";
+
+/**
+ * Módulo: Catálogos
+ * Archivo: TablaBancos.tsx
+ *
+ * Listado y formulario de bancos del catálogo.
+ */
+
+import type { GridColDef } from "@mui/x-data-grid";
+import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
+import type { CampoFormulario } from "@/features/shared/crud/tipos";
+import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
+import { PERMISOS } from "@/features/seguridad/comun/constantes";
+import type { Banco } from "../tipos";
+import {
+  actualizarBancoAction,
+  cambiarEstadoBancoAction,
+  crearBancoAction,
+  listarBancosAction,
+} from "../acciones";
+
+const CAMPOS_BANCO: CampoFormulario[] = [
+  { nombre: "nombre", etiqueta: "Nombre", requerido: true, maxLength: 100 },
+  { nombre: "codigo_bc", etiqueta: "Código BC", maxLength: 10 },
+];
+
+export function TablaBancos() {
+  const columnas: GridColDef<Banco>[] = [
+    { field: "nombre", headerName: "Nombre", minWidth: 240, flex: 1.5 },
+    { field: "codigo_bc", headerName: "Código BC", minWidth: 120, flex: 0.5 },
+    {
+      field: "estado",
+      headerName: "Estado",
+      minWidth: 110,
+      flex: 0.5,
+      sortable: false,
+      renderCell: (parametros) => <EtiquetaEstado estado={parametros.row.estado} />,
+    },
+  ];
+
+  return (
+    <TablaRecurso<Banco>
+      cargar={listarBancosAction}
+      columnas={columnas}
+      campos={CAMPOS_BANCO}
+      valoresIniciales={(fila) => ({
+        nombre: fila?.nombre ?? "",
+        codigo_bc: fila?.codigo_bc ?? "",
+      })}
+      crear={crearBancoAction}
+      actualizar={actualizarBancoAction}
+      cambiarEstado={cambiarEstadoBancoAction}
+      permisos={{
+        crear: PERMISOS.bancoGestionar,
+        editar: PERMISOS.bancoGestionar,
+        estado: PERMISOS.bancoGestionar,
+      }}
+      etiquetaCrear="Nuevo banco"
+      etiquetaEntidad="banco"
+      searchPlaceholder="Buscar banco por nombre…"
+    />
+  );
+}

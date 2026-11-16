@@ -13,7 +13,7 @@ import AccountBalanceRoundedIcon from "@mui/icons-material/AccountBalanceRounded
 import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import { useToast } from "@/common/components/ToastProvider";
-import { iniciarSesionAction } from "@/modules/seguridad/auth/acciones";
+import { iniciarSesionAction } from "@/features/seguridad/auth/acciones";
 import styles from "./login.module.css";
 
 /**

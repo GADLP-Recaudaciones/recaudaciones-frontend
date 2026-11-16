@@ -1,0 +1,96 @@
+"use server";
+
+import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
+import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
+import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
+import type { ValorFormulario } from "@/features/shared/crud/tipos";
+import { texto, opcional } from "@/features/shared/schemas/campos";
+import type { PersonaNatural } from "./tipos";
+import {
+  listarPersonasNaturales,
+  crearPersonaNatural,
+  actualizarPersonaNatural,
+  cambiarEstadoPersonaNatural,
+} from "./services/servicio-personas-naturales";
+
+/* ---------------------------------------------------- Personas naturales */
+export async function listarPersonasNaturalesAction(
+  parametros: ParametrosListado,
+): Promise<ResultadoListado<PersonaNatural>> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.personaNaturalVer,
+    ({ token }) => listarPersonasNaturales(token, parametros),
+  );
+  return resultado.ok
+    ? { ok: true, pagina: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
+export async function crearPersonaNaturalAction(
+  valores: Record<string, ValorFormulario>,
+): Promise<ResultadoAccion> {
+  const datos = {
+    tipo_documento: texto(valores.tipo_documento),
+    numero_documento: texto(valores.numero_documento),
+    nombres: texto(valores.nombres),
+    complemento: texto(valores.complemento),
+    expedido: texto(valores.expedido),
+    apellido_paterno: opcional(valores.apellido_paterno),
+    apellido_materno: opcional(valores.apellido_materno),
+    apellido_casada: opcional(valores.apellido_casada),
+    domicilio: opcional(valores.domicilio),
+    telefono: opcional(valores.telefono),
+    email: opcional(valores.email),
+    fecha_nacimiento: opcional(valores.fecha_nacimiento),
+    estado_civil: "NO DECLARADO",
+  };
+  if (!datos.tipo_documento || !datos.numero_documento || !datos.nombres) {
+    return { ok: false, mensaje: "Tipo y número de documento y nombres son obligatorios." };
+  }
+  return ejecutarAccion(
+    PERMISOS.personaNaturalGestionar,
+    async ({ token }) => {
+      const respuesta = await crearPersonaNatural(token, datos);
+      return respuesta.message || "Persona natural registrada correctamente.";
+    },
+    [RUTAS.catalogoPersonasNaturales],
+  );
+}
+
+export async function actualizarPersonaNaturalAction(
+  id: string,
+  valores: Record<string, ValorFormulario>,
+): Promise<ResultadoAccion> {
+  return ejecutarAccion(
+    PERMISOS.personaNaturalGestionar,
+    async ({ token }) => {
+      const respuesta = await actualizarPersonaNatural(token, id, {
+        tipo_documento: texto(valores.tipo_documento),
+        numero_documento: texto(valores.numero_documento),
+        nombres: texto(valores.nombres),
+        complemento: texto(valores.complemento),
+        expedido: texto(valores.expedido),
+        apellido_paterno: opcional(valores.apellido_paterno),
+        apellido_materno: opcional(valores.apellido_materno),
+        apellido_casada: opcional(valores.apellido_casada),
+        domicilio: opcional(valores.domicilio),
+        telefono: opcional(valores.telefono),
+        email: opcional(valores.email),
+        fecha_nacimiento: opcional(valores.fecha_nacimiento),
+      });
+      return respuesta.message || "Persona natural actualizada correctamente.";
+    },
+    [RUTAS.catalogoPersonasNaturales],
+  );
+}
+
+export async function cambiarEstadoPersonaNaturalAction(id: string): Promise<ResultadoAccion> {
+  return ejecutarAccion(
+    PERMISOS.personaNaturalGestionar,
+    async ({ token }) => {
+      const respuesta = await cambiarEstadoPersonaNatural(token, id);
+      return respuesta.message || "Estado de la persona actualizado.";
+    },
+    [RUTAS.catalogoPersonasNaturales],
+  );
+}

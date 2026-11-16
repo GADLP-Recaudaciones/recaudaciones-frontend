@@ -1,12 +1,10 @@
 import { redirect } from "next/navigation";
-import { PERMISOS, RUTAS } from "@/modules/seguridad/comun/constantes";
-import { puedeAlguno } from "@/modules/seguridad/auth/contexto";
-import { exigirSesion } from "@/modules/seguridad/auth/servidor/sesion";
-import { CatalogoOpcionesProvider } from "@/modules/catalogo/componentes/CatalogoOpciones";
-import {
-  opcionesBancos,
-  opcionesDependencias,
-} from "@/modules/catalogo/servidor/servicio-catalogo";
+import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
+import { puedeAlguno } from "@/features/seguridad/auth/contexto";
+import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
+import { CatalogoOpcionesProvider } from "@/features/catalogos/comun/components/CatalogoOpciones";
+import { opcionesBancos } from "@/features/catalogos/bancos/services/servicio-bancos";
+import { opcionesDependencias } from "@/features/catalogos/dependencias/services/servicio-dependencias";
 
 /**
  * Módulo: Catálogos

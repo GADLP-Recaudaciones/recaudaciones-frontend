@@ -1,7 +1,7 @@
 import { Box, Button, Paper, Typography } from "@mui/material";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
-import { RUTAS } from "@/modules/seguridad/comun/constantes";
-import { exigirSesion } from "@/modules/seguridad/auth/servidor/sesion";
+import { RUTAS } from "@/features/seguridad/comun/constantes";
+import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 
 /**
  * Módulo: Seguridad / Autorización

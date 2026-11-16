@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { MODULOS, RUTAS } from "@/modules/seguridad/comun/constantes";
-import { exigirSesion } from "@/modules/seguridad/auth/servidor/sesion";
+import { MODULOS, RUTAS } from "@/features/seguridad/comun/constantes";
+import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 
 /**
  * Módulo: Seguridad / Layout

@@ -1,7 +1,7 @@
 import { PageHeader } from "@/common/components/PageHeader";
-import { PERMISOS } from "@/modules/seguridad/comun/constantes";
-import { exigirPermiso } from "@/modules/seguridad/auth/servidor/guardias";
-import { TablaRequisitos } from "@/modules/catalogo/componentes/TablaCatalogosSimples";
+import { PERMISOS } from "@/features/seguridad/comun/constantes";
+import { exigirPermiso } from "@/features/seguridad/auth/services/guardias";
+import { TablaRequisitos } from "@/features/catalogos/requisitos/components/TablaRequisitos";
 
 export const instant = false;
 

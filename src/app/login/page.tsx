@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { leerSesion } from "@/modules/seguridad/auth/servidor/sesion";
+import { leerSesion } from "@/features/seguridad/auth/services/sesion";
 import { LoginForm } from "./login-form";
 
 /**

@@ -1,7 +1,7 @@
 import { PageHeader } from "@/common/components/PageHeader";
-import { PERMISOS } from "@/modules/seguridad/comun/constantes";
-import { exigirPermiso } from "@/modules/seguridad/auth/servidor/guardias";
-import { TablaRoles } from "@/modules/seguridad/roles/componentes/TablaRoles";
+import { PERMISOS } from "@/features/seguridad/comun/constantes";
+import { exigirPermiso } from "@/features/seguridad/auth/services/guardias";
+import { TablaRoles } from "@/features/seguridad/roles/components/TablaRoles";
 
 /**
  * Módulo: Seguridad / Roles

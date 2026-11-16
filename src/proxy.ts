@@ -3,7 +3,7 @@ import {
   COOKIE_CONTEXTO,
   COOKIE_TOKEN,
   RUTAS,
-} from "@/modules/seguridad/comun/constantes";
+} from "@/features/seguridad/comun/constantes";
 
 /**
  * Módulo: Seguridad / Autenticación

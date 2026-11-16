@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { refrescarSesionServidor } from "@/modules/seguridad/auth/servidor/refrescar-sesion";
+import { refrescarSesionServidor } from "@/features/seguridad/auth/services/refrescar-sesion";
 
 /**
  * Módulo: Seguridad / Autenticación

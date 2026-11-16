@@ -1,7 +1,7 @@
 import { PageHeader } from "@/common/components/PageHeader";
-import { PERMISOS } from "@/modules/seguridad/comun/constantes";
-import { exigirPermiso } from "@/modules/seguridad/auth/servidor/guardias";
-import { TablaArancelesRango } from "@/modules/arancel/componentes/TablasArancel";
+import { PERMISOS } from "@/features/seguridad/comun/constantes";
+import { exigirPermiso } from "@/features/seguridad/auth/services/guardias";
+import { TablaArancelesRango } from "@/features/aranceles/rangos/components/TablaArancelesRango";
 
 export const instant = false;
 

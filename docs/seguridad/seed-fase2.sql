@@ -35,8 +35,8 @@ BEGIN
   -- --------------------------------------------------------------------------
   INSERT INTO seguridad.modulo (nombre, codigo, descripcion, ruta, estado, _user_created)
   VALUES
-    ('Catálogos',  'CATALOGOS', 'Datos maestros de bancos, cuentas, personas y calendario.', '/catalogo', 'ACTIVO', v_admin),
-    ('Aranceles',  'ARANCELES', 'Tipos de trámite, aranceles, tarifas y requisitos.',        '/arancel',  'ACTIVO', v_admin)
+    ('Catálogos',  'CATALOGOS', 'Datos maestros de bancos, cuentas, personas y calendario.', '/catalogos', 'ACTIVO', v_admin),
+    ('Aranceles',  'ARANCELES', 'Tipos de trámite, aranceles, tarifas y requisitos.',        '/aranceles',  'ACTIVO', v_admin)
   ON CONFLICT (codigo) DO UPDATE SET
     nombre       = EXCLUDED.nombre,
     descripcion  = EXCLUDED.descripcion,

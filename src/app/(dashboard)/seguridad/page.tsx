@@ -13,9 +13,9 @@ import ViewModuleOutlinedIcon from "@mui/icons-material/ViewModuleOutlined";
 import VpnKeyOutlinedIcon from "@mui/icons-material/VpnKeyOutlined";
 import LinkCardActionArea from "@/common/components/LinkCardActionArea";
 import { PageHeader } from "@/common/components/PageHeader";
-import { PERMISOS, RUTAS } from "@/modules/seguridad/comun/constantes";
-import { puedePermiso } from "@/modules/seguridad/auth/contexto";
-import { exigirSesion } from "@/modules/seguridad/auth/servidor/sesion";
+import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
+import { puedePermiso } from "@/features/seguridad/auth/contexto";
+import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 
 /**
  * Módulo: Seguridad / Inicio

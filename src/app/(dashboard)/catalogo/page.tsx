@@ -15,9 +15,9 @@ import QueryStatsOutlinedIcon from "@mui/icons-material/QueryStatsOutlined";
 import SavingsOutlinedIcon from "@mui/icons-material/SavingsOutlined";
 import { PageHeader } from "@/common/components/PageHeader";
 import LinkCardActionArea from "@/common/components/LinkCardActionArea";
-import { PERMISOS, RUTAS } from "@/modules/seguridad/comun/constantes";
-import { puedePermiso } from "@/modules/seguridad/auth/contexto";
-import { exigirSesion } from "@/modules/seguridad/auth/servidor/sesion";
+import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
+import { puedePermiso } from "@/features/seguridad/auth/contexto";
+import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 
 /**
  * Módulo: Catálogos

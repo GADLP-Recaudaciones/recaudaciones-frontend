@@ -1,7 +1,7 @@
 import { ApplicationShell } from "./application-shell";
-import { SessionProvider } from "@/modules/seguridad/auth/componentes/SessionProvider";
-import { SessionExpiryGuard } from "@/modules/seguridad/auth/componentes/SessionExpiryGuard";
-import { exigirSesion } from "@/modules/seguridad/auth/servidor/sesion";
+import { SessionProvider } from "@/features/seguridad/auth/components/SessionProvider";
+import { SessionExpiryGuard } from "@/features/seguridad/auth/components/SessionExpiryGuard";
+import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 
 /**
  * Módulo: Seguridad / Shell

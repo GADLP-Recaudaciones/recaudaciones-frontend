@@ -37,9 +37,9 @@ import {
   useMediaQuery,
   useTheme,
 } from "@mui/material";
-import type { ModuloNavegacion } from "@/modules/seguridad/modulos/tipos";
-import { useSession } from "@/modules/seguridad/auth/componentes/SessionProvider";
-import { cerrarSesionAction } from "@/modules/seguridad/auth/acciones";
+import type { ModuloNavegacion } from "@/features/seguridad/modulos/tipos";
+import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
+import { cerrarSesionAction } from "@/features/seguridad/auth/acciones";
 
 const expandedWidth = 272;
 const collapsedWidth = 76;
@@ -99,17 +99,42 @@ export function ApplicationShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const drawerWidth = collapsed ? collapsedWidth : expandedWidth;
 
-  // Accesos de arranque para el superusuario mientras el catálogo de módulos
-  // todavía no tiene sembradas las áreas de catálogos y aranceles.
+  // Un módulo puede llegar repetido desde la base (por ejemplo, con ruta
+  // antigua y nueva) o coincidir con los accesos de arranque. Se deduplica
+  // por código y por ruta antes de pintar el menú.
+  const modulosUnicos = modulos.filter((modulo, indice, lista) => {
+    const codigo = modulo.codigo.trim().toUpperCase();
+    const nombre = modulo.nombre.trim().toLocaleLowerCase("es");
+    return (
+      lista.findIndex((otro) => {
+        const otroCodigo = otro.codigo.trim().toUpperCase();
+        const otroNombre = otro.nombre.trim().toLocaleLowerCase("es");
+        return (
+          otroCodigo === codigo ||
+          otro.ruta === modulo.ruta ||
+          otroNombre === nombre
+        );
+      }) === indice
+    );
+  });
+
+  const accesosDeArranque = [
+    { id: "modulo-catalogos", codigo: "CATALOGOS", nombre: "Catálogos", ruta: "/catalogos", descripcion: null },
+    { id: "modulo-aranceles", codigo: "ARANCELES", nombre: "Aranceles", ruta: "/aranceles", descripcion: null },
+  ].filter(
+    (fijo) =>
+      !modulosUnicos.some(
+        (modulo) =>
+          modulo.codigo.trim().toUpperCase() === fijo.codigo ||
+          modulo.ruta === fijo.ruta ||
+          modulo.nombre.trim().toLocaleLowerCase("es") ===
+            fijo.nombre.toLocaleLowerCase("es"),
+      ),
+  );
+
   const modulosVisibles = sesion.esSuperusuario
-    ? [
-        ...modulos,
-        ...[
-          { id: "modulo-catalogos", codigo: "CATALOGOS", nombre: "Catálogos", ruta: "/catalogo", descripcion: null },
-          { id: "modulo-aranceles", codigo: "ARANCELES", nombre: "Aranceles", ruta: "/arancel", descripcion: null },
-        ].filter((fijo) => !modulos.some((modulo) => modulo.ruta === fijo.ruta)),
-      ]
-    : modulos;
+    ? [...modulosUnicos, ...accesosDeArranque]
+    : modulosUnicos;
 
   const navigation = (
     <Stack sx={{ height: "100%" }}>

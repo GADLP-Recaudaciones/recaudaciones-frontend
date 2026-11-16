@@ -1,19 +1,15 @@
 import { redirect } from "next/navigation";
-import { PERMISOS, RUTAS } from "@/modules/seguridad/comun/constantes";
-import { puedeAlguno } from "@/modules/seguridad/auth/contexto";
-import { exigirSesion } from "@/modules/seguridad/auth/servidor/sesion";
-import {
-  opcionesCuentasBancarias,
-  opcionesDependencias,
-  opcionesRequisitosCatalogo,
-} from "@/modules/catalogo/servidor/servicio-catalogo";
-import {
-  opcionesArancelesDetalle,
-  opcionesArancelesGenerales,
-  opcionesTarifas,
-  opcionesTiposTramite,
-} from "@/modules/arancel/servidor/servicio-arancel";
-import { ArancelOpcionesProvider } from "@/modules/arancel/componentes/ArancelOpciones";
+import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
+import { puedeAlguno } from "@/features/seguridad/auth/contexto";
+import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
+import { opcionesCuentasBancarias } from "@/features/catalogos/cuentas-bancarias/services/servicio-cuentas-bancarias";
+import { opcionesDependencias } from "@/features/catalogos/dependencias/services/servicio-dependencias";
+import { opcionesRequisitosCatalogo } from "@/features/catalogos/requisitos/services/servicio-requisitos";
+import { opcionesArancelesDetalle } from "@/features/aranceles/detalles/services/servicio-detalles";
+import { opcionesArancelesGenerales } from "@/features/aranceles/aranceles-generales/services/servicio-aranceles-generales";
+import { opcionesTarifas } from "@/features/aranceles/tarifas/services/servicio-tarifas";
+import { opcionesTiposTramite } from "@/features/aranceles/tipos-tramite/services/servicio-tipos-tramite";
+import { ArancelOpcionesProvider } from "@/features/aranceles/comun/components/ArancelOpciones";
 
 /**
  * Módulo: Aranceles

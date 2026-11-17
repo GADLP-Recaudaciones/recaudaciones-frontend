@@ -44,6 +44,14 @@ export interface CampoFormulario {
   ayuda?: string;
   /** Ancho en la grilla: 12 = fila completa, 6 = media fila. */
   ancho?: 6 | 12;
+  /** Indica que las opciones se cargan desde un servicio externo. */
+  opcionesDinamicas?: boolean;
+
+  /** Permite buscar opciones mediante texto. */
+  buscarOpciones?: boolean;
+
+  /** Texto mostrado mientras se buscan opciones. */
+  placeholderBusqueda?: string;
 }
 
 /** Permisos que gobiernan los botones de una tabla de recurso. */

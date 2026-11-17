@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Checkbox,
@@ -21,6 +22,7 @@ import {
 } from "@/features/shared/schemas/zod";
 import type {
   CampoFormulario,
+  OpcionSelect,
   ValorFormulario,
   ValoresFormulario,
 } from "./tipos";
@@ -44,6 +46,9 @@ export function DialogoFormulario({
   textoGuardar = "Guardar",
   onCerrar,
   onGuardar,
+  opcionesDinamicas,
+  cargandoOpciones,
+  onBuscarOpciones,
 }: {
   abierto: boolean;
   titulo: string;
@@ -58,6 +63,9 @@ export function DialogoFormulario({
   textoGuardar?: string;
   onCerrar: () => void;
   onGuardar: (valores: ValoresFormulario) => Promise<void>;
+  opcionesDinamicas?: Record<string, OpcionSelect[]>;
+  cargandoOpciones?: Record<string, boolean>;
+  onBuscarOpciones?: Record<string, (busqueda: string) => void>;
 }) {
   const [valores, setValores] = useState<ValoresFormulario>(valoresIniciales);
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
@@ -143,7 +151,9 @@ export function DialogoFormulario({
         <Grid container spacing={2}>
           {campos.map((campo) => {
             const valor = valores[campo.nombre];
-            const ancho = campo.ancho ?? (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);
+            const ancho =
+              campo.ancho ??
+              (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);
 
             if (campo.tipo === "boolean") {
               return (
@@ -173,34 +183,75 @@ export function DialogoFormulario({
             }
 
             if (campo.tipo === "select") {
+              const opciones = campo.opcionesDinamicas
+                ? (opcionesDinamicas?.[campo.nombre] ?? [])
+                : (campo.opciones ?? []);
+
+              const opcionSeleccionada =
+                opciones.find((opcion) => opcion.valor === valor) ?? null;
+
               return (
                 <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
-                  <TextField
-                    select
-                    fullWidth
-                    size="small"
-                    label={campo.etiqueta}
-                    value={typeof valor === "string" ? valor : ""}
-                    onChange={(evento) =>
-                      cambiar(campo.nombre, evento.target.value)
-                    }
-                    required={campo.requerido}
-                    error={Boolean(errorDeCampo(campo.nombre))}
-                    helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
-                  >
-                    <MenuItem value="">
-                      <em>Sin seleccionar</em>
-                    </MenuItem>
-                    {(campo.opciones ?? []).map((opcion) => (
-                      <MenuItem key={opcion.valor} value={opcion.valor}>
-                        {opcion.etiqueta}
+                  {campo.buscarOpciones ? (
+                    <Autocomplete
+                      fullWidth
+                      size="small"
+                      options={opciones}
+                      value={opcionSeleccionada}
+                      loading={cargandoOpciones?.[campo.nombre] ?? false}
+                      getOptionLabel={(opcion) => opcion.etiqueta}
+                      isOptionEqualToValue={(opcion, seleccionado) =>
+                        opcion.valor === seleccionado.valor
+                      }
+                      onInputChange={(_, busqueda, motivo) => {
+                        if (motivo === "input") {
+                          onBuscarOpciones?.[campo.nombre]?.(busqueda);
+                        }
+                      }}
+                      onChange={(_, nuevaOpcion) =>
+                        cambiar(campo.nombre, nuevaOpcion?.valor ?? "")
+                      }
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label={campo.etiqueta}
+                          required={campo.requerido}
+                          error={Boolean(errorDeCampo(campo.nombre))}
+                          helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
+                          placeholder={campo.placeholderBusqueda ?? "Buscar..."}
+                        />
+                      )}
+                      noOptionsText="No se encontraron resultados"
+                      loadingText="Buscando unidades..."
+                    />
+                  ) : (
+                    <TextField
+                      select
+                      fullWidth
+                      size="small"
+                      label={campo.etiqueta}
+                      value={typeof valor === "string" ? valor : ""}
+                      onChange={(evento) =>
+                        cambiar(campo.nombre, evento.target.value)
+                      }
+                      required={campo.requerido}
+                      error={Boolean(errorDeCampo(campo.nombre))}
+                      helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
+                    >
+                      <MenuItem value="">
+                        <em>Sin seleccionar</em>
                       </MenuItem>
-                    ))}
-                  </TextField>
+
+                      {opciones.map((opcion) => (
+                        <MenuItem key={opcion.valor} value={opcion.valor}>
+                          {opcion.etiqueta}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  )}
                 </Grid>
               );
             }
-
             return (
               <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
                 <TextField

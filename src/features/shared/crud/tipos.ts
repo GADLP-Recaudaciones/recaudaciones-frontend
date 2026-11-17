@@ -52,6 +52,8 @@ export interface CampoFormulario {
 
   /** Texto mostrado mientras se buscan opciones. */
   placeholderBusqueda?: string;
+  /** Ejecuta una búsqueda externa al presionar Enter. */
+  buscarAlPresionarEnter?: boolean;
 }
 
 /** Permisos que gobiernan los botones de una tabla de recurso. */

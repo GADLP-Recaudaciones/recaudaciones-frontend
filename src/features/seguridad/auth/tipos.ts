@@ -66,3 +66,27 @@ export type ResultadoLogin =
       mensaje: string;
       errores?: Record<string, string>;
     };
+
+/**
+ * Busqueda de usuarios del LDAP a traves de username o ci
+ */
+export interface UsuarioAuth {
+  username: string;
+  displayName: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  title: string;
+  department: string;
+  phone: string;
+  mobile: string;
+  company: string;
+  manager: string;
+  description: string;
+  whenCreated: string;
+  whenChanged: string;
+  objectGUID: string;
+  dn: Record<string, unknown>;
+  groups: unknown[];
+  groupsFull: unknown[];
+}

@@ -36,6 +36,7 @@ export interface CrearUsuarioDto {
   apellidoPaterno?: string;
   apellidoMaterno?: string;
   celular?: string;
+  unidad_organizacional_id?: string;
 }
 
 /** Datos aceptados por `PATCH /usuarios/:id`. */

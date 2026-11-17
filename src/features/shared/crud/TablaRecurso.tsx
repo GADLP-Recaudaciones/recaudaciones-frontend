@@ -56,7 +56,10 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   /** Esquema Zod que valida el formulario antes de enviarlo. */
   esquema?: EsquemaFormulario;
   crear: (valores: ValoresFormulario) => Promise<ResultadoAccion>;
-  actualizar: (id: string, valores: ValoresFormulario) => Promise<ResultadoAccion>;
+  actualizar: (
+    id: string,
+    valores: ValoresFormulario,
+  ) => Promise<ResultadoAccion>;
   cambiarEstado: (id: string) => Promise<ResultadoAccion>;
   permisos: PermisosRecurso;
   etiquetaCrear: string;
@@ -169,7 +172,9 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
 
   const titulo =
     tituloFormulario?.(formulario.fila) ??
-    (formulario.fila ? `Editar ${etiquetaEntidad}` : `Nuevo ${etiquetaEntidad}`);
+    (formulario.fila
+      ? `Editar ${etiquetaEntidad}`
+      : `Nuevo ${etiquetaEntidad}`);
 
   return (
     <>

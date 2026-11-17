@@ -8,6 +8,7 @@ import {
   Box,
   Button,
   Checkbox,
+  CircularProgress,
   FormControlLabel,
   FormHelperText,
   Grid,
@@ -27,13 +28,6 @@ import type {
   ValoresFormulario,
 } from "./tipos";
 
-/**
- * Módulo: Común / CRUD
- * Archivo: DialogoFormulario.tsx
- *
- * Formulario genérico para altas y ediciones de catálogos. Soporta texto,
- * correo, teléfono, número, fecha, booleano, select y texto multilínea.
- */
 export function DialogoFormulario({
   abierto,
   titulo,
@@ -49,6 +43,7 @@ export function DialogoFormulario({
   opcionesDinamicas,
   cargandoOpciones,
   onBuscarOpciones,
+  onBuscarCampo,
 }: {
   abierto: boolean;
   titulo: string;
@@ -56,9 +51,7 @@ export function DialogoFormulario({
   valoresIniciales: ValoresFormulario;
   guardando: boolean;
   error: string | null;
-  /** Esquema Zod del recurso; valida antes de llamar a la Server Action. */
   esquema?: EsquemaFormulario;
-  /** Errores por campo devueltos por el servidor. */
   erroresServidor?: Record<string, string>;
   textoGuardar?: string;
   onCerrar: () => void;
@@ -66,9 +59,15 @@ export function DialogoFormulario({
   opcionesDinamicas?: Record<string, OpcionSelect[]>;
   cargandoOpciones?: Record<string, boolean>;
   onBuscarOpciones?: Record<string, (busqueda: string) => void>;
+  onBuscarCampo?: (
+    nombre: string,
+    valor: string,
+  ) => Promise<Partial<Record<string, ValorFormulario>> | void>;
 }) {
   const [valores, setValores] = useState<ValoresFormulario>(valoresIniciales);
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
+  const [buscandoCampo, setBuscandoCampo] = useState<string | null>(null);
+
   const formularioId = "formulario-recurso";
   const claveValores = JSON.stringify(valoresIniciales);
 
@@ -76,31 +75,89 @@ export function DialogoFormulario({
     if (abierto) {
       setValores(valoresIniciales);
       setErroresCampo({});
+      setBuscandoCampo(null);
     }
-    // `claveValores` resume los valores sin depender de su identidad.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto, claveValores]);
 
-  // Integra los errores que devuelve la Server Action en el mismo estado
-  // local, para que se limpien al corregir el campo.
   useEffect(() => {
     if (erroresServidor && Object.keys(erroresServidor).length > 0) {
-      setErroresCampo((previos) => ({ ...previos, ...erroresServidor }));
+      setErroresCampo((previos) => ({
+        ...previos,
+        ...erroresServidor,
+      }));
     }
   }, [erroresServidor]);
 
   const cambiar = (nombre: string, valor: ValorFormulario) => {
-    setValores((previos) => ({ ...previos, [nombre]: valor }));
+    setValores((previos) => ({
+      ...previos,
+      [nombre]: valor,
+    }));
+
     setErroresCampo((previos) => {
       if (!previos[nombre]) return previos;
+
       const siguientes = { ...previos };
       delete siguientes[nombre];
       return siguientes;
     });
   };
 
-  const errorDeCampo = (nombre: string): string | undefined =>
-    erroresCampo[nombre];
+  const buscarCampo = async (nombre: string) => {
+    if (!onBuscarCampo || buscandoCampo || guardando) return;
+
+    const valor = String(valores[nombre] ?? "").trim();
+
+    if (!valor) {
+      setErroresCampo((previos) => ({
+        ...previos,
+        [nombre]: "Ingresa un username o CI para buscar.",
+      }));
+      return;
+    }
+
+    setBuscandoCampo(nombre);
+
+    try {
+      const resultado = await onBuscarCampo(nombre, valor);
+
+      if (resultado) {
+        // Se incorporan únicamente propiedades con valores definidos.
+        const valoresEncontrados: Record<string, ValorFormulario> = {};
+
+        for (const [campo, valorEncontrado] of Object.entries(resultado)) {
+          if (valorEncontrado !== undefined) {
+            valoresEncontrados[campo] = valorEncontrado;
+          }
+        }
+
+        setValores((previos) => ({
+          ...previos,
+          ...valoresEncontrados,
+        }));
+
+        setErroresCampo((previos) => {
+          const siguientes = { ...previos };
+
+          Object.keys(valoresEncontrados).forEach((campo) => {
+            delete siguientes[campo];
+          });
+
+          return siguientes;
+        });
+      }
+    } catch {
+      setErroresCampo((previos) => ({
+        ...previos,
+        [nombre]: "No fue posible realizar la búsqueda.",
+      }));
+    } finally {
+      setBuscandoCampo(null);
+    }
+  };
+
+  const errorDeCampo = (nombre: string) => erroresCampo[nombre];
 
   return (
     <FormModal
@@ -110,15 +167,20 @@ export function DialogoFormulario({
       maxWidth="sm"
       actions={
         <>
-          <Button onClick={onCerrar} color="inherit" disabled={guardando}>
+          <Button
+            onClick={onCerrar}
+            color="inherit"
+            disabled={guardando || buscandoCampo !== null}
+          >
             Cancelar
           </Button>
+
           <LoadingButton
             type="submit"
             form={formularioId}
             formNoValidate
             variant="contained"
-            loading={guardando}
+            loading={guardando || buscandoCampo !== null}
           >
             {textoGuardar}
           </LoadingButton>
@@ -131,26 +193,32 @@ export function DialogoFormulario({
         noValidate
         onSubmit={async (evento) => {
           evento.preventDefault();
+
+          if (buscandoCampo) return;
+
           if (esquema) {
             const validacion = validarFormulario(esquema, valores);
+
             if (!validacion.ok) {
               setErroresCampo(validacion.errores);
               return;
             }
           }
+
           setErroresCampo({});
           await onGuardar(valores);
         }}
       >
-        {error ? (
+        {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error}
           </Alert>
-        ) : null}
+        )}
 
         <Grid container spacing={2}>
           {campos.map((campo) => {
             const valor = valores[campo.nombre];
+
             const ancho =
               campo.ancho ??
               (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);
@@ -169,6 +237,7 @@ export function DialogoFormulario({
                     }
                     label={campo.etiqueta}
                   />
+
                   {errorDeCampo(campo.nombre) ? (
                     <FormHelperText error sx={{ ml: 4 }}>
                       {errorDeCampo(campo.nombre)}
@@ -252,6 +321,10 @@ export function DialogoFormulario({
                 </Grid>
               );
             }
+
+            const permiteBuscar =
+              campo.buscarAlPresionarEnter && Boolean(onBuscarCampo);
+
             return (
               <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
                 <TextField
@@ -263,10 +336,24 @@ export function DialogoFormulario({
                   onChange={(evento) =>
                     cambiar(campo.nombre, evento.target.value)
                   }
+                  onKeyDown={(evento) => {
+                    if (
+                      evento.key === "Enter" &&
+                      permiteBuscar &&
+                      !evento.shiftKey
+                    ) {
+                      evento.preventDefault();
+                      void buscarCampo(campo.nombre);
+                    }
+                  }}
                   required={campo.requerido}
                   multiline={campo.tipo === "multiline"}
                   rows={campo.tipo === "multiline" ? 3 : undefined}
                   error={Boolean(errorDeCampo(campo.nombre))}
+                  disabled={
+                    guardando ||
+                    (buscandoCampo !== null && buscandoCampo !== campo.nombre)
+                  }
                   slotProps={{
                     htmlInput: {
                       maxLength: campo.maxLength,
@@ -274,8 +361,18 @@ export function DialogoFormulario({
                       max: campo.max,
                       step: campo.step,
                     },
+                    input: {
+                      endAdornment:
+                        buscandoCampo === campo.nombre ? (
+                          <CircularProgress size={18} />
+                        ) : undefined,
+                    },
                   }}
-                  helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
+                  helperText={
+                    buscandoCampo === campo.nombre
+                      ? "Buscando información en LDAP..."
+                      : (errorDeCampo(campo.nombre) ?? campo.ayuda)
+                  }
                 />
               </Grid>
             );

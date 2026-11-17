@@ -14,4 +14,5 @@ export const usuarioSchema = z.object({
   apellido_paterno: textoOpcional("El apellido paterno", 100),
   apellido_materno: textoOpcional("El apellido materno", 100),
   celular: textoOpcional("El celular", 20),
+  unidad_organizacional_id: textoRequerido("La unidad organizacional", 100),
 });

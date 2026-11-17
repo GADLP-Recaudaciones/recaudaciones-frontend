@@ -12,7 +12,8 @@
  */
 
 /** Nombre base de la cookie que guarda el JWT del backend. */
-export const COOKIE_TOKEN = process.env.AUTH_COOKIE_NAME ?? "recaudacion_session";
+export const COOKIE_TOKEN =
+  process.env.AUTH_COOKIE_NAME ?? "recaudacion_session";
 
 /** Cookie firmada con el contexto de autorización del usuario. */
 export const COOKIE_CONTEXTO = `${COOKIE_TOKEN}_contexto`;
@@ -45,6 +46,7 @@ export const RUTAS = {
   arancelTarifas: "/aranceles/tarifas",
   arancelRangos: "/aranceles/rangos",
   arancelRequisitos: "/aranceles/requisitos",
+  unidadesOrganizacionales: "/seguridad/unidades-organizacionales",
 } as const;
 
 /** Códigos de los módulos funcionales de la fase 1. */
@@ -56,6 +58,7 @@ export const MODULOS = {
   sesiones: "SESIONES",
   catalogos: "CATALOGOS",
   aranceles: "ARANCELES",
+  unidadesOrganizacionales: "UNIDADES_ORGANIZACIONALES",
 } as const;
 
 /**
@@ -85,6 +88,11 @@ export const PERMISOS = {
   permisoEstado: "PERMISO_ESTADO",
   sesionVer: "SESION_VER",
   sesionCerrar: "SESION_CERRAR",
+  unidadOrganizacionalVer: "UNIDAD_ORGANIZACIONAL_VER",
+  unidadOrganizacionalCrear: "UNIDAD_ORGANIZACIONAL_CREAR",
+  unidadOrganizacionalEditar: "UNIDAD_ORGANIZACIONAL_EDITAR",
+  unidadOrganizacionalEstado: "UNIDAD_ORGANIZACIONAL_ESTADO",
+  unidadOrganizacionalEliminar: "UNIDAD_ORGANIZACIONAL_ELIMINAR",
 
   // Catálogos maestros (fase 2). `VER` consulta; `GESTIONAR` crea, edita y
   // cambia estado. El seed de la fase 2 registra estos códigos.
@@ -131,7 +139,9 @@ export const PERMISOS = {
  */
 export function codigosRolSuperusuario(): string[] {
   const configurados = process.env.SECURITY_SUPER_ROLE_CODES;
-  const base = configurados?.trim() ? configurados : "ADMIN,ADMINISTRADOR,SUPER_ADMIN";
+  const base = configurados?.trim()
+    ? configurados
+    : "ADMIN,ADMINISTRADOR,SUPER_ADMIN";
   return base
     .split(",")
     .map((codigo) => codigo.trim().toUpperCase())
@@ -142,7 +152,8 @@ export function codigosRolSuperusuario(): string[] {
 export const MENSAJES = {
   credenciales: "Usuario o contraseña incorrectos.",
   sinAcceso: "Tu usuario no tiene acceso al sistema de recaudaciones.",
-  servicio: "No se pudo conectar con el servicio de seguridad. Intenta nuevamente.",
+  servicio:
+    "No se pudo conectar con el servicio de seguridad. Intenta nuevamente.",
   sesionExpirada: "Tu sesión expiró. Vuelve a iniciar sesión.",
   sinPermiso: "No tienes permisos para realizar esta operación.",
   inesperado: "Ocurrió un error inesperado. Intenta nuevamente.",

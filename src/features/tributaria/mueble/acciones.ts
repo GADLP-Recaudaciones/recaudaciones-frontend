@@ -1,0 +1,93 @@
+"use server";
+
+import { validarFormulario } from "@/features/shared/schemas/zod";
+import { muebleSchema } from "./schemas/mueble.schema";
+import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
+import type {
+  ParametrosListado,
+  ResultadoAccion,
+  ResultadoListado,
+} from "@/features/seguridad/comun/tipos";
+import {
+  ejecutarAccion,
+  ejecutarLectura,
+} from "@/features/seguridad/auth/services/accion-protegida";
+import type { ValorFormulario } from "@/features/shared/crud/tipos";
+import { numero, texto } from "@/features/shared/schemas/campos";
+import type { Mueble, MuebleDto } from "./tipos";
+import {
+  actualizarMueble,
+  cambiarEstadoMueble,
+  crearMueble,
+  listarMuebles,
+} from "./services/servicio-muebles";
+
+function construirDto(valores: Record<string, ValorFormulario>): MuebleDto {
+  const anioTexto = texto(valores.anio);
+  return {
+    tipo_bien: texto(valores.tipo_bien),
+    descripcion: texto(valores.descripcion),
+    matricula: texto(valores.matricula) || null,
+    marca: texto(valores.marca) || null,
+    modelo: texto(valores.modelo) || null,
+    anio: anioTexto ? numero(anioTexto) : null,
+    placa: texto(valores.placa) || null,
+    valor: texto(valores.valor) || null,
+    codigo_catastral: texto(valores.codigo_catastral) || null,
+  };
+}
+
+export async function listarMueblesAction(
+  parametros: ParametrosListado,
+): Promise<ResultadoListado<Mueble>> {
+  const r = await ejecutarLectura(PERMISOS.muebleVer, ({ token }) =>
+    listarMuebles(token, parametros),
+  );
+  return r.ok
+    ? { ok: true, pagina: r.datos }
+    : { ok: false, mensaje: r.mensaje };
+}
+
+export async function crearMuebleAction(
+  valores: Record<string, ValorFormulario>,
+): Promise<ResultadoAccion> {
+  const v = validarFormulario(muebleSchema, valores);
+  if (!v.ok) return { ok: false, mensaje: v.mensaje, errores: v.errores };
+  return ejecutarAccion(
+    PERMISOS.muebleCrear,
+    async ({ token }) => {
+      const r = await crearMueble(token, construirDto(valores));
+      return r.message || "Mueble registrado correctamente.";
+    },
+    [RUTAS.tributariaMueble],
+  );
+}
+
+export async function actualizarMuebleAction(
+  id: string,
+  valores: Record<string, ValorFormulario>,
+): Promise<ResultadoAccion> {
+  const v = validarFormulario(muebleSchema, valores);
+  if (!v.ok) return { ok: false, mensaje: v.mensaje, errores: v.errores };
+  return ejecutarAccion(
+    PERMISOS.muebleEditar,
+    async ({ token }) => {
+      const r = await actualizarMueble(token, id, construirDto(valores));
+      return r.message || "Mueble actualizado correctamente.";
+    },
+    [RUTAS.tributariaMueble],
+  );
+}
+
+export async function cambiarEstadoMuebleAction(
+  id: string,
+): Promise<ResultadoAccion> {
+  return ejecutarAccion(
+    PERMISOS.muebleEstado,
+    async ({ token }) => {
+      const r = await cambiarEstadoMueble(token, id);
+      return r.message || "Estado del mueble actualizado.";
+    },
+    [RUTAS.tributariaMueble],
+  );
+}

@@ -47,6 +47,10 @@ export const RUTAS = {
   arancelRangos: "/aranceles/rangos",
   arancelRequisitos: "/aranceles/requisitos",
   unidadesOrganizacionales: "/seguridad/unidades-organizacionales",
+  tributaria: "/tributaria",
+  tributariaInmueble: "/tributaria/inmueble",
+  tributariaMueble: "/tributaria/mueble",
+  tributariaTipoTramite: "/tributaria/tipo-tramite",
 } as const;
 
 /** Códigos de los módulos funcionales de la fase 1. */
@@ -128,6 +132,22 @@ export const PERMISOS = {
   arancelRangoGestionar: "ARANCEL_RANGO_GESTIONAR",
   arancelRequisitoVer: "ARANCEL_REQUISITO_VER",
   arancelRequisitoGestionar: "ARANCEL_REQUISITO_GESTIONAR",
+
+  //Inmuebles
+  inmuebleVer: "INMUEBLE_VER",
+  inmuebleCrear: "INMUEBLE_CREAR",
+  inmuebleEditar: "INMUEBLE_EDITAR",
+  inmuebleEstado: "INMUEBLE_ESTADO",
+  //Mueble
+  muebleVer: "MUEBLE_VER",
+  muebleCrear: "MUEBLE_CREAR",
+  muebleEditar: "MUEBLE_EDITAR",
+  muebleEstado: "MUEBLE_ESTADO",
+  // tipo tramite tributario
+  tipoTramiteTributarioVer: "TIPO_TRAMITE_TRIBUTARIO_VER",
+  tipoTramiteTributarioCrear: "TIPO_TRAMITE_TRIBUTARIO_CREAR",
+  tipoTramiteTributarioEditar: "TIPO_TRAMITE_TRIBUTARIO_EDITAR",
+  tipoTramiteTributarioEstado: "TIPO_TRAMITE_TRIBUTARIO_ESTADO",
 } as const;
 
 /**

@@ -24,10 +24,6 @@ async function listar<T>(
   });
 }
 
-async function crear<TDto>(token: string, ruta: string, datos: TDto): Promise<{ message: string }> {
-  return solicitar<{ message: string }>(ruta, { method: "POST", token, body: datos });
-}
-
 async function actualizar<TDto>(
   token: string,
   ruta: string,
@@ -50,8 +46,23 @@ export function listarPersonasNaturales(token: string, parametros: ParametrosLis
     "DESC",
   );
 }
+
+export function buscarPersonaNaturalPorDocumento(
+  token: string,
+  parametros: { tipo_documento: string; numero_documento: string; complemento?: string; expedido?: string },
+) {
+  return solicitar<{ encontrada: boolean; persona: PersonaNatural[] }>(
+    "/catalogos/personas-naturales/buscar",
+    { token, query: parametros },
+  );
+}
+
 export function crearPersonaNatural(token: string, datos: PersonaNaturalDto) {
-  return crear<PersonaNaturalDto>(token, "/catalogos/personas-naturales", datos);
+  return solicitar<{ message: string; id: string }>("/catalogos/personas-naturales", {
+    method: "POST",
+    token,
+    body: datos,
+  });
 }
 export function actualizarPersonaNatural(
   token: string,

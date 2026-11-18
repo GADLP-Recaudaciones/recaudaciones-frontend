@@ -4,15 +4,16 @@ import { validarFormulario } from "@/features/shared/schemas/zod";
 import { personaJuridicaSchema } from "./schemas/persona-juridica.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
-import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
+import { ejecutarAccion, ejecutarAccionConDato, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { texto, opcional } from "@/features/shared/schemas/campos";
-import type { PersonaJuridica } from "./tipos";
+import type { PersonaJuridica, PersonaJuridicaDto } from "./tipos";
 import {
   listarPersonasJuridicas,
   crearPersonaJuridica,
   actualizarPersonaJuridica,
   cambiarEstadoPersonaJuridica,
+  buscarPersonaJuridicaPorNit,
 } from "./services/servicio-personas-juridicas";
 
 /* ---------------------------------------------------- Personas jurÃ­dicas */
@@ -26,6 +27,36 @@ export async function listarPersonasJuridicasAction(
   return resultado.ok
     ? { ok: true, pagina: resultado.datos }
     : { ok: false, mensaje: resultado.mensaje };
+}
+
+export async function buscarPersonaJuridicaParaAtencionAction(nit: string) {
+  const resultado = await ejecutarLectura(PERMISOS.personaJuridicaVer, ({ token }) =>
+    buscarPersonaJuridicaPorNit(token, nit),
+  );
+  return resultado.ok
+    ? { ok: true as const, persona: resultado.datos.persona }
+    : { ok: false as const, mensaje: resultado.mensaje };
+}
+
+/** Registra desde atención y devuelve el identificador para asociarlo al trámite. */
+export async function registrarPersonaJuridicaParaAtencionAction(
+  datos: PersonaJuridicaDto,
+) {
+  const validacion = personaJuridicaSchema.safeParse(datos);
+  if (!validacion.success) {
+    return { ok: false as const, mensaje: "Revise los datos obligatorios de la persona jurídica." };
+  }
+  const resultado = await ejecutarAccionConDato(
+    PERMISOS.personaJuridicaGestionar,
+    async ({ token }) => {
+      const creada = await crearPersonaJuridica(token, validacion.data);
+      return { dato: creada.id, mensaje: creada.message };
+    },
+    [RUTAS.catalogoPersonasJuridicas],
+  );
+  return resultado.ok
+    ? { ok: true as const, id: resultado.dato, mensaje: resultado.mensaje }
+    : resultado;
 }
 
 export async function crearPersonaJuridicaAction(

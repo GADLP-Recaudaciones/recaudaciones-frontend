@@ -313,7 +313,7 @@ export function ApplicationShell({
       {!collapsed && (
         <Box sx={{ px: 2.5, py: 2, color: "text.secondary" }}>
           <Typography variant="caption" sx={{ display: "block" }}>
-            Plataforma Institucional
+            Sistema de Reacaudaciones - GADLP
           </Typography>
           <Typography variant="caption">v1.0.0</Typography>
         </Box>
@@ -367,7 +367,7 @@ export function ApplicationShell({
               sx={{ fontWeight: 800, lineHeight: 1.25, fontSize: { xs: 14, md: "inherit" } }}
             >
               <Box component="span" sx={{ display: { xs: "none", md: "inline" } }}>
-                Plataforma Institucional -{" "}
+                Sistema de Reacaudaciones -{" "}
               </Box>
               GADLP
             </Typography>

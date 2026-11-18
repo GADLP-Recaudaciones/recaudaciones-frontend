@@ -108,7 +108,7 @@ export function LoginForm({
 
           <div className={styles.intro}>
             <span className={styles.eyebrow}>
-              <span /> PLATAFORMA INSTITUCIONAL
+              <span /> SISTEMA DE RECAUDACIONES <span />
             </span>
             <h1>Gestión de Recaudaciones</h1>
             <p>

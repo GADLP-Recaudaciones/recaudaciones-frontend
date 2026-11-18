@@ -39,6 +39,25 @@ export async function ejecutarAccion(
   }
 }
 
+/** Igual que `ejecutarAccion`, pero conserva el resultado de la escritura. */
+export async function ejecutarAccionConDato<T>(
+  permiso: string,
+  tarea: (sesion: SesionServidor) => Promise<{ dato: T; mensaje: string }>,
+  rutas: readonly string[],
+): Promise<
+  | { ok: true; dato: T; mensaje: string }
+  | { ok: false; mensaje: string }
+> {
+  try {
+    const sesion = await sesionParaAccion(permiso);
+    const resultado = await tarea(sesion);
+    for (const ruta of rutas) revalidatePath(ruta);
+    return { ok: true, ...resultado };
+  } catch (error) {
+    return { ok: false, mensaje: mensajeSeguro(error) };
+  }
+}
+
 /**
  * Ejecuta una lectura protegida para tablas cliente.
  * No revalida rutas: es una consulta.

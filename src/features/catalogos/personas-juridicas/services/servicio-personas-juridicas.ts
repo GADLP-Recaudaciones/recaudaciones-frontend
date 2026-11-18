@@ -1,6 +1,6 @@
 ﻿import "server-only";
 
-import { solicitar } from "@/lib/http/cliente-seguridad";
+import { ErrorApiSeguridad, solicitar } from "@/lib/http/cliente-seguridad";
 import type { Pagina, ParametrosListado } from "@/features/seguridad/comun/tipos";
 import type { PersonaJuridica, PersonaJuridicaDto } from "../tipos";
 
@@ -22,10 +22,6 @@ async function listar<T>(
       sortOrder: parametros.sortOrder ?? sortOrder,
     },
   });
-}
-
-async function crear<TDto>(token: string, ruta: string, datos: TDto): Promise<{ message: string }> {
-  return solicitar<{ message: string }>(ruta, { method: "POST", token, body: datos });
 }
 
 async function actualizar<TDto>(
@@ -50,8 +46,27 @@ export function listarPersonasJuridicas(token: string, parametros: ParametrosLis
     "DESC",
   );
 }
+
+export async function buscarPersonaJuridicaPorNit(token: string, nit: string) {
+  try {
+    return await solicitar<{ encontrada: boolean; persona: PersonaJuridica | null }>(
+      "/catalogos/personas-juridicas/buscar",
+      { token, query: { nit } },
+    );
+  } catch (error) {
+    if (error instanceof ErrorApiSeguridad && error.estado === 404) {
+      return { encontrada: false, persona: null };
+    }
+    throw error;
+  }
+}
+
 export function crearPersonaJuridica(token: string, datos: PersonaJuridicaDto) {
-  return crear<PersonaJuridicaDto>(token, "/catalogos/personas-juridicas", datos);
+  return solicitar<{ message: string; id: string }>("/catalogos/personas-juridicas", {
+    method: "POST",
+    token,
+    body: datos,
+  });
 }
 export function actualizarPersonaJuridica(
   token: string,

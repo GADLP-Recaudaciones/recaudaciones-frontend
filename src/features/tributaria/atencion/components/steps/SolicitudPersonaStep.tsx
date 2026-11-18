@@ -1,6 +1,18 @@
-import { Box, Button, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
+"use client";
 
-export function SolicitudPersonaStep() {
+import { useState } from "react";
+import { Box, Button, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
+import { PersonaCatalogoPicker, type PersonaSeleccionada } from "../PersonaCatalogoPicker";
+
+export function SolicitudPersonaStep({
+  solicitante,
+  onSolicitanteChange,
+}: {
+  solicitante: PersonaSeleccionada | null;
+  onSolicitanteChange: (persona: PersonaSeleccionada | null) => void;
+}) {
+  const [cambiarSolicitante, setCambiarSolicitante] = useState(false);
+
   return (
     <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
       <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>Solicitud y persona</Typography>
@@ -13,11 +25,21 @@ export function SolicitudPersonaStep() {
       </Box>
       <Paper variant="outlined" sx={{ p: 2, mt: 2.5, bgcolor: "action.hover" }}>
         <Typography sx={{ mb: 1, fontWeight: 700 }}>Solicitante</Typography>
-        <Stack spacing={1.5} sx={{ flexDirection: { xs: "column", sm: "row" }, alignItems: { sm: "center" } }}>
-          <TextField fullWidth label="Buscar persona por nombre o documento" />
-          <Button variant="outlined" sx={{ whiteSpace: "nowrap" }}>Buscar persona</Button>
-        </Stack>
-        <Typography variant="caption" color="text.secondary">Busque a la persona antes de registrar una nueva.</Typography>
+        {solicitante && !cambiarSolicitante ? (
+          <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1 }}>
+            <Box>
+              <Typography sx={{ fontWeight: 700 }}>{solicitante.nombre}</Typography>
+              <Typography variant="body2" color="text.secondary">{solicitante.tipo === "NATURAL" ? "Persona natural" : "Persona jurídica"} · {solicitante.documento}</Typography>
+            </Box>
+            <Button variant="outlined" onClick={() => setCambiarSolicitante(true)}>Cambiar persona</Button>
+          </Stack>
+        ) : (
+          <>
+            <PersonaCatalogoPicker compact onSeleccionar={(persona) => { onSolicitanteChange(persona); setCambiarSolicitante(false); }} />
+            {solicitante ? <Button size="small" onClick={() => setCambiarSolicitante(false)}>Cancelar cambio</Button> : null}
+            <Typography variant="caption" color="text.secondary">Busque primero por CI o NIT. Si no existe, registre la persona desde aquí.</Typography>
+          </>
+        )}
       </Paper>
       <TextField fullWidth multiline minRows={3} label="Observaciones" sx={{ mt: 2.5 }} />
     </Paper>

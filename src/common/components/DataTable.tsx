@@ -99,7 +99,7 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
   onCreate,
   createLabel = "Nuevo",
   extraToolbar,
-  minHeight = 400,
+  minHeight = 320,
   hideLinearProgress = false,
   density = "standard",
   disableRowSelectionOnClick = true,
@@ -173,7 +173,7 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
     <Paper
       variant="outlined"
       sx={{
-        p: { xs: 1.5, md: 2 },
+        p: { xs: 1, md: 1.5 },
         borderRadius: 3,
         borderColor: "divider",
         boxShadow: "0 8px 30px rgba(15, 23, 42, 0.04)",
@@ -202,7 +202,7 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
             justifyContent: "space-between",
             alignItems: { xs: "stretch", lg: "center" },
             gap: 2,
-            mb: 2,
+            mb: 1.5,
             // Sin `minWidth: 0` los hijos flex no pueden encogerse y la barra
             // desborda el ancho de la tarjeta.
             minWidth: 0,

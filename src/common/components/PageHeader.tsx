@@ -16,8 +16,8 @@ export function PageHeader({ title, subtitle, actions }: Props) {
       sx={{
         justifyContent: "space-between",
         alignItems: { xs: "flex-start", sm: "center" },
-        mb: 3,
-        gap: 2,
+        mb: 2.5,
+        gap: 1.5,
       }}
     >
       <Box>

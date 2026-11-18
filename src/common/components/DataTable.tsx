@@ -14,7 +14,6 @@ import {
   InputAdornment,
   LinearProgress,
   Paper,
-  Stack,
   TextField,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
@@ -29,12 +28,12 @@ interface Props<T extends GridValidRowModel & { id: string }> {
 
   /**
    * Modo de paginación.
-   *  - "server": requiere `meta`, `onPaginationChange`. La página decide qué pedir.
-   *  - "client": MUI pagina los `rows` localmente. No se usa `meta`.
+   * - "server": requiere meta y onPaginationChange.
+   * - "client": MUI pagina los rows localmente.
    */
   paginationMode?: "server" | "client";
 
-  /** Sólo en modo "server". */
+  /** Sólo en modo server. */
   meta?: PaginationMeta;
   onPaginationChange?: (model: GridPaginationModel) => void;
   onSortChange?: (model: GridSortModel) => void;
@@ -43,7 +42,6 @@ interface Props<T extends GridValidRowModel & { id: string }> {
   onSearchChange?: (value: string) => void;
   hideSearch?: boolean;
   searchPlaceholder?: string;
-  toolbarLayout?: "inline" | "stacked";
 
   onCreate?: () => void;
   createLabel?: string;
@@ -55,34 +53,6 @@ interface Props<T extends GridValidRowModel & { id: string }> {
   disableRowSelectionOnClick?: boolean;
 }
 
-/**
- * Tabla estándar del sistema (server-side o client-side).
- *
- * - Modo server: ideal para listados grandes con filtros/paginación desde API.
- * - Modo client: ideal para colecciones chicas que ya vienen completas
- *   (aprobaciones de una solicitud, catálogos, bitácora sin filtros server).
- *
- * Ejemplo server:
- * ```tsx
- * <DataTable
- *   rows={crud.rows}
- *   columns={cols}
- *   meta={crud.meta}
- *   onPaginationChange={(m) => crud.setParams({ page: m.page + 1, limit: m.pageSize })}
- *   onCreate={openCreate}
- * />
- * ```
- *
- * Ejemplo client:
- * ```tsx
- * <DataTable
- *   rows={allRows}
- *   columns={cols}
- *   paginationMode="client"
- *   hideSearch
- * />
- * ```
- */
 export function DataTable<T extends GridValidRowModel & { id: string }>({
   rows,
   columns,
@@ -94,8 +64,7 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
   search = "",
   onSearchChange,
   hideSearch = false,
-  searchPlaceholder = "Buscar…",
-  toolbarLayout = "inline",
+  searchPlaceholder = "Buscar...",
   onCreate,
   createLabel = "Nuevo",
   extraToolbar,
@@ -106,9 +75,9 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
 }: Props<T>) {
   const isServer = paginationMode === "server";
 
-  // Sólo en modo server construimos el modelo controlado.
   const serverProps = useMemo(() => {
     if (!isServer || !meta) return {};
+
     return {
       rowCount: meta.total,
       paginationModel: {
@@ -120,49 +89,71 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
     };
   }, [isServer, meta, onPaginationChange, onSortChange]);
 
-  const showToolbar = !hideSearch || !!extraToolbar || !!onCreate;
+  const hasToolbarContent = !hideSearch || !!extraToolbar || !!onCreate;
+
+  // Buscador
   const searchField = !hideSearch ? (
     <TextField
+      fullWidth
       value={search}
       onChange={(e) => onSearchChange?.(e.target.value)}
       placeholder={searchPlaceholder}
+      size="small"
       sx={{
-        width: { xs: "100%", sm: 380 },
-        maxWidth: "100%",
+        width: "100%",
+        minWidth: 0,
+
         "& .MuiOutlinedInput-root": {
-          borderRadius: 2,
+          borderRadius: 2.5,
           backgroundColor: "#fff",
+          height: 42,
+
+          "& fieldset": {
+            borderColor: "#dbe3eb",
+          },
+
+          "&:hover fieldset": {
+            borderColor: "#9aabbc",
+          },
+
+          "&.Mui-focused fieldset": {
+            borderColor: "#1b5d73",
+          },
         },
       }}
       slotProps={{
         input: {
           startAdornment: (
             <InputAdornment position="start">
-              <SearchIcon fontSize="small" />
+              <SearchIcon fontSize="small" sx={{ color: "#64748b" }} />
             </InputAdornment>
           ),
         },
       }}
     />
   ) : null;
+
+  // Botón crear
   const createButton = onCreate ? (
     <Button
       variant="contained"
       startIcon={<AddIcon />}
       onClick={onCreate}
       sx={{
+        height: 42,
+        px: 2.5,
+        borderRadius: 2.5,
         whiteSpace: "nowrap",
-        borderRadius: 2,
-        px: 2,
-        py: 1,
+        width: "100%",
+        minWidth: 130,
         fontWeight: 700,
         boxShadow: "none",
-        // En pantallas chicas ocupa el ancho completo y nunca se comprime:
-        // antes se aplastaba y quedaba en una línea aparte, mal alineado.
-        flexShrink: 0,
-        width: { xs: "100%", sm: "auto" },
         background: "linear-gradient(135deg, #0f3d4f 0%, #1b5d73 100%)",
-        "&:hover": { background: "linear-gradient(135deg, #0d3445 0%, #164d61 100%)" },
+
+        "&:hover": {
+          background: "linear-gradient(135deg, #0d3445 0%, #164d61 100%)",
+          boxShadow: "0 4px 12px rgba(15,61,79,0.15)",
+        },
       }}
     >
       {createLabel}
@@ -173,68 +164,128 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
     <Paper
       variant="outlined"
       sx={{
-        p: { xs: 1.5, md: 2 },
+        p: { xs: 1.5, sm: 2 },
         borderRadius: 3,
         borderColor: "divider",
         boxShadow: "0 8px 30px rgba(15, 23, 42, 0.04)",
-        background: "linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.96))",
+        background:
+          "linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.96))",
+        minWidth: 0,
+        width: "100%",
+        overflow: "hidden",
       }}
     >
-      {showToolbar ? toolbarLayout === "stacked" ? (
-        <Stack sx={{ gap: 1.5, mb: 2 }}>
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            sx={{
-              justifyContent: "space-between",
-              alignItems: { xs: "stretch", sm: "center" },
-              gap: 1.5,
-            }}
-          >
-            {searchField}
-            {createButton}
-          </Stack>
-          {extraToolbar ? <Box sx={{ minWidth: 0, width: "100%" }}>{extraToolbar}</Box> : null}
-        </Stack>
-      ) : (
-        <Stack
-          direction={{ xs: "column", lg: "row" }}
+      {/* TOOLBAR RESPONSIVE */}
+      {hasToolbarContent && (
+        <Box
           sx={{
-            justifyContent: "space-between",
-            alignItems: { xs: "stretch", lg: "center" },
-            gap: 2,
-            mb: 2,
-            // Sin `minWidth: 0` los hijos flex no pueden encogerse y la barra
-            // desborda el ancho de la tarjeta.
+            display: "grid",
+
+            gridTemplateColumns: {
+              xs: "minmax(0, 1fr)",
+              sm: "minmax(180px, 1fr) minmax(130px, auto)",
+              md: "minmax(200px, 1fr) minmax(180px, auto) auto",
+            },
+
+            gap: 1.5,
+            alignItems: "center",
+            width: "100%",
             minWidth: 0,
+            mb: 2,
+
+            // Buscador
+            "& .toolbar-search": {
+              width: "100%",
+              minWidth: 0,
+            },
+
+            // Filtros y estados
+            "& .toolbar-filters": {
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 1,
+              minWidth: 0,
+              width: "100%",
+            },
+
+            "& .toolbar-filters > *": {
+              minWidth: 0,
+              maxWidth: "100%",
+              flex: "1 1 130px",
+            },
+
+            "& .toolbar-filters .MuiFormControl-root": {
+              minWidth: 0,
+              width: "100%",
+            },
+
+            // Botón Nuevo
+            "& .toolbar-create": {
+              minWidth: 130,
+              width: "100%",
+              justifySelf: {
+                xs: "stretch",
+                sm: "end",
+              },
+            },
+
+            // Tablet
+            "@media (min-width: 600px) and (max-width: 899px)": {
+              gridTemplateColumns: "minmax(0, 1fr) minmax(130px, auto)",
+
+              "& .toolbar-search": {
+                gridColumn: "1 / 2",
+              },
+
+              "& .toolbar-filters": {
+                gridColumn: "1 / 2",
+              },
+
+              "& .toolbar-create": {
+                gridColumn: "2 / 3",
+                gridRow: "1 / 3",
+              },
+            },
+
+            // Móvil
+            "@media (max-width: 599px)": {
+              gridTemplateColumns: "minmax(0, 1fr)",
+
+              "& .toolbar-search": {
+                gridColumn: "1 / -1",
+              },
+
+              "& .toolbar-filters": {
+                gridColumn: "1 / -1",
+              },
+
+              "& .toolbar-create": {
+                gridColumn: "1 / -1",
+                minWidth: 0,
+              },
+            },
           }}
         >
-          <Box sx={{ flex: { xs: "1 1 auto", lg: "0 1 380px" }, minWidth: 0 }}>
-            {searchField ?? <Box />}
-          </Box>
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            sx={{
-              gap: 1,
-              alignItems: { xs: "stretch", sm: "center" },
-              justifyContent: { xs: "stretch", sm: "flex-end" },
-              flexWrap: "wrap",
-              minWidth: 0,
-              // Los filtros se pueden encoger; el botón de acción no se comprime.
-              "& > *": { minWidth: 0 },
-            }}
-          >
-            {extraToolbar}
-            {createButton}
-          </Stack>
-        </Stack>
-      ) : null}
+          {/* BUSCADOR */}
+          {!hideSearch && <Box className="toolbar-search">{searchField}</Box>}
 
-      {!hideLinearProgress ? (
-        <Box sx={{ height: 4, mb: 1 }}>
-          {loading ? <LinearProgress /> : null}
+          {/* ESTADOS Y FILTROS */}
+          {extraToolbar && (
+            <Box className="toolbar-filters">{extraToolbar}</Box>
+          )}
+
+          {/* BOTÓN NUEVO */}
+          {createButton && <Box className="toolbar-create">{createButton}</Box>}
         </Box>
-      ) : null}
+      )}
 
+      {/* PROGRESS */}
+      {!hideLinearProgress && (
+        <Box sx={{ height: 4, mb: 1 }}>{loading && <LinearProgress />}</Box>
+      )}
+
+      {/* DATA GRID */}
       <DataGrid<T>
         rows={rows}
         columns={columns}
@@ -250,15 +301,27 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
           minHeight,
           borderRadius: 2,
           backgroundColor: "rgba(255,255,255,0.72)",
+
           "& .MuiDataGrid-columnHeaders": {
             borderRadius: 2,
             backgroundColor: "rgba(238, 242, 246, 0.9)",
             borderBottom: "1px solid",
             borderColor: "divider",
           },
-          "& .MuiDataGrid-cell": { display: "flex", alignItems: "center" },
-          "& .MuiDataGrid-cell--withRenderer": { overflow: "visible" },
-          "& .MuiDataGrid-row:hover": { backgroundColor: "rgba(15, 61, 79, 0.02)" },
+
+          "& .MuiDataGrid-cell": {
+            display: "flex",
+            alignItems: "center",
+          },
+
+          "& .MuiDataGrid-cell--withRenderer": {
+            overflow: "visible",
+          },
+
+          "& .MuiDataGrid-row:hover": {
+            backgroundColor: "rgba(15, 61, 79, 0.02)",
+          },
+
           "& .MuiDataGrid-footerContainer": {
             borderTop: "1px solid",
             borderColor: "divider",

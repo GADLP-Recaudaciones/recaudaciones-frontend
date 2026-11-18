@@ -22,6 +22,7 @@ export interface UsuarioSeguridad {
   celular: string | null;
   estado: string;
   ultimo_acceso: string | null;
+  unidad_organizacional: unidad_organizacional;
   responsable_creacion: string | null;
   responsable_actualizacion: string | null;
   responsable_eliminacion: string | null;
@@ -53,4 +54,10 @@ export interface RolDeUsuario {
 export interface RolesDeUsuario {
   usuario_id: string;
   roles: RolDeUsuario[];
+}
+
+export interface unidad_organizacional {
+  id: string;
+  codigo: string;
+  nombre: string;
 }

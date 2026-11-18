@@ -344,7 +344,17 @@ export function TablaUnidadesOrganizacionales() {
         }
         createLabel="Nueva unidad organizacional"
         extraToolbar={
-          <Stack direction="row" sx={{ gap: 1 }}>
+          <Stack
+            direction="row"
+            useFlexGap
+            sx={{
+              gap: 1,
+              flexWrap: "wrap",
+              alignItems: "center",
+              minWidth: 0,
+              width: "100%",
+            }}
+          >
             <SelectorEstado
               valor={String(listado.parametros.status ?? "TODOS")}
               onChange={(valor) => listado.actualizarFiltro("status", valor)}

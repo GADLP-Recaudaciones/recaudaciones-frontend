@@ -121,7 +121,7 @@ function valoresDe(usuario: UsuarioSeguridad | null): Record<string, string> {
     apellido_paterno: usuario?.apellido_paterno ?? "",
     apellido_materno: usuario?.apellido_materno ?? "",
     celular: usuario?.celular ?? "",
-    unidad_organizacional_id: "",
+    unidad_organizacional_id: usuario?.unidad_organizacional?.id ?? "",
   };
 }
 

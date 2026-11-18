@@ -1,5 +1,7 @@
 import "server-only";
 
+import { normalizarRespuesta } from "@/lib/http/normalizar-texto";
+
 export type SupervisorEmployee = {
   idUsuario: string | null;
   idPersona: string | null;
@@ -194,7 +196,7 @@ export async function findEmployeeDirectByCi(ci: string): Promise<Employee> {
   if (response.status === 404) throw new Error("Funcionario no encontrado.");
   if (!response.ok) throw new Error("No se pudo consultar Capibara.");
 
-  const body = (await response.json().catch(() => null)) as unknown;
+  const body = normalizarRespuesta((await response.json().catch(() => null)) as unknown);
   const envelope = record(body);
   if (!envelope) throw new Error("Respuesta inválida de Capibara.");
   if (envelope.finalizado === false) {

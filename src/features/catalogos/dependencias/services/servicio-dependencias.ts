@@ -82,7 +82,7 @@ export function cambiarEstadoDependencia(token: string, id: string) {
 export function opcionesDependencias(token: string): Promise<Opcion[]> {
   return opciones<Dependencia>(token, "/dependencia", (dependencia) => ({
     valor: dependencia.id,
-    etiqueta: `${dependencia.abreviacion} Â· ${dependencia.nombre}`,
+    etiqueta: `${dependencia.abreviacion} · ${dependencia.nombre}`,
   })).catch(() => []);
 }
 

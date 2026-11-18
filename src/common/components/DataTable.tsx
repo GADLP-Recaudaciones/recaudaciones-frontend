@@ -100,7 +100,8 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
       placeholder={searchPlaceholder}
       size="small"
       sx={{
-        width: "100%",
+        flex: "1 1 360px",
+        width: "auto",
         minWidth: 0,
 
         "& .MuiOutlinedInput-root": {
@@ -142,11 +143,12 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
       sx={{
         height: 42,
         px: 2.5,
-        borderRadius: 2.5,
+        borderRadius: 2,
         whiteSpace: "nowrap",
-        width: "100%",
-        minWidth: 130,
+        width: "auto",
+        minWidth: 176,
         fontWeight: 700,
+        flex: "0 0 auto",
         boxShadow: "none",
         background: "linear-gradient(135deg, #0f3d4f 0%, #1b5d73 100%)",
 
@@ -179,10 +181,11 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
       {hasToolbarContent && (
         <Box
           sx={{
+            display: "flex",
+            flexWrap: "wrap",
             justifyContent: "space-between",
-            alignItems: { xs: "stretch", lg: "center" },
-            gap: 2,
-            mb: 1.5,
+            alignItems: "center",
+            gap: 1.5,
             // Sin `minWidth: 0` los hijos flex no pueden encogerse y la barra
             // desborda el ancho de la tarjeta.
             minWidth: 0,
@@ -190,7 +193,8 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
 
             // Buscador
             "& .toolbar-search": {
-              width: "100%",
+              flex: "1 1 360px",
+              width: "auto",
               minWidth: 0,
             },
 
@@ -199,65 +203,62 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
               display: "flex",
               alignItems: "center",
               flexWrap: "wrap",
-              gap: 1,
+              gap: 1.25,
+              flex: "0 1 auto",
               minWidth: 0,
-              width: "100%",
+              width: "auto",
             },
 
             "& .toolbar-filters > *": {
-              minWidth: 0,
+              minWidth: 150,
               maxWidth: "100%",
-              flex: "1 1 130px",
+              flex: "0 1 200px",
             },
 
             "& .toolbar-filters .MuiFormControl-root": {
-              minWidth: 0,
-              width: "100%",
+              minWidth: 150,
+              width: 200,
+              maxWidth: 220,
             },
 
             // Botón Nuevo
             "& .toolbar-create": {
-              minWidth: 130,
-              width: "100%",
-              justifySelf: {
-                xs: "stretch",
-                sm: "end",
-              },
-            },
-
-            // Tablet
-            "@media (min-width: 600px) and (max-width: 899px)": {
-              gridTemplateColumns: "minmax(0, 1fr) minmax(130px, auto)",
-
-              "& .toolbar-search": {
-                gridColumn: "1 / 2",
-              },
-
-              "& .toolbar-filters": {
-                gridColumn: "1 / 2",
-              },
-
-              "& .toolbar-create": {
-                gridColumn: "2 / 3",
-                gridRow: "1 / 3",
-              },
+              flex: "0 0 auto",
+              width: "auto",
+              marginLeft: "auto",
             },
 
             // Móvil
             "@media (max-width: 599px)": {
-              gridTemplateColumns: "minmax(0, 1fr)",
-
+              alignItems: "stretch",
               "& .toolbar-search": {
-                gridColumn: "1 / -1",
+                flex: "1 1 100%",
+                width: "100%",
               },
 
               "& .toolbar-filters": {
-                gridColumn: "1 / -1",
+                flex: "1 1 100%",
+                width: "100%",
+              },
+
+              "& .toolbar-filters > *": {
+                flex: "1 1 100%",
+                width: "100%",
+                maxWidth: "none",
+              },
+
+              "& .toolbar-filters .MuiFormControl-root": {
+                width: "100%",
+                maxWidth: "none",
               },
 
               "& .toolbar-create": {
-                gridColumn: "1 / -1",
-                minWidth: 0,
+                width: "100%",
+                marginLeft: 0,
+              },
+
+              "& .toolbar-create .MuiButton-root": {
+                width: "100%",
               },
             },
           }}

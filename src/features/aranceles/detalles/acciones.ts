@@ -49,7 +49,7 @@ export async function crearArancelDetalleAction(
     unidad_calculo: opcional(valores.unidad_calculo),
   };
   if (!datos.arancel_general_id || !datos.tipo_tramite_id || !datos.nro_arancel_det) {
-    return { ok: false, mensaje: "Arancel general, tipo de trÃ¡mite y nÃºmero son obligatorios." };
+    return { ok: false, mensaje: "Arancel general, tipo de trámite y número son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.arancelDetalleGestionar,

@@ -82,7 +82,7 @@ export function cambiarEstadoRequisitoCatalogo(token: string, id: string) {
 export function opcionesRequisitosCatalogo(token: string): Promise<Opcion[]> {
   return opciones<RequisitoCatalogo>(token, "/requisito", (requisito) => ({
     valor: requisito.id,
-    etiqueta: `${requisito.codigo} Â· ${requisito.descripcion}`,
+    etiqueta: `${requisito.codigo} · ${requisito.descripcion}`,
   })).catch(() => []);
 }
 

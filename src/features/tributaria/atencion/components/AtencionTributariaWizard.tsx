@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Box, Button, Paper, Stack, Typography } from "@mui/material";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import { useAtencionTributariaWizard } from "../hooks/useAtencionTributariaWizard";
+import type { SubtipoTramiteAtencion } from "../tipos-api";
 import type { PersonaSeleccionada } from "./PersonaCatalogoPicker";
 import { PASOS_ATENCION } from "../tipos";
 import { BienTransmisionStep } from "./steps/BienTransmisionStep";
@@ -19,11 +20,28 @@ function contenidoDelPaso(
   idPaso: string,
   solicitante: PersonaSeleccionada | null,
   onSolicitanteChange: (persona: PersonaSeleccionada | null) => void,
+  tipoTramiteId: string,
+  onTipoTramiteChange: (id: string) => void,
+  subtipoTramiteId: string,
+  onSubtipoTramiteChange: (id: string) => void,
+  subtiposTramite: SubtipoTramiteAtencion[],
+  onSubtiposTramiteChange: (opciones: SubtipoTramiteAtencion[]) => void,
   participantes: Record<GrupoRol, ParticipanteAtencion[]>,
   onParticipantesChange: (personas: Record<GrupoRol, ParticipanteAtencion[]>) => void,
 ) {
   switch (idPaso) {
-    case "solicitud": return <SolicitudPersonaStep solicitante={solicitante} onSolicitanteChange={onSolicitanteChange} />;
+    case "solicitud": return (
+      <SolicitudPersonaStep
+        solicitante={solicitante}
+        onSolicitanteChange={onSolicitanteChange}
+        tipoTramiteId={tipoTramiteId}
+        onTipoTramiteChange={onTipoTramiteChange}
+        subtipoTramiteId={subtipoTramiteId}
+        onSubtipoTramiteChange={onSubtipoTramiteChange}
+        subtiposTramite={subtiposTramite}
+        onSubtiposTramiteChange={onSubtiposTramiteChange}
+      />
+    );
     case "bien": return <BienTransmisionStep />;
     case "participantes": return <ParticipantesStep participantes={participantes} onChange={onParticipantesChange} />;
     case "documentos": return <DocumentosStep />;
@@ -38,6 +56,9 @@ function contenidoDelPaso(
 export function AtencionTributariaWizard() {
   const wizard = useAtencionTributariaWizard();
   const [solicitante, setSolicitante] = useState<PersonaSeleccionada | null>(null);
+  const [tipoTramiteId, setTipoTramiteId] = useState("");
+  const [subtipoTramiteId, setSubtipoTramiteId] = useState("");
+  const [subtiposTramite, setSubtiposTramite] = useState<SubtipoTramiteAtencion[]>([]);
   const [participantes, setParticipantes] = useState<Record<GrupoRol, ParticipanteAtencion[]>>({
     ENAJENANTE: [],
     ADQUIRIENTE: [],
@@ -71,7 +92,19 @@ export function AtencionTributariaWizard() {
         <Typography variant="h5" sx={{ mb: 0.25, fontWeight: 750 }}>{paso.titulo}</Typography>
         <Typography color="text.secondary" sx={{ mb: 1.5 }}>{paso.descripcion}</Typography>
 
-        {contenidoDelPaso(paso.id, solicitante, setSolicitante, participantes, setParticipantes)}
+        {contenidoDelPaso(
+          paso.id,
+          solicitante,
+          setSolicitante,
+          tipoTramiteId,
+          setTipoTramiteId,
+          subtipoTramiteId,
+          setSubtipoTramiteId,
+          subtiposTramite,
+          setSubtiposTramite,
+          participantes,
+          setParticipantes,
+        )}
 
         <Paper variant="outlined" sx={{ mt: 1.5, p: 1, borderRadius: 2 }}>
           <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}>

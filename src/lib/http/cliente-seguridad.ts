@@ -1,5 +1,7 @@
 import "server-only";
 
+import { normalizarRespuesta } from "./normalizar-texto";
+
 /**
  * Módulo: Seguridad / Infraestructura HTTP
  * Archivo: cliente-seguridad.ts
@@ -186,7 +188,7 @@ export async function solicitar<T>(
     throw new ErrorServicioSeguridad();
   }
 
-  const contenido = await leerCuerpo(response);
+  const contenido = normalizarRespuesta(await leerCuerpo(response));
 
   if (!response.ok) {
     if (response.status === 401 && token && !credencialesInvalidasEn401) {

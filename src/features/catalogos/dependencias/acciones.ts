@@ -45,7 +45,7 @@ export async function crearDependenciaAction(
     abreviacion: texto(valores.abreviacion),
   };
   if (!datos.codigo || !datos.nombre || !datos.abreviacion) {
-    return { ok: false, mensaje: "CÃ³digo, nombre y abreviaciÃ³n son obligatorios." };
+    return { ok: false, mensaje: "Código, nombre y abreviación son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.dependenciaGestionar,

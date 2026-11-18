@@ -82,7 +82,7 @@ export function cambiarEstadoTarifa(token: string, id: string) {
 export function opcionesTarifas(token: string): Promise<Opcion[]> {
   return opciones<Tarifa>(token, "/tarifa", (tarifa) => ({
     valor: tarifa.id,
-    etiqueta: `${tarifa.monto} Â· desde ${tarifa.vigente_desde.slice(0, 10)}`,
+    etiqueta: `${tarifa.monto} · desde ${tarifa.vigente_desde.slice(0, 10)}`,
   }));
 }
 

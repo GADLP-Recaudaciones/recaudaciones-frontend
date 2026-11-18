@@ -4,6 +4,8 @@
  * Docs: https://nominatim.org/release-docs/latest/api/Search/
  */
 
+import { normalizarRespuesta } from "@/lib/http/normalizar-texto";
+
 export interface GeoResult {
   displayName: string;
   lat: number;
@@ -27,7 +29,7 @@ export async function searchAddress(
     });
     if (!res.ok) return [];
 
-    const data = (await res.json()) as GeoResult[];
+    const data = normalizarRespuesta((await res.json()) as GeoResult[]);
     return Array.isArray(data) ? data : [];
   } catch {
     return [];

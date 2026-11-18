@@ -44,7 +44,7 @@ export async function crearRequisitoCatalogoAction(
     descripcion: texto(valores.descripcion),
   };
   if (!datos.codigo || !datos.descripcion) {
-    return { ok: false, mensaje: "CÃ³digo y descripciÃ³n son obligatorios." };
+    return { ok: false, mensaje: "Código y descripción son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.requisitoGestionar,

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { normalizarRespuesta } from "@/lib/http/normalizar-texto";
+
 const api = process.env.API_TEMPLATE_URL;
 
 export type OrganizationalUnit = {
@@ -110,7 +112,7 @@ async function request<T>(
     );
   }
   if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+  return normalizarRespuesta(await response.json()) as T;
 }
 
 export const listOrganizationalUnits = () =>

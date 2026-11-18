@@ -15,7 +15,7 @@ import {
   cambiarEstadoTipoTramite,
 } from "./services/servicio-tipos-tramite";
 
-/* ------------------------------------------------------------ Tipos de trÃ¡mite */
+/* ------------------------------------------------------------ Tipos de trámite */
 export async function listarTiposTramiteAction(
   parametros: ParametrosListado,
 ): Promise<ResultadoListado<TipoTramite>> {
@@ -49,13 +49,13 @@ export async function crearTipoTramiteAction(
     requiere_derivacion: valores.requiere_derivacion === true,
   };
   if (!datos.codigo || !datos.nombre || !datos.tipo_vut) {
-    return { ok: false, mensaje: "CÃ³digo, nombre y tipo VUT son obligatorios." };
+    return { ok: false, mensaje: "Código, nombre y tipo VUT son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.tipoTramiteGestionar,
     async ({ token }) => {
       const respuesta = await crearTipoTramite(token, datos);
-      return respuesta.message || "Tipo de trÃ¡mite registrado correctamente.";
+      return respuesta.message || "Tipo de trámite registrado correctamente.";
     },
     [RUTAS.arancelTiposTramite],
   );
@@ -86,7 +86,7 @@ export async function actualizarTipoTramiteAction(
         requiere_hoja_ruta: valores.requiere_hoja_ruta === true,
         requiere_derivacion: valores.requiere_derivacion === true,
       });
-      return respuesta.message || "Tipo de trÃ¡mite actualizado correctamente.";
+      return respuesta.message || "Tipo de trámite actualizado correctamente.";
     },
     [RUTAS.arancelTiposTramite],
   );
@@ -97,7 +97,7 @@ export async function cambiarEstadoTipoTramiteAction(id: string): Promise<Result
     PERMISOS.tipoTramiteGestionar,
     async ({ token }) => {
       const respuesta = await cambiarEstadoTipoTramite(token, id);
-      return respuesta.message || "Estado del tipo de trÃ¡mite actualizado.";
+      return respuesta.message || "Estado del tipo de trámite actualizado.";
     },
     [RUTAS.arancelTiposTramite],
   );

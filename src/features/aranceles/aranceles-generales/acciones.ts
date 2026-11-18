@@ -47,7 +47,7 @@ export async function crearArancelGeneralAction(
     cuenta_destino_id: opcional(valores.cuenta_destino_id),
   };
   if (!datos.dependencia_id || !datos.nro_arancel_gral || !datos.descripcion) {
-    return { ok: false, mensaje: "Dependencia, nÃºmero y descripciÃ³n son obligatorios." };
+    return { ok: false, mensaje: "Dependencia, número y descripción son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.arancelGeneralGestionar,

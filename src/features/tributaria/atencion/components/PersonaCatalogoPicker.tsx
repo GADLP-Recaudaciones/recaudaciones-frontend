@@ -17,11 +17,13 @@ import {
   registrarPersonaNaturalParaAtencionAction,
 } from "@/features/catalogos/personas-naturales/acciones";
 import type { PersonaNatural } from "@/features/catalogos/personas-naturales/tipos";
+import { personaNaturalAtencionSchema } from "@/features/catalogos/personas-naturales/schemas/persona-natural.schema";
 import {
   buscarPersonaJuridicaParaAtencionAction,
   registrarPersonaJuridicaParaAtencionAction,
 } from "@/features/catalogos/personas-juridicas/acciones";
 import type { PersonaJuridica } from "@/features/catalogos/personas-juridicas/tipos";
+import { personaJuridicaSchema } from "@/features/catalogos/personas-juridicas/schemas/persona-juridica.schema";
 
 export interface PersonaSeleccionada {
   id: string;
@@ -76,9 +78,12 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
   const [nombre, setNombre] = useState("");
   const [apellidoPaterno, setApellidoPaterno] = useState("");
   const [apellidoMaterno, setApellidoMaterno] = useState("");
+  const [apellidoCasada, setApellidoCasada] = useState("");
+  const [fechaNacimiento, setFechaNacimiento] = useState("");
   const [telefono, setTelefono] = useState("");
   const [email, setEmail] = useState("");
   const [domicilio, setDomicilio] = useState("");
+  const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
 
   function limpiarResultados() {
     setNaturales([]);
@@ -87,14 +92,26 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
     setError("");
   }
 
+  function actualizarCampo(
+    campo: string,
+    valor: string,
+    actualizar: (valor: string) => void,
+  ) {
+    actualizar(valor);
+    setErroresCampo((actuales) => ({ ...actuales, [campo]: "" }));
+  }
+
   function cambiarCriterio() {
     limpiarResultados();
     setNombre("");
     setApellidoPaterno("");
     setApellidoMaterno("");
+    setApellidoCasada("");
+    setFechaNacimiento("");
     setTelefono("");
     setEmail("");
     setDomicilio("");
+    setErroresCampo({});
   }
 
   async function buscar() {
@@ -128,14 +145,41 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
   }
 
   async function registrar() {
-    if (tipo === "NATURAL" && !nombre.trim()) {
-      setError("Los nombres son obligatorios para registrar una persona natural.");
+    const datosNaturales = {
+      tipo_documento: tipoDocumento.trim(),
+      numero_documento: documento.trim(),
+      complemento: complemento.trim(),
+      expedido: expedido.trim(),
+      nombres: nombre.trim(),
+      apellido_paterno: apellidoPaterno.trim(),
+      apellido_materno: apellidoMaterno.trim(),
+      apellido_casada: apellidoCasada.trim(),
+      fecha_nacimiento: fechaNacimiento,
+      telefono: telefono.trim(),
+      email: email.trim(),
+      domicilio: domicilio.trim(),
+    };
+    const datosJuridicos = {
+      nit: documento.trim(),
+      razon_social: nombre.trim(),
+      telefono: telefono.trim(),
+      email: email.trim(),
+      domicilio: domicilio.trim(),
+    };
+    const validacion = tipo === "NATURAL"
+      ? personaNaturalAtencionSchema.safeParse(datosNaturales)
+      : personaJuridicaSchema.safeParse(datosJuridicos);
+    if (!validacion.success) {
+      const errores: Record<string, string> = {};
+      for (const incidencia of validacion.error.issues) {
+        const campo = String(incidencia.path[0] ?? "formulario");
+        if (!errores[campo]) errores[campo] = incidencia.message;
+      }
+      setErroresCampo(errores);
+      setError("");
       return;
     }
-    if (tipo === "JURIDICA" && !nombre.trim()) {
-      setError("La razón social es obligatoria para registrar una persona jurídica.");
-      return;
-    }
+    setErroresCampo({});
     setGuardando(true);
     setError("");
     try {
@@ -145,9 +189,11 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
           numero_documento: documento.trim(),
           complemento: complemento.trim(),
           expedido: expedido.trim(),
-          nombres: nombre.trim(),
-          apellido_paterno: apellidoPaterno.trim() || null,
-          apellido_materno: apellidoMaterno.trim() || null,
+          nombres: datosNaturales.nombres,
+          apellido_paterno: datosNaturales.apellido_paterno || null,
+          apellido_materno: datosNaturales.apellido_materno || null,
+          apellido_casada: datosNaturales.apellido_casada || null,
+          fecha_nacimiento: datosNaturales.fecha_nacimiento || null,
           telefono: telefono.trim() || null,
           email: email.trim() || null,
           domicilio: domicilio.trim() || null,
@@ -157,15 +203,15 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
           id: resultado.id,
           tipo: "NATURAL",
           documento: `${tipoDocumento} ${documento.trim()}${complemento.trim() ? `-${complemento.trim()}` : ""}`,
-          nombre: [nombre.trim(), apellidoPaterno.trim(), apellidoMaterno.trim()].filter(Boolean).join(" "),
+          nombre: [nombre.trim(), apellidoPaterno.trim(), apellidoMaterno.trim(), apellidoCasada.trim()].filter(Boolean).join(" "),
         });
       } else {
         const resultado = await registrarPersonaJuridicaParaAtencionAction({
-          nit: documento.trim(),
-          razon_social: nombre.trim(),
-          telefono: telefono.trim() || null,
-          email: email.trim() || null,
-          domicilio: domicilio.trim() || null,
+          nit: datosJuridicos.nit,
+          razon_social: datosJuridicos.razon_social,
+          telefono: datosJuridicos.telefono || null,
+          email: datosJuridicos.email || null,
+          domicilio: datosJuridicos.domicilio || null,
         });
         if (!resultado.ok) throw new Error(resultado.mensaje);
         onSeleccionar({ id: resultado.id, tipo: "JURIDICA", documento: `NIT ${documento.trim()}`, nombre: nombre.trim() });
@@ -248,14 +294,23 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
           <Alert severity="info" sx={{ mb: 2 }}>No se encontró una persona con ese {tipo === "NATURAL" ? "documento" : "NIT"}. Regístrela para continuar.</Alert>
           <Typography variant="subtitle1" sx={{ mb: 1.5, fontWeight: 700 }}>Registrar {tipo === "NATURAL" ? "persona natural" : "persona jurídica"}</Typography>
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
-            <TextField required label={tipo === "NATURAL" ? "Nombres" : "Razón social"} value={nombre} onChange={(event) => setNombre(event.target.value)} size={compact ? "small" : "medium"} />
             {tipo === "NATURAL" ? <>
-              <TextField label="Apellido paterno" value={apellidoPaterno} onChange={(event) => setApellidoPaterno(event.target.value)} size={compact ? "small" : "medium"} />
-              <TextField label="Apellido materno" value={apellidoMaterno} onChange={(event) => setApellidoMaterno(event.target.value)} size={compact ? "small" : "medium"} />
-            </> : null}
-            <TextField label="Teléfono" value={telefono} onChange={(event) => setTelefono(event.target.value)} size={compact ? "small" : "medium"} />
-            <TextField label="Correo electrónico" type="email" value={email} onChange={(event) => setEmail(event.target.value)} size={compact ? "small" : "medium"} />
-            <TextField label="Domicilio" value={domicilio} onChange={(event) => setDomicilio(event.target.value)} size={compact ? "small" : "medium"} sx={{ gridColumn: { sm: "1 / -1" } }} />
+              <TextField required label="Tipo de documento" value={tipoDocumento} error={Boolean(erroresCampo.tipo_documento)} helperText={erroresCampo.tipo_documento} onChange={(event) => actualizarCampo("tipo_documento", event.target.value, setTipoDocumento)} size={compact ? "small" : "medium"} />
+              <TextField required label="Número de documento" value={documento} error={Boolean(erroresCampo.numero_documento)} helperText={erroresCampo.numero_documento} onChange={(event) => actualizarCampo("numero_documento", event.target.value, setDocumento)} size={compact ? "small" : "medium"} />
+              <TextField label="Complemento" value={complemento} error={Boolean(erroresCampo.complemento)} helperText={erroresCampo.complemento} onChange={(event) => actualizarCampo("complemento", event.target.value, setComplemento)} size={compact ? "small" : "medium"} />
+              <TextField label="Expedido" value={expedido} error={Boolean(erroresCampo.expedido)} helperText={erroresCampo.expedido} onChange={(event) => actualizarCampo("expedido", event.target.value, setExpedido)} size={compact ? "small" : "medium"} />
+              <TextField required label="Nombres" value={nombre} error={Boolean(erroresCampo.nombres)} helperText={erroresCampo.nombres} onChange={(event) => actualizarCampo("nombres", event.target.value, setNombre)} size={compact ? "small" : "medium"} />
+              <TextField required label="Apellido paterno" value={apellidoPaterno} error={Boolean(erroresCampo.apellido_paterno)} helperText={erroresCampo.apellido_paterno} onChange={(event) => actualizarCampo("apellido_paterno", event.target.value, setApellidoPaterno)} size={compact ? "small" : "medium"} />
+              <TextField label="Apellido materno" value={apellidoMaterno} error={Boolean(erroresCampo.apellido_materno)} helperText={erroresCampo.apellido_materno} onChange={(event) => actualizarCampo("apellido_materno", event.target.value, setApellidoMaterno)} size={compact ? "small" : "medium"} />
+              <TextField label="Apellido de casada" value={apellidoCasada} error={Boolean(erroresCampo.apellido_casada)} helperText={erroresCampo.apellido_casada} onChange={(event) => actualizarCampo("apellido_casada", event.target.value, setApellidoCasada)} size={compact ? "small" : "medium"} />
+              <TextField required label="Fecha de nacimiento" type="date" value={fechaNacimiento} error={Boolean(erroresCampo.fecha_nacimiento)} helperText={erroresCampo.fecha_nacimiento} onChange={(event) => actualizarCampo("fecha_nacimiento", event.target.value, setFechaNacimiento)} size={compact ? "small" : "medium"} slotProps={{ inputLabel: { shrink: true } }} />
+            </> : <>
+              <TextField required label="NIT" value={documento} error={Boolean(erroresCampo.nit)} helperText={erroresCampo.nit} onChange={(event) => actualizarCampo("nit", event.target.value, setDocumento)} size={compact ? "small" : "medium"} />
+              <TextField required label="Razón social" value={nombre} error={Boolean(erroresCampo.razon_social)} helperText={erroresCampo.razon_social} onChange={(event) => actualizarCampo("razon_social", event.target.value, setNombre)} size={compact ? "small" : "medium"} />
+            </>}
+            <TextField label="Teléfono" value={telefono} error={Boolean(erroresCampo.telefono)} helperText={erroresCampo.telefono} onChange={(event) => actualizarCampo("telefono", event.target.value, setTelefono)} size={compact ? "small" : "medium"} />
+            <TextField label="Correo" type="email" value={email} error={Boolean(erroresCampo.email)} helperText={erroresCampo.email} onChange={(event) => actualizarCampo("email", event.target.value, setEmail)} size={compact ? "small" : "medium"} />
+            <TextField label="Domicilio" value={domicilio} error={Boolean(erroresCampo.domicilio)} helperText={erroresCampo.domicilio} onChange={(event) => actualizarCampo("domicilio", event.target.value, setDomicilio)} size={compact ? "small" : "medium"} multiline minRows={3} sx={{ gridColumn: { sm: "1 / -1" } }} />
           </Box>
           <Button variant="contained" onClick={registrar} disabled={guardando} sx={{ mt: 1.5 }}>
             {guardando ? <CircularProgress size={20} color="inherit" /> : "Registrar y seleccionar"}

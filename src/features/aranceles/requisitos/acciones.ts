@@ -47,13 +47,13 @@ export async function crearArancelRequisitoAction(
     orden: Math.max(1, Math.trunc(numero(valores.orden))),
   };
   if (!datos.tipo_tramite_id || !datos.requisito_catalogo_id) {
-    return { ok: false, mensaje: "Tipo de trÃ¡mite y requisito son obligatorios." };
+    return { ok: false, mensaje: "Tipo de trámite y requisito son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.arancelRequisitoGestionar,
     async ({ token }) => {
       const respuesta = await crearArancelRequisito(token, datos);
-      return respuesta.message || "Requisito del trÃ¡mite registrado correctamente.";
+      return respuesta.message || "Requisito del trámite registrado correctamente.";
     },
     [RUTAS.arancelRequisitos],
   );
@@ -81,7 +81,7 @@ export async function actualizarArancelRequisitoAction(
         obligatorio: valores.obligatorio === true,
         orden: Math.max(1, Math.trunc(numero(valores.orden))),
       });
-      return respuesta.message || "Requisito del trÃ¡mite actualizado correctamente.";
+      return respuesta.message || "Requisito del trámite actualizado correctamente.";
     },
     [RUTAS.arancelRequisitos],
   );

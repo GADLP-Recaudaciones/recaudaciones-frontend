@@ -96,7 +96,7 @@ export async function sincronizarUfvAction(): Promise<ResultadoAccion> {
     PERMISOS.ufvGestionar,
     async ({ token }) => {
       const respuesta = await sincronizarUfv(token);
-      return respuesta.message || "SincronizaciÃ³n de UFV ejecutada.";
+      return respuesta.message || "Sincronización de UFV ejecutada.";
     },
     [RUTAS.catalogoUfv],
   );

@@ -61,7 +61,7 @@ async function opciones<T>(
   }
 }
 
-/* ------------------------------------------------------------ Tipos de trÃ¡mite */
+/* ------------------------------------------------------------ Tipos de trámite */
 export function listarTiposTramite(token: string, parametros: ParametrosListado) {
   return listar<TipoTramite>(token, "/tipo-tramite-catalogo", parametros);
 }
@@ -85,7 +85,7 @@ export function cambiarEstadoTipoTramite(token: string, id: string) {
 export function opcionesTiposTramite(token: string): Promise<Opcion[]> {
   return opciones<TipoTramite>(token, "/tipo-tramite-catalogo", (tipo) => ({
     valor: tipo.id,
-    etiqueta: `${tipo.codigo} Â· ${tipo.nombre}`,
+    etiqueta: `${tipo.codigo} · ${tipo.nombre}`,
   }));
 }
 

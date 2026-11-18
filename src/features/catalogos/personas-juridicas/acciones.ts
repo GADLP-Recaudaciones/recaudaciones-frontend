@@ -16,7 +16,7 @@ import {
   buscarPersonaJuridicaPorNit,
 } from "./services/servicio-personas-juridicas";
 
-/* ---------------------------------------------------- Personas jurÃ­dicas */
+/* ---------------------------------------------------- Personas jurídicas */
 export async function listarPersonasJuridicasAction(
   parametros: ParametrosListado,
 ): Promise<ResultadoListado<PersonaJuridica>> {
@@ -79,13 +79,13 @@ export async function crearPersonaJuridicaAction(
     email: opcional(valores.email),
   };
   if (!datos.nit || !datos.razon_social) {
-    return { ok: false, mensaje: "NIT y razÃ³n social son obligatorios." };
+    return { ok: false, mensaje: "NIT y razón social son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.personaJuridicaGestionar,
     async ({ token }) => {
       const respuesta = await crearPersonaJuridica(token, datos);
-      return respuesta.message || "Persona jurÃ­dica registrada correctamente.";
+      return respuesta.message || "Persona jurídica registrada correctamente.";
     },
     [RUTAS.catalogoPersonasJuridicas],
   );
@@ -114,7 +114,7 @@ export async function actualizarPersonaJuridicaAction(
         telefono: opcional(valores.telefono),
         email: opcional(valores.email),
       });
-      return respuesta.message || "Persona jurÃ­dica actualizada correctamente.";
+      return respuesta.message || "Persona jurídica actualizada correctamente.";
     },
     [RUTAS.catalogoPersonasJuridicas],
   );

@@ -1,7 +1,7 @@
 ﻿"use server";
 
 import { validarFormulario } from "@/features/shared/schemas/zod";
-import { personaNaturalSchema } from "./schemas/persona-natural.schema";
+import { personaNaturalAtencionSchema, personaNaturalSchema } from "./schemas/persona-natural.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarAccionConDato, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
@@ -47,7 +47,7 @@ export async function buscarPersonaNaturalParaAtencionAction(criterio: {
 export async function registrarPersonaNaturalParaAtencionAction(
   datos: PersonaNaturalDto,
 ) {
-  const validacion = personaNaturalSchema.safeParse(datos);
+  const validacion = personaNaturalAtencionSchema.safeParse(datos);
   if (!validacion.success) {
     return { ok: false as const, mensaje: "Revise los datos obligatorios de la persona." };
   }
@@ -92,7 +92,7 @@ export async function crearPersonaNaturalAction(
     estado_civil: "NO DECLARADO",
   };
   if (!datos.tipo_documento || !datos.numero_documento || !datos.nombres) {
-    return { ok: false, mensaje: "Tipo y nÃºmero de documento y nombres son obligatorios." };
+    return { ok: false, mensaje: "Tipo y número de documento y nombres son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.personaNaturalGestionar,

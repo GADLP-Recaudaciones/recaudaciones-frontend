@@ -44,8 +44,6 @@ export function TablaTiposTramite() {
         opciones: dependencias,
       },
       { nombre: "descripcion", etiqueta: "Descripción", tipo: "multiline" },
-      { nombre: "requiere_hoja_ruta", etiqueta: "Requiere hoja de ruta", tipo: "boolean" },
-      { nombre: "requiere_derivacion", etiqueta: "Requiere derivación", tipo: "boolean" },
     ],
     [dependencias],
   );
@@ -60,13 +58,6 @@ export function TablaTiposTramite() {
       minWidth: 220,
       flex: 1,
       valueGetter: (_valor, fila) => etiquetaDe(dependencias, fila.dependencia_ejecutora_id),
-    },
-    {
-      field: "requiere_hoja_ruta",
-      headerName: "Hoja de ruta",
-      minWidth: 120,
-      flex: 0.5,
-      valueGetter: (_valor, fila) => (fila.requiere_hoja_ruta ? "Sí" : "No"),
     },
     {
       field: "estado",

@@ -82,7 +82,7 @@ export function cambiarEstadoArancelGeneral(token: string, id: string) {
 export function opcionesArancelesGenerales(token: string): Promise<Opcion[]> {
   return opciones<ArancelGeneral>(token, "/arancel-general", (arancel) => ({
     valor: arancel.id,
-    etiqueta: `${arancel.nro_arancel_gral} Â· ${arancel.descripcion}`,
+    etiqueta: `${arancel.nro_arancel_gral} · ${arancel.descripcion}`,
   }));
 }
 

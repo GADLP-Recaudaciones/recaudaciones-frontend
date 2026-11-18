@@ -48,7 +48,7 @@ export async function crearCuentaBancariaAction(
     tipo: texto(valores.tipo),
   };
   if (!datos.banco_id || !datos.nro_cuenta || !datos.nombre_cuenta || !datos.tipo) {
-    return { ok: false, mensaje: "Banco, nÃºmero, nombre y tipo son obligatorios." };
+    return { ok: false, mensaje: "Banco, número, nombre y tipo son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.cuentaBancariaGestionar,

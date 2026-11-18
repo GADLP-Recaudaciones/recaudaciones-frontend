@@ -36,7 +36,7 @@ async function alternarEstado(token: string, ruta: string): Promise<{ message: s
   return solicitar<{ message: string }>(ruta, { method: "PATCH", token });
 }
 
-/* --------------------------------------------------------- Personas jurÃ­dicas */
+/* --------------------------------------------------------- Personas jurídicas */
 export function listarPersonasJuridicas(token: string, parametros: ParametrosListado) {
   return listar<PersonaJuridica>(
     token,

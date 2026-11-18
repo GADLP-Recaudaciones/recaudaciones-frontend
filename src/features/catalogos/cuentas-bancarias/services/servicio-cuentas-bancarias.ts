@@ -88,7 +88,7 @@ export function cambiarEstadoCuentaBancaria(token: string, id: string) {
 export function opcionesCuentasBancarias(token: string): Promise<Opcion[]> {
   return opciones<CuentaBancaria>(token, "/cuenta-bancaria", (cuenta) => ({
     valor: cuenta.id,
-    etiqueta: `${cuenta.nro_cuenta} Â· ${cuenta.nombre_cuenta}`,
+    etiqueta: `${cuenta.nro_cuenta} · ${cuenta.nombre_cuenta}`,
   })).catch(() => []);
 }
 

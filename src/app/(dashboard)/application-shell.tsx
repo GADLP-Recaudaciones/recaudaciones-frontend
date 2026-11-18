@@ -135,6 +135,21 @@ export function ApplicationShell({
   const modulosVisibles = sesion.esSuperusuario
     ? [...modulosUnicos, ...accesosDeArranque]
     : modulosUnicos;
+  const modulosSeguridad = modulosVisibles.filter((modulo) => {
+    const codigo = modulo.codigo.trim().toUpperCase();
+    return modulo.ruta.startsWith("/seguridad") || [
+      "SEGURIDAD",
+      "USUARIOS",
+      "ROLES",
+      "MODULOS",
+      "PERMISOS",
+      "SESIONES",
+      "UNIDADES_ORGANIZACIONALES",
+    ].includes(codigo);
+  });
+  const modulosNavegacion = modulosVisibles.filter(
+    (modulo) => !modulosSeguridad.includes(modulo),
+  );
 
   const navigation = (
     <Stack sx={{ height: "100%" }}>
@@ -187,14 +202,14 @@ export function ApplicationShell({
       <Divider sx={{ mx: 2, my: 1.5 }} />
 
       <List sx={{ px: 1.25, py: 0, flex: 1, overflowY: "auto" }}>
-        {modulosVisibles.length === 0 ? (
+        {modulosNavegacion.length === 0 && modulosSeguridad.length === 0 ? (
           !collapsed && (
             <Typography variant="caption" color="text.secondary" sx={{ px: 1.5 }}>
               Sin módulos asignados.
             </Typography>
           )
         ) : (
-          modulosVisibles.map((modulo) => (
+          modulosNavegacion.map((modulo) => (
             <Tooltip
               key={modulo.id}
               title={collapsed ? modulo.nombre : ""}
@@ -236,6 +251,63 @@ export function ApplicationShell({
             </Tooltip>
           ))
         )}
+        {modulosSeguridad.length > 0 ? (
+          <Tooltip title={collapsed ? "Seguridad" : ""} placement="right">
+            <ListItemButton
+              component={Link}
+              href="/seguridad"
+              selected={rutaActiva(pathname, "/seguridad")}
+              onClick={() => setMobileOpen(false)}
+              sx={{ borderRadius: 2, minHeight: 48, px: 1.25, mb: 0.5 }}
+            >
+              <ListItemIcon sx={{ minWidth: collapsed ? 36 : 48 }}>
+                <Avatar sx={{ width: 36, height: 36, bgcolor: "#e1f1f7", color: "primary.main" }}>
+                  <ShieldOutlined fontSize="small" />
+                </Avatar>
+              </ListItemIcon>
+              {!collapsed && (
+                <ListItemText
+                  primary="Seguridad"
+                  slotProps={{
+                    primary: {
+                      sx: {
+                        fontWeight: rutaActiva(pathname, "/seguridad") ? 750 : 550,
+                        fontSize: 14,
+                      },
+                    },
+                  }}
+                />
+              )}
+            </ListItemButton>
+          </Tooltip>
+        ) : null}
+        <ListItemButton
+          component={Link}
+          href="/tributaria"
+          selected={rutaActiva(pathname, "/tributaria")}
+          onClick={() => setMobileOpen(false)}
+          title={collapsed ? "Tributaria" : undefined}
+          sx={{ borderRadius: 2, minHeight: 48, px: 1.25, mb: 0.5 }}
+        >
+          <ListItemIcon sx={{ minWidth: collapsed ? 36 : 48 }}>
+            <Avatar sx={{ width: 36, height: 36, bgcolor: "#e1f1f7", color: "primary.main" }}>
+              <AccountBalanceOutlined fontSize="small" />
+            </Avatar>
+          </ListItemIcon>
+          {!collapsed && (
+            <ListItemText
+              primary="Tributaria"
+              slotProps={{
+                primary: {
+                  sx: {
+                    fontWeight: rutaActiva(pathname, "/tributaria") ? 750 : 550,
+                    fontSize: 14,
+                  },
+                },
+              }}
+            />
+          )}
+        </ListItemButton>
       </List>
 
       {!collapsed && (
@@ -367,7 +439,7 @@ export function ApplicationShell({
           transition: theme.transitions.create("margin-left"),
         }}
       >
-        <Box sx={{ p: { xs: 2, sm: 3, lg: 4 }, maxWidth: 1440, mx: "auto" }}>
+        <Box sx={{ p: { xs: 1, sm: 1.5, lg: 2 }, maxWidth: 1680, mx: "auto" }}>
           {children}
         </Box>
       </Box>

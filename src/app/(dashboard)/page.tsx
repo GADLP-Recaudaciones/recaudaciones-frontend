@@ -1,13 +1,6 @@
-import {
-  Alert,
-  Box,
-  Card,
-  CardContent,
-  Grid,
-  Typography,
-} from "@mui/material";
-import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
-import LinkCardActionArea from "@/common/components/LinkCardActionArea";
+import { Alert } from "@mui/material";
+import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
+import { DashboardCardGrid } from "@/common/components/DashboardCardGrid";
 import { PageHeader } from "@/common/components/PageHeader";
 import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 import { nombreCompleto } from "@/features/seguridad/auth/contexto";
@@ -37,41 +30,14 @@ export default async function Home() {
           te asigne un rol con permisos.
         </Alert>
       ) : (
-        <Grid container spacing={2}>
-          {contexto.modulos.map((modulo) => (
-            <Grid key={modulo.id} size={{ xs: 12, sm: 6, md: 4 }}>
-              <Card variant="outlined" sx={{ height: "100%" }}>
-                <LinkCardActionArea href={modulo.ruta} padding={1}>
-                  <CardContent>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                      {modulo.nombre}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{ mt: 0.5, minHeight: 40 }}
-                    >
-                      {modulo.descripcion ?? modulo.ruta}
-                    </Typography>
-                    <Box
-                      sx={{
-                        mt: 1,
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 0.5,
-                        color: "primary.main",
-                        fontWeight: 700,
-                        fontSize: 14,
-                      }}
-                    >
-                      Abrir módulo <ArrowForwardRoundedIcon fontSize="small" />
-                    </Box>
-                  </CardContent>
-                </LinkCardActionArea>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
+        <DashboardCardGrid
+          items={contexto.modulos.map((modulo) => ({
+            href: modulo.ruta,
+            title: modulo.nombre,
+            description: modulo.descripcion ?? modulo.ruta,
+            icon: <DashboardOutlinedIcon fontSize="large" />,
+          }))}
+        />
       )}
     </>
   );

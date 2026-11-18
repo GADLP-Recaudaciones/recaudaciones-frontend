@@ -1,17 +1,12 @@
-import {
-  Box,
-  Card,
-  CardContent,
-  Grid,
-  Typography,
-} from "@mui/material";
+import { Box } from "@mui/material";
 import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
+import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
 import DevicesOutlinedIcon from "@mui/icons-material/DevicesOutlined";
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import ViewModuleOutlinedIcon from "@mui/icons-material/ViewModuleOutlined";
 import VpnKeyOutlinedIcon from "@mui/icons-material/VpnKeyOutlined";
-import LinkCardActionArea from "@/common/components/LinkCardActionArea";
+import { DashboardCardGrid } from "@/common/components/DashboardCardGrid";
 import { PageHeader } from "@/common/components/PageHeader";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import { puedePermiso } from "@/features/seguridad/auth/contexto";
@@ -27,6 +22,13 @@ import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 export const instant = false;
 
 const SECCIONES = [
+  {
+    ruta: RUTAS.catalogoDependencias,
+    titulo: "Unidades Organizacionales",
+    descripcion: "Administra las unidades y dependencias de la institución.",
+    permiso: PERMISOS.dependenciaVer,
+    icono: <AccountBalanceOutlinedIcon fontSize="large" />,
+  },
   {
     ruta: RUTAS.usuarios,
     titulo: "Usuarios",
@@ -74,28 +76,17 @@ export default async function SeguridadPage() {
     <>
       <PageHeader
         title="Seguridad"
-        subtitle="Administra usuarios, roles, módulos y permisos del sistema."
+        subtitle="Administra usuarios, unidades organizacionales, roles, módulos, permisos y sesiones."
       />
 
-      <Grid container spacing={2}>
-        {visibles.map((seccion) => (
-          <Grid key={seccion.ruta} size={{ xs: 12, sm: 6, md: 4 }}>
-            <Card variant="outlined" sx={{ height: "100%" }}>
-              <LinkCardActionArea href={seccion.ruta}>
-                <CardContent>
-                  <Box sx={{ color: "primary.main", mb: 1 }}>{seccion.icono}</Box>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                    {seccion.titulo}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    {seccion.descripcion}
-                  </Typography>
-                </CardContent>
-              </LinkCardActionArea>
-            </Card>
-          </Grid>
-        ))}
-      </Grid>
+      <DashboardCardGrid
+        items={visibles.map((seccion) => ({
+          href: seccion.ruta,
+          title: seccion.titulo,
+          description: seccion.descripcion,
+          icon: seccion.icono,
+        }))}
+      />
 
       {visibles.length === 0 ? (
         <Box sx={{ color: "text.secondary", display: "flex", gap: 1, alignItems: "center" }}>

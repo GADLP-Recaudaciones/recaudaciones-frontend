@@ -1,9 +1,3 @@
-import {
-  Card,
-  CardContent,
-  Grid,
-  Typography,
-} from "@mui/material";
 import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import ChecklistOutlinedIcon from "@mui/icons-material/ChecklistOutlined";
 import PaidOutlinedIcon from "@mui/icons-material/PaidOutlined";
@@ -11,7 +5,7 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
 import { PageHeader } from "@/common/components/PageHeader";
-import LinkCardActionArea from "@/common/components/LinkCardActionArea";
+import { DashboardCardGrid } from "@/common/components/DashboardCardGrid";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import { puedePermiso } from "@/features/seguridad/auth/contexto";
 import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
@@ -81,27 +75,14 @@ export default async function ArancelPage() {
         title="Aranceles"
         subtitle="Tipos de trámite, aranceles, tarifas y requisitos del sistema."
       />
-      <Grid container spacing={2}>
-        {visibles.map((seccion) => (
-          <Grid key={seccion.ruta} size={{ xs: 12, sm: 6, md: 4 }}>
-            <Card variant="outlined" sx={{ height: "100%" }}>
-              <LinkCardActionArea href={seccion.ruta}>
-                <CardContent>
-                  <Typography sx={{ color: "primary.main", mb: 1 }}>
-                    {seccion.icono}
-                  </Typography>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                    {seccion.titulo}
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    {seccion.descripcion}
-                  </Typography>
-                </CardContent>
-              </LinkCardActionArea>
-            </Card>
-          </Grid>
-        ))}
-      </Grid>
+      <DashboardCardGrid
+        items={visibles.map((seccion) => ({
+          href: seccion.ruta,
+          title: seccion.titulo,
+          description: seccion.descripcion,
+          icon: seccion.icono,
+        }))}
+      />
     </>
   );
 }

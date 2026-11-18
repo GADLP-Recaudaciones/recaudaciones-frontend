@@ -148,6 +148,7 @@ export const PERMISOS = {
   tipoTramiteTributarioCrear: "TIPO_TRAMITE_TRIBUTARIO_CREAR",
   tipoTramiteTributarioEditar: "TIPO_TRAMITE_TRIBUTARIO_EDITAR",
   tipoTramiteTributarioEstado: "TIPO_TRAMITE_TRIBUTARIO_ESTADO",
+  transmisionVer: "TRANSMISION_VER",
 } as const;
 
 /**

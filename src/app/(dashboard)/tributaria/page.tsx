@@ -6,7 +6,6 @@ import {
   Box,
   Card,
   CardContent,
-  Stack,
   Typography,
 } from "@mui/material";
 
@@ -21,6 +20,7 @@ import ChecklistOutlinedIcon from "@mui/icons-material/ChecklistOutlined";
 import RuleOutlinedIcon from "@mui/icons-material/RuleOutlined";
 import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
+import PlaylistAddCheckOutlinedIcon from "@mui/icons-material/PlaylistAddCheckOutlined";
 
 import { PageHeader } from "@/common/components/PageHeader";
 
@@ -33,6 +33,13 @@ type Submodulo = {
 };
 
 const SUBMODULOS: Submodulo[] = [
+  {
+    href: "/tributaria/atencion",
+    titulo: "Atender en Tributaria",
+    descripcion: "Recorrido guiado para registrar el bien y la transmisión.",
+    icono: <PlaylistAddCheckOutlinedIcon fontSize="large" />,
+    color: "#008577",
+  },
   {
     href: "/tributaria/inmueble",
     titulo: "Inmuebles",

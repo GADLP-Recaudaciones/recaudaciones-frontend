@@ -82,15 +82,17 @@ futuro copia la estructura sin arrastrar dependencias de otro.
    `expires_at`.
 3. `resolverAutorizacion` consulta usuario, roles y permisos por rol.
 4. Se registra `POST /sesion` con IP y user-agent (best-effort).
-5. Se firma `ContextoSesion` con `jose` usando el JWT como clave HMAC y se
-   escriben dos cookies `httpOnly`:
+5. Se comprime `ContextoSesion` y se firma con `jose` usando el JWT como clave
+   HMAC; luego se escriben dos cookies `httpOnly`:
    - `recaudacion_session`: JWT del backend.
-   - `recaudacion_session_contexto`: contexto firmado (usuario, roles,
-     códigos de permiso, módulos, `sesion_id`, expiración).
+   - `recaudacion_session_contexto`: contexto comprimido y firmado (usuario,
+     roles, códigos de permiso, módulos, `sesion_id`, expiración).
 6. El formulario redirige al destino validado (solo rutas internas).
 
 El contexto queda atado al token: si el token cambia o expira, la firma del
-contexto deja de verificar. No se necesita un secreto adicional.
+contexto deja de verificar. No se necesita un secreto adicional. Las cookies
+de contexto anteriores, sin comprimir, siguen siendo legibles durante la
+migración.
 
 ## 4. Modelo de autorización
 

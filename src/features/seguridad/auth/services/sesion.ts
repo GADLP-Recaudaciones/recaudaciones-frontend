@@ -3,6 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { jwtVerify, SignJWT } from "jose";
+import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { COOKIE_CONTEXTO, COOKIE_TOKEN, RUTAS } from "../../comun/constantes";
 import type {
   ContextoSesion,
@@ -20,10 +21,9 @@ import type { ModuloNavegacion } from "../../modulos/tipos";
  *
  * Estrategia:
  * - `recaudacion_session` guarda el JWT del backend (nunca legible por JS).
- * - `recaudacion_session_contexto` guarda un JWT propio firmado con el JWT
- *   como clave HMAC. Así el contexto queda atado al token: si el token
- *   cambia o expira, el contexto deja de verificar. No se requiere un
- *   secreto adicional ni se duplica información sensible.
+ * - `recaudacion_session_contexto` guarda un JWT con el contexto comprimido
+ *   y firmado con el JWT como clave HMAC. Así se reduce el tamaño de la cookie
+ *   y el contexto sigue atado al token, sin requerir otro secreto.
  *
  * Escribir cookies solo es posible en Server Actions y Route Handlers;
  * por eso las funciones de escritura no se usan desde layouts o páginas.
@@ -109,7 +109,11 @@ async function firmarContexto(
     new Date(contexto.expira_en).getTime() / 1000,
   );
 
-  return new SignJWT({ contexto })
+  const contextoComprimido = deflateRawSync(
+    Buffer.from(JSON.stringify(contexto), "utf8"),
+  ).toString("base64url");
+
+  return new SignJWT({ contexto_comprimido: contextoComprimido })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuedAt()
     .setExpirationTime(segundosExpulsion)
@@ -123,7 +127,21 @@ async function verificarContexto(
 ): Promise<ContextoSesion | null> {
   try {
     const { payload } = await jwtVerify(firmado, claveDesdeToken(token));
-    const contexto = payload.contexto;
+    let valorContexto: unknown = payload.contexto;
+
+    // Las cookies anteriores guardaban el objeto sin comprimir.
+    if (typeof payload.contexto_comprimido === "string") {
+      try {
+        const json = inflateRawSync(
+          Buffer.from(payload.contexto_comprimido, "base64url"),
+        ).toString("utf8");
+        valorContexto = JSON.parse(json) as unknown;
+      } catch {
+        return null;
+      }
+    }
+
+    const contexto = valorContexto;
     if (!esContextoValido(contexto)) return null;
     if (new Date(contexto.expira_en).getTime() <= Date.now()) return null;
     return contexto;

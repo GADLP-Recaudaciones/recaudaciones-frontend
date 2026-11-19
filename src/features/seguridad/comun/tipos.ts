@@ -42,6 +42,7 @@ export interface ParametrosListado {
   sortBy?: string;
   sortOrder?: "ASC" | "DESC";
   status?: FiltroEstado;
+  unidad_organizacional_id?: string;
 }
 
 /**

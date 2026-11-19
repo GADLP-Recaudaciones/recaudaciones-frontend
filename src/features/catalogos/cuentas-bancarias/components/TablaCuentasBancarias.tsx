@@ -5,10 +5,11 @@ import { cuentaBancariaSchema } from "../schemas/cuenta-bancaria.schema";
  * Módulo: Catálogos
  * Archivo: TablaCuentasBancarias.tsx
  *
- * Listado y formulario de cuentas bancarias con banco y dependencia.
+ * Listado y formulario de cuentas bancarias con banco y unidad organizacional.
  */
 
 import { useMemo } from "react";
+import { MenuItem, TextField } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type { CampoFormulario } from "@/features/shared/crud/tipos";
@@ -30,22 +31,22 @@ function etiquetaDe(opciones: OpcionSelect[], id: string | null): string {
 }
 
 export function TablaCuentasBancarias() {
-  const { bancos, dependencias } = useCatalogoOpciones();
+  const { bancos, unidadesOrganizacionales } = useCatalogoOpciones();
 
   const campos = useMemo<CampoFormulario[]>(
     () => [
       { nombre: "banco_id", etiqueta: "Banco", tipo: "select", opciones: bancos, requerido: true },
       {
-        nombre: "dependencia_id",
-        etiqueta: "Dependencia",
+        nombre: "unidad_organizacional_id",
+        etiqueta: "Unidad organizacional",
         tipo: "select",
-        opciones: dependencias,
+        opciones: unidadesOrganizacionales,
       },
       { nombre: "nro_cuenta", etiqueta: "Número de cuenta", requerido: true, maxLength: 50 },
       { nombre: "nombre_cuenta", etiqueta: "Nombre de la cuenta", requerido: true, maxLength: 150, ancho: 12 },
       { nombre: "tipo", etiqueta: "Tipo", requerido: true, maxLength: 30 },
     ],
-    [bancos, dependencias],
+    [bancos, unidadesOrganizacionales],
   );
 
   const columnas: GridColDef<CuentaBancaria>[] = [
@@ -59,11 +60,13 @@ export function TablaCuentasBancarias() {
       valueGetter: (_valor, fila) => etiquetaDe(bancos, fila.banco_id),
     },
     {
-      field: "dependencia_id",
-      headerName: "Dependencia",
+      field: "unidad_organizacional_id",
+      headerName: "Unidad organizacional",
       minWidth: 220,
-      flex: 1,
-      valueGetter: (_valor, fila) => etiquetaDe(dependencias, fila.dependencia_id),
+      flex: 1.2,
+      valueGetter: (_valor, fila) =>
+        fila.unidad_organizacional_nombre ??
+        etiquetaDe(unidadesOrganizacionales, fila.unidad_organizacional_id),
     },
     { field: "tipo", headerName: "Tipo", minWidth: 120, flex: 0.5 },
     {
@@ -84,7 +87,7 @@ export function TablaCuentasBancarias() {
       campos={campos}
       valoresIniciales={(fila) => ({
         banco_id: fila?.banco_id ?? "",
-        dependencia_id: fila?.dependencia_id ?? "",
+        unidad_organizacional_id: fila?.unidad_organizacional_id ?? "",
         nro_cuenta: fila?.nro_cuenta ?? "",
         nombre_cuenta: fila?.nombre_cuenta ?? "",
         tipo: fila?.tipo ?? "",
@@ -99,7 +102,26 @@ export function TablaCuentasBancarias() {
       }}
       etiquetaCrear="Nueva cuenta"
       etiquetaEntidad="cuenta bancaria"
-      searchPlaceholder="Buscar por número o nombre de cuenta…"
+      searchPlaceholder="Buscar por número, nombre o unidad organizacional…"
+      filtrosDinamicos={(parametros, actualizarFiltro) => (
+        <TextField
+          select
+          size="small"
+          label="Unidad organizacional"
+          value={parametros.unidad_organizacional_id ?? ""}
+          onChange={(evento) =>
+            actualizarFiltro("unidad_organizacional_id", evento.target.value)
+          }
+          sx={{ minWidth: 260 }}
+        >
+          <MenuItem value="">Todas las unidades</MenuItem>
+          {unidadesOrganizacionales.map((unidad) => (
+            <MenuItem key={unidad.valor} value={unidad.valor}>
+              {unidad.etiqueta}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
     />
   );
 }

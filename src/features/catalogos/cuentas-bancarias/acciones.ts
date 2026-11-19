@@ -42,7 +42,7 @@ export async function crearCuentaBancariaAction(
   }
   const datos = {
     banco_id: texto(valores.banco_id),
-    dependencia_id: opcional(valores.dependencia_id),
+    unidad_organizacional_id: opcional(valores.unidad_organizacional_id),
     nro_cuenta: texto(valores.nro_cuenta),
     nombre_cuenta: texto(valores.nombre_cuenta),
     tipo: texto(valores.tipo),
@@ -78,7 +78,7 @@ export async function actualizarCuentaBancariaAction(
     async ({ token }) => {
       const respuesta = await actualizarCuentaBancaria(token, id, {
         banco_id: texto(valores.banco_id),
-        dependencia_id: opcional(valores.dependencia_id),
+        unidad_organizacional_id: opcional(valores.unidad_organizacional_id),
         nro_cuenta: texto(valores.nro_cuenta),
         nombre_cuenta: texto(valores.nombre_cuenta),
         tipo: texto(valores.tipo),

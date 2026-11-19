@@ -71,6 +71,28 @@ export async function listarUnidadesOrganizacionales(
   });
 }
 
+/** Opciones activas para formularios que necesitan asociar una unidad. */
+export async function opcionesUnidadesOrganizacionales(
+  token: string,
+): Promise<{ valor: string; etiqueta: string }[]> {
+  try {
+    const pagina = await listarUnidadesOrganizacionales(token, {
+      page: 1,
+      limit: 100,
+      sortBy: "nombre",
+      sortOrder: "ASC",
+      status: "ACTIVO",
+    });
+
+    return pagina.items.map((unidad) => ({
+      valor: unidad.id,
+      etiqueta: `${unidad.codigo} · ${unidad.nombre}`,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 /** Obtiene una unidad organizacional por UUID. */
 export async function obtenerUnidadOrganizacional(
   token: string,

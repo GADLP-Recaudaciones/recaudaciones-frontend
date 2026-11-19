@@ -47,6 +47,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   etiquetaEntidad,
   searchPlaceholder,
   extraToolbar,
+  filtrosDinamicos,
   tituloFormulario,
 }: {
   cargar: (parametros: ParametrosListado) => Promise<ResultadoListado<T>>;
@@ -66,6 +67,10 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   etiquetaEntidad: string;
   searchPlaceholder?: string;
   extraToolbar?: React.ReactNode;
+  filtrosDinamicos?: (
+    parametros: ParametrosListado,
+    actualizarFiltro: (clave: string, valor: string | undefined) => void,
+  ) => React.ReactNode;
   tituloFormulario?: (fila: T | null) => string;
 }) {
   const { puede } = useSession();
@@ -209,7 +214,14 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
             : undefined
         }
         createLabel={etiquetaCrear}
-        extraToolbar={extraToolbar}
+        extraToolbar={
+          filtrosDinamicos || extraToolbar ? (
+            <>
+              {filtrosDinamicos?.(listado.parametros, listado.actualizarFiltro)}
+              {extraToolbar}
+            </>
+          ) : undefined
+        }
       />
 
       <DialogoFormulario

@@ -1,6 +1,5 @@
 "use client";
 
-import { arancelDetalleSchema } from "../schemas/arancel-detalle.schema";
 /**
  * Módulo: Aranceles
  * Archivo: TablaArancelesDetalle.tsx
@@ -10,19 +9,27 @@ import { arancelDetalleSchema } from "../schemas/arancel-detalle.schema";
 
 import { useMemo } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
+
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
-import type { CampoFormulario } from "@/features/shared/crud/tipos";
+import type {
+  CampoFormulario,
+  OpcionSelect,
+} from "@/features/shared/crud/tipos";
+
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
-import type { OpcionSelect } from "@/features/shared/crud/tipos";
 import { etiquetaOpcion } from "@/features/shared/utils/opciones";
+
 import type { ArancelDetalle } from "../tipos";
+import { arancelDetalleSchema } from "../schemas/arancel-detalle.schema";
+
 import {
   actualizarArancelDetalleAction,
   cambiarEstadoArancelDetalleAction,
   crearArancelDetalleAction,
   listarArancelesDetalleAction,
 } from "../acciones";
+
 import { useArancelOpciones } from "../../comun/components/ArancelOpciones";
 
 function etiquetaDe(opciones: OpcionSelect[], id: string | null): string {
@@ -30,7 +37,7 @@ function etiquetaDe(opciones: OpcionSelect[], id: string | null): string {
 }
 
 export function TablaArancelesDetalle() {
-  const { arancelesGenerales, tiposTramite } = useArancelOpciones();
+  const { arancelesGenerales, unidadEjecutora } = useArancelOpciones();
 
   const campos = useMemo<CampoFormulario[]>(
     () => [
@@ -42,36 +49,62 @@ export function TablaArancelesDetalle() {
         requerido: true,
       },
       {
-        nombre: "tipo_tramite_id",
-        etiqueta: "Tipo de trámite",
+        nombre: "unidad_ejecutora_id",
+        etiqueta: "Unidad ejecutora",
         tipo: "select",
-        opciones: tiposTramite,
+        opciones: unidadEjecutora,
         requerido: true,
       },
-      { nombre: "nro_arancel_det", etiqueta: "N° detalle", requerido: true, maxLength: 20 },
-      { nombre: "descripcion", etiqueta: "Descripción", tipo: "multiline", requerido: true, maxLength: 250 },
-      { nombre: "monto_variable", etiqueta: "Monto variable", tipo: "boolean" },
-      { nombre: "unidad_calculo", etiqueta: "Unidad de cálculo", maxLength: 80 },
+      {
+        nombre: "nro_arancel",
+        etiqueta: "N° arancel",
+        requerido: true,
+        maxLength: 50,
+      },
+      {
+        nombre: "descripcion",
+        etiqueta: "Descripción",
+        tipo: "multiline",
+        requerido: true,
+        maxLength: 250,
+      },
+      {
+        nombre: "monto_variable",
+        etiqueta: "Monto variable",
+        tipo: "boolean",
+      },
     ],
-    [arancelesGenerales, tiposTramite],
+    [arancelesGenerales, unidadEjecutora],
   );
 
   const columnas: GridColDef<ArancelDetalle>[] = [
-    { field: "nro_arancel_det", headerName: "N° detalle", minWidth: 130, flex: 0.5 },
-    { field: "descripcion", headerName: "Descripción", minWidth: 260, flex: 1.4 },
+    {
+      field: "nro_arancel",
+      headerName: "N° arancel",
+      minWidth: 130,
+      flex: 0.5,
+    },
+    {
+      field: "descripcion",
+      headerName: "Descripción",
+      minWidth: 260,
+      flex: 1.4,
+    },
     {
       field: "arancel_general_id",
       headerName: "Arancel general",
       minWidth: 220,
       flex: 1,
-      valueGetter: (_valor, fila) => etiquetaDe(arancelesGenerales, fila.arancel_general_id),
+      valueGetter: (_valor, fila) =>
+        etiquetaDe(arancelesGenerales, fila.arancel_general_id),
     },
     {
-      field: "tipo_tramite_id",
-      headerName: "Tipo de trámite",
+      field: "unidad_ejecutora_id",
+      headerName: "Unidad ejecutora",
       minWidth: 220,
       flex: 1,
-      valueGetter: (_valor, fila) => etiquetaDe(tiposTramite, fila.tipo_tramite_id),
+      valueGetter: (_valor, fila) =>
+        etiquetaDe(unidadEjecutora, fila.unidad_ejecutora_id),
     },
     {
       field: "monto_variable",
@@ -86,7 +119,9 @@ export function TablaArancelesDetalle() {
       minWidth: 110,
       flex: 0.5,
       sortable: false,
-      renderCell: (parametros) => <EtiquetaEstado estado={parametros.row.estado} />,
+      renderCell: (parametros) => (
+        <EtiquetaEstado estado={parametros.row.estado} />
+      ),
     },
   ];
 
@@ -98,11 +133,10 @@ export function TablaArancelesDetalle() {
       campos={campos}
       valoresIniciales={(fila) => ({
         arancel_general_id: fila?.arancel_general_id ?? "",
-        tipo_tramite_id: fila?.tipo_tramite_id ?? "",
-        nro_arancel_det: fila?.nro_arancel_det ?? "",
+        unidad_ejecutora_id: fila?.unidad_ejecutora_id ?? "",
+        nro_arancel: fila?.nro_arancel ?? "",
         descripcion: fila?.descripcion ?? "",
         monto_variable: fila?.monto_variable ?? false,
-        unidad_calculo: fila?.unidad_calculo ?? "",
       })}
       crear={crearArancelDetalleAction}
       actualizar={actualizarArancelDetalleAction}

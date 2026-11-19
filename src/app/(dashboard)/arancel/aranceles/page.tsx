@@ -1,7 +1,7 @@
 import { PageHeader } from "@/common/components/PageHeader";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import { exigirPermiso } from "@/features/seguridad/auth/services/guardias";
-import { TablaArancelesGenerales } from "@/features/aranceles/aranceles-generales/components/TablaArancelesGenerales";
+import { TablaArancelGeneral } from "@/features/aranceles/arancel-general/components/TablaArancelGeneral";
 
 export const instant = false;
 
@@ -13,7 +13,7 @@ export default async function ArancelesPage() {
         title="Aranceles"
         subtitle="Aranceles generales por dependencia y cuenta bancaria de destino."
       />
-      <TablaArancelesGenerales />
+      <TablaArancelGeneral />
     </>
   );
 }

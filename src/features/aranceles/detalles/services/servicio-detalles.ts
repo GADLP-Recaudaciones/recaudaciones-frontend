@@ -1,7 +1,10 @@
 ﻿import "server-only";
 
 import { solicitar } from "@/lib/http/cliente-seguridad";
-import type { Pagina, ParametrosListado } from "@/features/seguridad/comun/tipos";
+import type {
+  Pagina,
+  ParametrosListado,
+} from "@/features/seguridad/comun/tipos";
 import type { ArancelDetalle, ArancelDetalleDto } from "../tipos";
 
 interface Opcion {
@@ -29,8 +32,16 @@ async function listar<T>(
   });
 }
 
-async function crear<TDto>(token: string, ruta: string, datos: TDto): Promise<{ message: string }> {
-  return solicitar<{ message: string }>(ruta, { method: "POST", token, body: datos });
+async function crear<TDto>(
+  token: string,
+  ruta: string,
+  datos: TDto,
+): Promise<{ message: string }> {
+  return solicitar<{ message: string }>(ruta, {
+    method: "POST",
+    token,
+    body: datos,
+  });
 }
 
 async function actualizar<TDto>(
@@ -38,11 +49,21 @@ async function actualizar<TDto>(
   ruta: string,
   datos: Partial<TDto>,
 ): Promise<{ message: string }> {
-  return solicitar<{ message: string }>(ruta, { method: "PATCH", token, body: datos });
+  return solicitar<{ message: string }>(ruta, {
+    method: "PATCH",
+    token,
+    body: datos,
+  });
 }
 
-async function alternarEstado(token: string, ruta: string): Promise<{ message: string }> {
-  return solicitar<{ message: string }>(ruta, { method: "PATCH", token });
+async function alternarEstado(
+  token: string,
+  ruta: string,
+): Promise<{ message: string }> {
+  return solicitar<{ message: string }>(ruta, {
+    method: "PATCH",
+    token,
+  });
 }
 
 async function opciones<T>(
@@ -53,21 +74,36 @@ async function opciones<T>(
   try {
     const pagina = await solicitar<Pagina<T>>(ruta, {
       token,
-      query: { page: 1, limit: 100, status: "ACTIVO", sortBy: "createdAt", sortOrder: "ASC" },
+      query: {
+        page: 1,
+        limit: 100,
+        status: "ACTIVO",
+        sortBy: "createdAt",
+        sortOrder: "ASC",
+      },
     });
+
     return pagina.items.map(mapear);
   } catch {
     return [];
   }
 }
 
-/* ----------------------------------------------------------- Arancel detalle */
-export function listarArancelesDetalle(token: string, parametros: ParametrosListado) {
+/* -----------------------------------------------------------
+   Arancel detalle
+----------------------------------------------------------- */
+
+export function listarArancelesDetalle(
+  token: string,
+  parametros: ParametrosListado,
+) {
   return listar<ArancelDetalle>(token, "/arancel-detalle", parametros);
 }
+
 export function crearArancelDetalle(token: string, datos: ArancelDetalleDto) {
   return crear(token, "/arancel-detalle", datos);
 }
+
 export function actualizarArancelDetalle(
   token: string,
   id: string,
@@ -75,14 +111,17 @@ export function actualizarArancelDetalle(
 ) {
   return actualizar(token, `/arancel-detalle/${encodeURIComponent(id)}`, datos);
 }
+
 export function cambiarEstadoArancelDetalle(token: string, id: string) {
-  return alternarEstado(token, `/arancel-detalle/${encodeURIComponent(id)}/estado`);
+  return alternarEstado(
+    token,
+    `/arancel-detalle/${encodeURIComponent(id)}/estado`,
+  );
 }
 
 export function opcionesArancelesDetalle(token: string): Promise<Opcion[]> {
   return opciones<ArancelDetalle>(token, "/arancel-detalle", (detalle) => ({
     valor: detalle.id,
-    etiqueta: `${detalle.nro_arancel_det} · ${detalle.descripcion}`,
+    etiqueta: `${detalle.nro_arancel} · ${detalle.descripcion}`,
   }));
 }
-

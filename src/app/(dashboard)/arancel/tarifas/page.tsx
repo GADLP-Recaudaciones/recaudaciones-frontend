@@ -1,12 +1,12 @@
 import { PageHeader } from "@/common/components/PageHeader";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import { exigirPermiso } from "@/features/seguridad/auth/services/guardias";
-import { TablaTarifas } from "@/features/aranceles/tarifas/components/TablaTarifas";
+import { TablaTarifas } from "@/features/aranceles/arancel-tarifa/components/TablaTarifas";
 
 export const instant = false;
 
 export default async function TarifasPage() {
-  await exigirPermiso(PERMISOS.tarifaVer);
+  await exigirPermiso(PERMISOS.arancelTarifaVer);
   return (
     <>
       <PageHeader

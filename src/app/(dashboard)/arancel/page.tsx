@@ -2,8 +2,8 @@ import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import ChecklistOutlinedIcon from "@mui/icons-material/ChecklistOutlined";
 import PaidOutlinedIcon from "@mui/icons-material/PaidOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import TuneOutlinedIcon from "@mui/icons-material/TuneOutlined";
 import ViewListOutlinedIcon from "@mui/icons-material/ViewListOutlined";
+import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
 import { PageHeader } from "@/common/components/PageHeader";
 import { DashboardCardGrid } from "@/common/components/DashboardCardGrid";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
@@ -20,14 +20,14 @@ export const instant = false;
 
 const SECCIONES = [
   {
-    ruta: RUTAS.arancelTiposTramite,
+    ruta: RUTAS.arancelTipos,
     titulo: "Tipos de trámite",
     descripcion: "Catálogo de trámites, su tipo VUT y dependencia ejecutora.",
-    permiso: PERMISOS.tipoTramiteVer,
+    permiso: PERMISOS.arancelTipoVer,
     icono: <ViewListOutlinedIcon fontSize="large" />,
   },
   {
-    ruta: RUTAS.arancelGenerales,
+    ruta: RUTAS.arancelGeneral,
     titulo: "Aranceles",
     descripcion: "Aranceles generales por dependencia y cuenta destino.",
     permiso: PERMISOS.arancelGeneralVer,
@@ -44,22 +44,30 @@ const SECCIONES = [
     ruta: RUTAS.arancelTarifas,
     titulo: "Tarifas",
     descripcion: "Montos vigentes por detalle de arancel.",
-    permiso: PERMISOS.tarifaVer,
+    permiso: PERMISOS.arancelTarifaVer,
     icono: <PaidOutlinedIcon fontSize="large" />,
   },
-  {
+  /*{ NO EXISTE ARANCEL RANGOS
     ruta: RUTAS.arancelRangos,
     titulo: "Rangos",
     descripcion: "Base fija, porcentaje y excedente para montos variables.",
     permiso: PERMISOS.arancelRangoVer,
     icono: <TuneOutlinedIcon fontSize="large" />,
-  },
+  },*/
   {
     ruta: RUTAS.arancelRequisitos,
     titulo: "Requisitos del trámite",
     descripcion: "Documentos exigidos por cada tipo de trámite.",
     permiso: PERMISOS.arancelRequisitoVer,
     icono: <ChecklistOutlinedIcon fontSize="large" />,
+  },
+  {
+    ruta: RUTAS.unidadesEjecutoras,
+    titulo: "Unidades ejecutoras",
+    descripcion:
+      "Administración de las unidades ejecutoras responsables de los trámites.",
+    permiso: PERMISOS.unidadEjecutoraVer,
+    icono: <BusinessOutlinedIcon fontSize="large" />,
   },
 ];
 

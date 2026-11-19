@@ -6,11 +6,11 @@ import { opcionesCuentasBancarias } from "@/features/catalogos/cuentas-bancarias
 import { opcionesDependencias } from "@/features/catalogos/dependencias/services/servicio-dependencias";
 import { opcionesRequisitosCatalogo } from "@/features/catalogos/requisitos/services/servicio-requisitos";
 import { opcionesArancelesDetalle } from "@/features/aranceles/detalles/services/servicio-detalles";
-import { opcionesArancelesGenerales } from "@/features/aranceles/aranceles-generales/services/servicio-aranceles-generales";
-import { opcionesTarifas } from "@/features/aranceles/tarifas/services/servicio-tarifas";
-import { opcionesTiposTramite } from "@/features/aranceles/tipos-tramite/services/servicio-tipos-tramite";
+import { opcionesArancelesGenerales } from "@/features/aranceles/arancel-general/services/servicio-aranceles-generales";
 import { ArancelOpcionesProvider } from "@/features/aranceles/comun/components/ArancelOpciones";
-
+import { opcionesTiposArancel } from "@/features/aranceles/arancel-tipo/services/arancel-tipo.service";
+import { opcionesUnidadOrganizacional } from "@/features/seguridad/unidad-organizacional/services/servicios.unidad-organizacional";
+import { opcionesUnidadEjecutora } from "@/features/aranceles/unidad-ejecutora/service/unidad-ejecutora.service";
 /**
  * Módulo: Aranceles
  * Archivo: arancel/layout.tsx
@@ -21,11 +21,10 @@ import { ArancelOpcionesProvider } from "@/features/aranceles/comun/components/A
 export const instant = false;
 
 const PERMISOS_AREA = [
-  PERMISOS.tipoTramiteVer,
+  PERMISOS.arancelTipoVer,
   PERMISOS.arancelGeneralVer,
   PERMISOS.arancelDetalleVer,
-  PERMISOS.tarifaVer,
-  PERMISOS.arancelRangoVer,
+  PERMISOS.arancelTarifaVer,
   PERMISOS.arancelRequisitoVer,
 ];
 
@@ -40,30 +39,33 @@ export default async function ArancelLayout({
   const [
     dependencias,
     cuentas,
-    tiposTramite,
+    arancelesTipo,
     arancelesGenerales,
     arancelesDetalle,
-    tarifas,
     requisitos,
+    unidadOrganizacional,
+    unidadEjecutora,
   ] = await Promise.all([
     opcionesDependencias(token),
     opcionesCuentasBancarias(token),
-    opcionesTiposTramite(token),
+    opcionesTiposArancel(token),
     opcionesArancelesGenerales(token),
     opcionesArancelesDetalle(token),
-    opcionesTarifas(token),
     opcionesRequisitosCatalogo(token),
+    opcionesUnidadOrganizacional(token),
+    opcionesUnidadEjecutora(token),
   ]);
 
   return (
     <ArancelOpcionesProvider
       dependencias={dependencias}
       cuentas={cuentas}
-      tiposTramite={tiposTramite}
+      arancelTipo={arancelesTipo}
       arancelesGenerales={arancelesGenerales}
       arancelesDetalle={arancelesDetalle}
-      tarifas={tarifas}
       requisitos={requisitos}
+      unidadOrganizacional={unidadOrganizacional}
+      unidadEjecutora={unidadEjecutora}
     >
       {children}
     </ArancelOpcionesProvider>

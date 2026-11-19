@@ -8,7 +8,7 @@
  */
 
 /** Valor admitido por el formulario genérico. */
-export type ValorFormulario = string | boolean;
+export type ValorFormulario = string | boolean | null | number;
 
 /** Mapa de valores del formulario indexado por nombre de campo. */
 export type ValoresFormulario = Record<string, ValorFormulario>;

@@ -4,14 +4,14 @@ import { puedeAlguno } from "@/features/seguridad/auth/contexto";
 import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 import { CatalogoOpcionesProvider } from "@/features/catalogos/comun/components/CatalogoOpciones";
 import { opcionesBancos } from "@/features/catalogos/bancos/services/servicio-bancos";
-import { opcionesDependencias } from "@/features/catalogos/dependencias/services/servicio-dependencias";
+import { opcionesUnidadesOrganizacionales } from "@/features/seguridad/unidad-organizacional/services/servicios.unidad-organizacional";
 
 /**
  * Módulo: Catálogos
  * Archivo: catalogo/layout.tsx
  *
  * Puerta del área de catálogos. Valida que el usuario tenga al menos un
- * permiso de consulta y precarga las opciones de bancos y dependencias.
+ * permiso de consulta y precarga las opciones de bancos y unidades organizacionales.
  */
 export const instant = false;
 
@@ -35,13 +35,13 @@ export default async function CatalogoLayout({
   const { token, contexto } = await exigirSesion();
   if (!puedeAlguno(contexto, PERMISOS_AREA)) redirect(RUTAS.denegado);
 
-  const [bancos, dependencias] = await Promise.all([
+  const [bancos, unidadesOrganizacionales] = await Promise.all([
     opcionesBancos(token),
-    opcionesDependencias(token),
+    opcionesUnidadesOrganizacionales(token),
   ]);
 
   return (
-    <CatalogoOpcionesProvider bancos={bancos} dependencias={dependencias}>
+    <CatalogoOpcionesProvider bancos={bancos} unidadesOrganizacionales={unidadesOrganizacionales}>
       {children}
     </CatalogoOpcionesProvider>
   );

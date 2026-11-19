@@ -25,6 +25,7 @@ async function listar<T>(
       status: parametros.status ?? "TODOS",
       sortBy: parametros.sortBy ?? sortBy,
       sortOrder: parametros.sortOrder ?? sortOrder,
+      unidad_organizacional_id: parametros.unidad_organizacional_id,
     },
   });
 }

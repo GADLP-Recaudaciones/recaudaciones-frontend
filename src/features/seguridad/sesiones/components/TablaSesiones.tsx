@@ -15,7 +15,7 @@ import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
 import { SelectorEstado } from "../../comun/components/SelectorEstado";
 import { formatearFechaHora, resumirUserAgent } from "../../comun/utilidades";
 import type { SesionSeguridad } from "../tipos";
-import { cerrarSesionPorIdAction, listarMisSesionesAction } from "../acciones";
+import { cerrarSesionPorIdAction, listarSesionesAction } from "../acciones";
 
 /**
  * Módulo: Seguridad / Sesiones
@@ -27,7 +27,7 @@ import { cerrarSesionPorIdAction, listarMisSesionesAction } from "../acciones";
 export function TablaSesiones() {
   const { puede, contexto } = useSession();
   const toast = useToast();
-  const listado = useListadoSeguridad(listarMisSesionesAction, {
+  const listado = useListadoSeguridad(listarSesionesAction, {
     limit: 10,
     sortBy: "inicio",
     sortOrder: "DESC",
@@ -38,6 +38,13 @@ export function TablaSesiones() {
 
   const columnas = useMemo<GridColDef<SesionSeguridad>[]>(
     () => [
+      {
+        field: "username",
+        headerName: "Usuario",
+        minWidth: 160,
+        flex: 0.8,
+        valueGetter: (_valor, fila) => fila.username ?? "—",
+      },
       {
         field: "inicio",
         headerName: "Inicio",
@@ -72,11 +79,27 @@ export function TablaSesiones() {
         ),
       },
       {
+        field: "responsable_creacion",
+        headerName: "Creado por",
+        minWidth: 160,
+        flex: 0.8,
+        valueGetter: (_valor, fila) => fila.responsable_creacion ?? "—",
+      },
+      {
+        field: "responsable_actualizacion",
+        headerName: "Actualizado por",
+        minWidth: 160,
+        flex: 0.8,
+        valueGetter: (_valor, fila) => fila.responsable_actualizacion ?? "—",
+      },
+      {
         field: "estado",
         headerName: "Estado",
         minWidth: 110,
         flex: 0.5,
-        renderCell: (parametros) => <EtiquetaEstado estado={parametros.row.estado} />,
+        renderCell: (parametros) => (
+          <EtiquetaEstado estado={parametros.row.estado} />
+        ),
       },
       {
         field: "acciones",
@@ -87,6 +110,7 @@ export function TablaSesiones() {
         filterable: false,
         getActions: (parametros) => {
           const esActual = parametros.row.id === contexto.sesion_id;
+
           if (
             !puede(PERMISOS.sesionCerrar) ||
             parametros.row.estado !== "ACTIVO" ||
@@ -94,6 +118,7 @@ export function TablaSesiones() {
           ) {
             return [];
           }
+
           return [
             <GridActionsCellItem
               key="cerrar"

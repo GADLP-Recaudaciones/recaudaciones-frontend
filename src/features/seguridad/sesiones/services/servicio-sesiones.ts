@@ -43,6 +43,24 @@ export async function listarMisSesiones(
   });
 }
 
+export async function listarSesiones(
+  token: string,
+  parametros: ParametrosSesiones = {},
+): Promise<Pagina<SesionSeguridad>> {
+  return solicitar<Pagina<SesionSeguridad>>("/sesion", {
+    token,
+    query: {
+      page: parametros.page ?? 1,
+      limit: parametros.limit ?? 10,
+      sortBy: parametros.sortBy ?? "inicio",
+      sortOrder: parametros.sortOrder ?? "DESC",
+      status: parametros.status,
+      startDate: parametros.startDate,
+      endDate: parametros.endDate,
+    },
+  });
+}
+
 /** Cierra una sesión activa del usuario autenticado. */
 export async function cerrarSesionPorId(
   token: string,

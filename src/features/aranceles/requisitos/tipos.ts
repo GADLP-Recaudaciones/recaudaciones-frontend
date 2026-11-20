@@ -5,19 +5,33 @@
 
 export interface ArancelRequisito {
   id: string;
-  tipo_tramite_id: string;
-  requisito_catalogo_id: string;
-  obligatorio: boolean;
+
+  arancel_detalle_id: string;
+  nro_arancel: string;
+  descripcion_arancel: string;
+
+  requisito_id: string;
+  codigo_requisito: string;
+  descripcion_requisito: string;
+
   orden: number;
   estado: string;
+
   responsable_creacion: string | null;
   responsable_actualizacion: string | null;
 }
 
 export interface ArancelRequisitoDto {
-  tipo_tramite_id: string;
-  requisito_catalogo_id: string;
-  obligatorio?: boolean;
-  orden?: number;
+  arancel_detalle_id: string;
+  requisito_id: string;
+  orden: number;
 }
 
+/** DTO para registrar requisitos en bloque. */
+export interface ArancelRequisitoBulkDto {
+  arancel_detalle_id: string;
+  requisitos: {
+    requisito_id: string;
+    orden: number;
+  }[];
+}

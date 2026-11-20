@@ -4,13 +4,13 @@ import { puedeAlguno } from "@/features/seguridad/auth/contexto";
 import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 import { opcionesCuentasBancarias } from "@/features/catalogos/cuentas-bancarias/services/servicio-cuentas-bancarias";
 import { opcionesDependencias } from "@/features/catalogos/dependencias/services/servicio-dependencias";
-import { opcionesRequisitosCatalogo } from "@/features/catalogos/requisitos/services/servicio-requisitos";
 import { opcionesArancelesDetalle } from "@/features/aranceles/detalles/services/servicio-detalles";
 import { opcionesArancelesGenerales } from "@/features/aranceles/arancel-general/services/servicio-aranceles-generales";
 import { ArancelOpcionesProvider } from "@/features/aranceles/comun/components/ArancelOpciones";
 import { opcionesTiposArancel } from "@/features/aranceles/arancel-tipo/services/arancel-tipo.service";
 import { opcionesUnidadOrganizacional } from "@/features/seguridad/unidad-organizacional/services/servicios.unidad-organizacional";
 import { opcionesUnidadEjecutora } from "@/features/aranceles/unidad-ejecutora/service/unidad-ejecutora.service";
+import { opcionesRequisitosCatalogo } from "@/features/catalogos/requisitos/services/servicio-requisitos";
 /**
  * Módulo: Aranceles
  * Archivo: arancel/layout.tsx
@@ -42,7 +42,7 @@ export default async function ArancelLayout({
     arancelesTipo,
     arancelesGenerales,
     arancelesDetalle,
-    requisitos,
+    requisitosCatalogo,
     unidadOrganizacional,
     unidadEjecutora,
   ] = await Promise.all([
@@ -51,9 +51,9 @@ export default async function ArancelLayout({
     opcionesTiposArancel(token),
     opcionesArancelesGenerales(token),
     opcionesArancelesDetalle(token),
-    opcionesRequisitosCatalogo(token),
     opcionesUnidadOrganizacional(token),
     opcionesUnidadEjecutora(token),
+    opcionesRequisitosCatalogo(token),
   ]);
 
   return (
@@ -63,7 +63,7 @@ export default async function ArancelLayout({
       arancelTipo={arancelesTipo}
       arancelesGenerales={arancelesGenerales}
       arancelesDetalle={arancelesDetalle}
-      requisitos={requisitos}
+      requisitosCatalogo={requisitosCatalogo}
       unidadOrganizacional={unidadOrganizacional}
       unidadEjecutora={unidadEjecutora}
     >

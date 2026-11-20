@@ -16,7 +16,7 @@ interface OpcionesArancel {
   arancelTipo: OpcionSelect[];
   arancelesGenerales: OpcionSelect[];
   arancelesDetalle: OpcionSelect[];
-  requisitos: OpcionSelect[];
+  requisitosCatalogo: OpcionSelect[];
   unidadOrganizacional: OpcionSelect[];
   unidadEjecutora: OpcionSelect[];
 }

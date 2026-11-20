@@ -16,6 +16,7 @@ import { useToast } from "@/common/components/ToastProvider";
 import { DialogoFormulario } from "@/features/shared/crud/DialogoFormulario";
 import type {
   CampoFormulario,
+  OpcionSelect,
   ValoresFormulario,
 } from "@/features/shared/crud/tipos";
 
@@ -27,17 +28,21 @@ import { useSession } from "@/features/seguridad/auth/components/SessionProvider
 import { useListadoSeguridad } from "@/features/seguridad/comun/hooks/useListadoSeguridad";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 
-import type { ArancelRequisito } from "../tipos";
+import type { ArancelRequisito, ArancelRequisitoBulkDto } from "../tipos";
 
 import {
   actualizarArancelRequisitoAction,
   cambiarEstadoArancelRequisitoAction,
-  crearArancelRequisitoAction,
+  crearArancelRequisitoEnBloqueAction,
   listarArancelesRequisitoAction,
 } from "../acciones";
 
-import { useArancelOpciones } from "../../comun/components/ArancelOpciones";
 import { arancelRequisitoSchema } from "../schemas/arancel-requisito.schema";
+import { DialogoArancelRequisitoBloque } from "./DialogoArancelRequisitoBloque";
+import { ArancelDetalle } from "../../detalles/tipos";
+import { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
+import { listarArancelesDetalleAction } from "../../detalles/acciones";
+import { listarRequisitosCatalogoAction } from "@/features/catalogos/requisitos/acciones";
 
 const CAMPOS: CampoFormulario[] = [
   {
@@ -47,6 +52,8 @@ const CAMPOS: CampoFormulario[] = [
     requerido: true,
     ancho: 12,
     opcionesDinamicas: true,
+    buscarOpciones: true,
+    placeholderBusqueda: "Buscar detalle del arancel...",
   },
   {
     nombre: "requisito_id",
@@ -55,6 +62,8 @@ const CAMPOS: CampoFormulario[] = [
     requerido: true,
     ancho: 12,
     opcionesDinamicas: true,
+    buscarOpciones: true,
+    placeholderBusqueda: "Buscar requisito...",
   },
   {
     nombre: "orden",
@@ -79,47 +88,121 @@ export function TablaArancelesRequisito() {
   const { puede } = useSession();
   const toast = useToast();
 
-  const { arancelesDetalle, requisitosCatalogo } = useArancelOpciones();
-
   const listado = useListadoSeguridad(listarArancelesRequisitoAction, {
     limit: 10,
     sortBy: "createdAt",
     sortOrder: "DESC",
   });
 
+  // ------- Opciones para los selects -------
+  const [opcionesDetalle, setOpcionesDetalle] = useState<OpcionSelect[]>([]);
+  const [opcionesRequisitos, setOpcionesRequisitos] = useState<OpcionSelect[]>(
+    [],
+  );
+
+  const [cargandoDetalle, setCargandoDetalle] = useState(false);
+  const [cargandoRequisitos, setCargandoRequisitos] = useState(false);
+
+  const cargarDetalle = useCallback(
+    async (search = "") => {
+      setCargandoDetalle(true);
+      try {
+        const resultado = await listarArancelesDetalleAction({
+          page: 1,
+          limit: 50,
+          search,
+          status: "ACTIVO",
+        });
+
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          return;
+        }
+
+        setOpcionesDetalle(
+          resultado.pagina.items.map((d: ArancelDetalle) => ({
+            valor: d.id,
+            etiqueta: `${d.nro_arancel} - ${d.descripcion}`,
+          })),
+        );
+      } finally {
+        setCargandoDetalle(false);
+      }
+    },
+    [toast],
+  );
+
+  const cargarRequisitos = useCallback(
+    async (search = "") => {
+      setCargandoRequisitos(true);
+      try {
+        const resultado = await listarRequisitosCatalogoAction({
+          page: 1,
+          limit: 50,
+          search,
+          status: "ACTIVO",
+        });
+
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          return;
+        }
+
+        setOpcionesRequisitos(
+          resultado.pagina.items.map((r: RequisitoCatalogo) => ({
+            valor: r.id,
+            etiqueta: `${r.codigo} - ${r.descripcion}`,
+          })),
+        );
+      } finally {
+        setCargandoRequisitos(false);
+      }
+    },
+    [toast],
+  );
+
+  // ------- Edición (individual) -------
   const [formulario, setFormulario] = useState<{
     abierto: boolean;
     fila: ArancelRequisito | null;
-  }>({
-    abierto: false,
-    fila: null,
-  });
+  }>({ abierto: false, fila: null });
 
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
 
+  // ------- Creación (bloque) -------
+  const [bloqueAbierto, setBloqueAbierto] = useState(false);
+  const [guardandoBloque, setGuardandoBloque] = useState(false);
+  const [errorBloque, setErrorBloque] = useState<string | null>(null);
+  const [erroresBloque, setErroresBloque] = useState<Record<string, string>>(
+    {},
+  );
+
+  // ------- Cambio de estado -------
   const [porCambiarEstado, setPorCambiarEstado] =
     useState<ArancelRequisito | null>(null);
-
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
 
-  /**
-   * Abre el formulario para crear o editar.
-   */
-  const abrirFormulario = useCallback((fila: ArancelRequisito | null) => {
-    setErrorFormulario(null);
-    setErroresCampo({});
+  const abrirEdicion = useCallback(
+    (fila: ArancelRequisito) => {
+      setErrorFormulario(null);
+      setErroresCampo({});
+      void cargarDetalle("");
+      void cargarRequisitos("");
+      setFormulario({ abierto: true, fila });
+    },
+    [cargarDetalle, cargarRequisitos],
+  );
 
-    setFormulario({
-      abierto: true,
-      fila,
-    });
-  }, []);
+  const abrirBloque = useCallback(() => {
+    setErrorBloque(null);
+    setErroresBloque({});
+    void cargarDetalle("");
+    void cargarRequisitos("");
+    setBloqueAbierto(true);
+  }, [cargarDetalle, cargarRequisitos]);
 
-  /**
-   * Columnas del listado.
-   */
   const columnas = useMemo<GridColDef<ArancelRequisito>[]>(
     () => [
       {
@@ -146,28 +229,21 @@ export function TablaArancelesRequisito() {
         minWidth: 260,
         flex: 1.4,
       },
-      {
-        field: "orden",
-        headerName: "Orden",
-        minWidth: 90,
-        flex: 0.4,
-      },
+      { field: "orden", headerName: "Orden", minWidth: 90, flex: 0.4 },
       {
         field: "estado",
         headerName: "Estado",
         minWidth: 110,
         flex: 0.5,
         sortable: false,
-        renderCell: (parametros) => (
-          <EtiquetaEstado estado={parametros.row.estado} />
-        ),
+        renderCell: (p) => <EtiquetaEstado estado={p.row.estado} />,
       },
       {
         field: "responsable_creacion",
         headerName: "Creado por",
         minWidth: 150,
         flex: 0.8,
-        valueGetter: (_valor, fila) => fila.responsable_creacion ?? "—",
+        valueGetter: (_v, f) => f._user_created ?? "—",
       },
       {
         field: "acciones",
@@ -176,71 +252,61 @@ export function TablaArancelesRequisito() {
         width: 110,
         sortable: false,
         filterable: false,
-        getActions: (parametros) => {
+        getActions: (p) => {
           const acciones = [];
-
           if (puede(PERMISOS.arancelRequisitoGestionar)) {
             acciones.push(
               <GridActionsCellItem
                 key="editar"
                 icon={<EditOutlinedIcon />}
                 label="Editar"
-                onClick={() => abrirFormulario(parametros.row)}
+                onClick={() => abrirEdicion(p.row)}
               />,
             );
-
             acciones.push(
               <GridActionsCellItem
                 key="estado"
                 icon={
-                  parametros.row.estado === "ACTIVO" ? (
+                  p.row.estado === "ACTIVO" ? (
                     <BlockOutlinedIcon />
                   ) : (
                     <CheckCircleOutlineOutlinedIcon />
                   )
                 }
-                label={
-                  parametros.row.estado === "ACTIVO" ? "Desactivar" : "Activar"
-                }
-                onClick={() => setPorCambiarEstado(parametros.row)}
+                label={p.row.estado === "ACTIVO" ? "Desactivar" : "Activar"}
+                onClick={() => setPorCambiarEstado(p.row)}
               />,
             );
           }
-
           return acciones;
         },
       },
     ],
-    [puede, abrirFormulario],
+    [puede, abrirEdicion],
   );
 
-  /**
-   * Crear o actualizar requisito asociado.
-   */
-  const guardar = async (valores: ValoresFormulario) => {
+  const guardarEdicion = async (valores: ValoresFormulario) => {
     setGuardando(true);
     setErrorFormulario(null);
     setErroresCampo({});
 
     try {
+      if (!formulario.fila) return;
+
       const datos = {
         arancel_detalle_id: texto(valores.arancel_detalle_id),
         requisito_id: texto(valores.requisito_id),
         orden: Number(valores.orden),
       };
 
-      const resultado = formulario.fila
-        ? await actualizarArancelRequisitoAction(formulario.fila.id, datos)
-        : await crearArancelRequisitoAction(datos);
+      const resultado = await actualizarArancelRequisitoAction(
+        formulario.fila.id,
+        datos,
+      );
 
       if (resultado.ok) {
         toast.success(resultado.mensaje);
-
-        setFormulario({
-          abierto: false,
-          fila: null,
-        });
-
+        setFormulario({ abierto: false, fila: null });
         setErroresCampo({});
         listado.recargar();
       } else {
@@ -252,12 +318,29 @@ export function TablaArancelesRequisito() {
     }
   };
 
-  /**
-   * Activar o desactivar requisito asociado.
-   */
+  const guardarBloque = async (payload: ArancelRequisitoBulkDto) => {
+    setGuardandoBloque(true);
+    setErrorBloque(null);
+    setErroresBloque({});
+
+    try {
+      const resultado = await crearArancelRequisitoEnBloqueAction(payload);
+
+      if (resultado.ok) {
+        toast.success(resultado.mensaje);
+        setBloqueAbierto(false);
+        listado.recargar();
+      } else {
+        setErrorBloque(resultado.mensaje);
+        setErroresBloque(resultado.errores ?? {});
+      }
+    } finally {
+      setGuardandoBloque(false);
+    }
+  };
+
   const confirmarCambioEstado = async () => {
     if (!porCambiarEstado) return;
-
     setCambiandoEstado(true);
 
     try {
@@ -292,19 +375,17 @@ export function TablaArancelesRequisito() {
         loading={listado.cargando}
         meta={listado.paginacion}
         search={String(listado.parametros.search ?? "")}
-        onSearchChange={(valor) => listado.actualizarFiltro("search", valor)}
+        onSearchChange={(v) => listado.actualizarFiltro("search", v)}
         searchPlaceholder="Buscar arancel o requisito..."
         onPaginationChange={listado.cambiarPagina}
-        onSortChange={(modelo) =>
+        onSortChange={(m) =>
           listado.cambiarOrden(
-            modelo[0]?.field,
-            modelo[0]?.sort === "asc" ? "ASC" : "DESC",
+            m[0]?.field,
+            m[0]?.sort === "asc" ? "ASC" : "DESC",
           )
         }
         onCreate={
-          puede(PERMISOS.arancelRequisitoGestionar)
-            ? () => abrirFormulario(null)
-            : undefined
+          puede(PERMISOS.arancelRequisitoGestionar) ? abrirBloque : undefined
         }
         createLabel="Asociar requisitos"
         extraToolbar={
@@ -321,19 +402,16 @@ export function TablaArancelesRequisito() {
           >
             <SelectorEstado
               valor={String(listado.parametros.status ?? "TODOS")}
-              onChange={(valor) => listado.actualizarFiltro("status", valor)}
+              onChange={(v) => listado.actualizarFiltro("status", v)}
             />
           </Stack>
         }
       />
 
+      {/* Edición individual */}
       <DialogoFormulario
         abierto={formulario.abierto}
-        titulo={
-          formulario.fila
-            ? "Editar requisito del arancel"
-            : "Asociar requisito al arancel"
-        }
+        titulo="Editar requisito del arancel"
         campos={CAMPOS}
         valoresIniciales={valoresDe(formulario.fila)}
         guardando={guardando}
@@ -341,20 +419,43 @@ export function TablaArancelesRequisito() {
         esquema={arancelRequisitoSchema}
         erroresServidor={erroresCampo}
         opcionesDinamicas={{
-          arancel_detalle_id: arancelesDetalle,
-          requisito_id: requisitosCatalogo,
+          arancel_detalle_id: opcionesDetalle,
+          requisito_id: opcionesRequisitos,
         }}
-        textoGuardar={formulario.fila ? "Guardar cambios" : "Registrar"}
+        cargandoOpciones={{
+          arancel_detalle_id: cargandoDetalle,
+          requisito_id: cargandoRequisitos,
+        }}
+        onBuscarOpciones={{
+          arancel_detalle_id: cargarDetalle,
+          requisito_id: cargarRequisitos,
+        }}
+        textoGuardar="Guardar cambios"
         onCerrar={() => {
           if (!guardando) {
             setErroresCampo({});
-            setFormulario({
-              abierto: false,
-              fila: null,
-            });
+            setFormulario({ abierto: false, fila: null });
           }
         }}
-        onGuardar={guardar}
+        onGuardar={guardarEdicion}
+      />
+
+      {/* Creación en bloque */}
+      <DialogoArancelRequisitoBloque
+        abierto={bloqueAbierto}
+        arancelesDetalle={opcionesDetalle}
+        cargandoDetalle={cargandoDetalle}
+        requisitosCatalogo={opcionesRequisitos}
+        cargandoRequisitos={cargandoRequisitos}
+        onBuscarDetalle={cargarDetalle}
+        onBuscarRequisitos={cargarRequisitos}
+        guardando={guardandoBloque}
+        error={errorBloque}
+        erroresCampo={erroresBloque}
+        onCerrar={() => {
+          if (!guardandoBloque) setBloqueAbierto(false);
+        }}
+        onGuardar={guardarBloque}
       />
 
       <ConfirmDialog

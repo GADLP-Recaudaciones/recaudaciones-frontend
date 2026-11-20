@@ -7,6 +7,8 @@ export interface UnidadEjecutora {
   id: string;
   tipo_arancel_id: string;
   unidad_organizacional_id: string;
+  tipo_arancel: string;
+  unidad_organizacional: string;
   nombre: string;
   codigo: string;
   estado: string;

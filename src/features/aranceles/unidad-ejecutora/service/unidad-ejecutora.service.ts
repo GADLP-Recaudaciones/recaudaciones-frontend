@@ -24,7 +24,7 @@ async function opciones<T>(
         page: 1,
         limit: 100,
         status: "ACTIVO",
-        sortBy: "createdAt",
+        sortBy: "_created_at",
         sortOrder: "ASC",
       },
     });
@@ -46,7 +46,7 @@ async function listar<T>(
       limit: parametros.limit ?? 10,
       search: parametros.search,
       status: parametros.status ?? "TODOS",
-      sortBy: parametros.sortBy ?? "createdAt",
+      sortBy: parametros.sortBy ?? "_created_at",
       sortOrder: parametros.sortOrder ?? "DESC",
     },
   });

@@ -17,7 +17,7 @@ async function listar<T>(
   token: string,
   ruta: string,
   parametros: ParametrosListado,
-  sortBy = "createdAt",
+  sortBy = "_created_at",
   sortOrder: "ASC" | "DESC" = "DESC",
 ): Promise<Pagina<T>> {
   return solicitar<Pagina<T>>(ruta, {
@@ -27,7 +27,10 @@ async function listar<T>(
       limit: parametros.limit ?? 10,
       search: parametros.search,
       status: parametros.status ?? "TODOS",
-      sortBy: parametros.sortBy ?? sortBy,
+      sortBy:
+        parametros.sortBy === "createdAt"
+          ? "_created_at"
+          : (parametros.sortBy ?? sortBy),
       sortOrder: parametros.sortOrder ?? sortOrder,
     },
   });
@@ -79,7 +82,7 @@ async function opciones<T>(
         page: 1,
         limit: 100,
         status: "ACTIVO",
-        sortBy: "createdAt",
+        sortBy: "_created_at",
         sortOrder: "ASC",
       },
     });

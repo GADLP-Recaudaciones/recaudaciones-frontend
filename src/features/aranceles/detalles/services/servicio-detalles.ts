@@ -16,7 +16,7 @@ async function listar<T>(
   token: string,
   ruta: string,
   parametros: ParametrosListado,
-  sortBy = "createdAt",
+  sortBy = "_created_at",
   sortOrder: "ASC" | "DESC" = "ASC",
 ): Promise<Pagina<T>> {
   return solicitar<Pagina<T>>(ruta, {
@@ -26,7 +26,10 @@ async function listar<T>(
       limit: parametros.limit ?? 10,
       search: parametros.search,
       status: parametros.status ?? "TODOS",
-      sortBy: parametros.sortBy ?? sortBy,
+      sortBy:
+        parametros.sortBy === "createdAt"
+          ? "_created_at"
+          : (parametros.sortBy ?? sortBy),
       sortOrder: parametros.sortOrder ?? sortOrder,
     },
   });

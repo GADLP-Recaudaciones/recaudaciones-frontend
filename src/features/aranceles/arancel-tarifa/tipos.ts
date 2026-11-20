@@ -6,6 +6,7 @@
 export interface ArancelTarifa {
   id: string;
   arancel_detalle_id: string;
+  nro_arancel: string;
   vigente_desde: string;
   vigente_hasta: string | null;
   monto: string;

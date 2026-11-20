@@ -64,6 +64,7 @@ export async function crearArancelDetalleAction(
     arancel_general_id: texto(valores.arancel_general_id),
     unidad_ejecutora_id: texto(valores.unidad_ejecutora_id),
     nro_arancel: texto(valores.nro_arancel),
+    grupo: texto(valores.grupo),
     descripcion: texto(valores.descripcion),
     monto_variable: valores.monto_variable === true,
   };

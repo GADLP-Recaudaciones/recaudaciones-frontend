@@ -5,7 +5,11 @@ import type {
   Pagina,
   ParametrosListado,
 } from "@/features/seguridad/comun/tipos";
-import type { ArancelGeneral, ArancelGeneralDto } from "../tipos";
+import type {
+  ArancelGeneral,
+  ArancelGeneralDetalleResponse,
+  ArancelGeneralDto,
+} from "../tipos";
 
 interface Opcion {
   valor: string;
@@ -16,7 +20,7 @@ async function listar<T>(
   token: string,
   ruta: string,
   parametros: ParametrosListado,
-  sortBy = "createdAt",
+  sortBy = "_created_at",
   sortOrder: "ASC" | "DESC" = "DESC",
 ): Promise<Pagina<T>> {
   return solicitar<Pagina<T>>(ruta, {
@@ -26,7 +30,10 @@ async function listar<T>(
       limit: parametros.limit ?? 10,
       search: parametros.search,
       status: parametros.status ?? "TODOS",
-      sortBy: parametros.sortBy ?? sortBy,
+      sortBy:
+        parametros.sortBy === "createdAt"
+          ? "_created_at"
+          : (parametros.sortBy ?? sortBy),
       sortOrder: parametros.sortOrder ?? sortOrder,
     },
   });
@@ -78,7 +85,7 @@ async function opciones<T>(
         page: 1,
         limit: 100,
         status: "ACTIVO",
-        sortBy: "createdAt",
+        sortBy: "_created_at",
         sortOrder: "ASC",
       },
     });
@@ -116,6 +123,18 @@ export function cambiarEstadoArancelGeneral(token: string, id: string) {
   return alternarEstado(
     token,
     `/arancel-general/${encodeURIComponent(id)}/estado`,
+  );
+}
+
+export function obtenerArancelGeneralPorId(
+  token: string,
+  id: string,
+): Promise<ArancelGeneralDetalleResponse> {
+  return solicitar<ArancelGeneralDetalleResponse>(
+    `/arancel-general/${encodeURIComponent(id)}`,
+    {
+      token,
+    },
   );
 }
 

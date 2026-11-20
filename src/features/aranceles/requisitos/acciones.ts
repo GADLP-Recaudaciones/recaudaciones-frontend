@@ -1,7 +1,10 @@
 ﻿"use server";
 
 import { validarFormulario } from "@/features/shared/schemas/zod";
-import { arancelRequisitoSchema } from "./schemas/arancel-requisito.schema";
+import {
+  arancelRequisitoBulkSchema,
+  arancelRequisitoSchema,
+} from "./schemas/arancel-requisito.schema";
 
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 
@@ -82,10 +85,31 @@ export async function crearArancelRequisitoAction(
 export async function crearArancelRequisitoEnBloqueAction(
   datos: ArancelRequisitoBulkDto,
 ): Promise<ResultadoAccion> {
+  const validacion = arancelRequisitoBulkSchema.safeParse(datos);
+
+  if (!validacion.success) {
+    const errores: Record<string, string> = {};
+
+    for (const error of validacion.error.issues) {
+      const campo = error.path.join(".");
+
+      errores[campo] = error.message;
+    }
+
+    return {
+      ok: false,
+      mensaje: "Verifica los datos de los requisitos.",
+      errores,
+    };
+  }
+
   return ejecutarAccion(
     PERMISOS.arancelRequisitoGestionar,
     async ({ token }) => {
-      const respuesta = await crearArancelRequisitoEnBloque(token, datos);
+      const respuesta = await crearArancelRequisitoEnBloque(
+        token,
+        validacion.data,
+      );
 
       return (
         respuesta.message || "Requisitos asociados al arancel correctamente."

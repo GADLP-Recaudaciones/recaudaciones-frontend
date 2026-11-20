@@ -1,7 +1,6 @@
 import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
-import DomainOutlinedIcon from "@mui/icons-material/DomainOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import PercentOutlinedIcon from "@mui/icons-material/PercentOutlined";
 import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined";
@@ -32,16 +31,9 @@ const SECCIONES = [
   {
     ruta: RUTAS.catalogoCuentas,
     titulo: "Cuentas bancarias",
-    descripcion: "Cuentas recaudadoras asociadas a bancos y dependencias.",
+    descripcion: "Cuentas recaudadoras asociadas a bancos y unidades organizacionales.",
     permiso: PERMISOS.cuentaBancariaVer,
     icono: <SavingsOutlinedIcon fontSize="large" />,
-  },
-  {
-    ruta: RUTAS.catalogoDependencias,
-    titulo: "Dependencias",
-    descripcion: "Unidades organizacionales del gobierno departamental.",
-    permiso: PERMISOS.dependenciaVer,
-    icono: <DomainOutlinedIcon fontSize="large" />,
   },
   {
     ruta: RUTAS.catalogoIntereses,

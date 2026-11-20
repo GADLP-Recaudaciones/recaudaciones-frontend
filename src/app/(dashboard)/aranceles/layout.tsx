@@ -3,14 +3,14 @@ import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import { puedeAlguno } from "@/features/seguridad/auth/contexto";
 import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 import { opcionesCuentasBancarias } from "@/features/catalogos/cuentas-bancarias/services/servicio-cuentas-bancarias";
-import { opcionesDependencias } from "@/features/catalogos/dependencias/services/servicio-dependencias";
+import { opcionesUnidadesOrganizacionales } from "@/features/seguridad/unidad-organizacional/services/servicios.unidad-organizacional";
+import { opcionesRequisitosCatalogo } from "@/features/catalogos/requisitos/services/servicio-requisitos";
 import { opcionesArancelesDetalle } from "@/features/aranceles/detalles/services/servicio-detalles";
 import { opcionesArancelesGenerales } from "@/features/aranceles/arancel-general/services/servicio-aranceles-generales";
 import { ArancelOpcionesProvider } from "@/features/aranceles/comun/components/ArancelOpciones";
 import { opcionesTiposArancel } from "@/features/aranceles/arancel-tipo/services/arancel-tipo.service";
 import { opcionesUnidadOrganizacional } from "@/features/seguridad/unidad-organizacional/services/servicios.unidad-organizacional";
 import { opcionesUnidadEjecutora } from "@/features/aranceles/unidad-ejecutora/service/unidad-ejecutora.service";
-import { opcionesRequisitosCatalogo } from "@/features/catalogos/requisitos/services/servicio-requisitos";
 /**
  * Módulo: Aranceles
  * Archivo: arancel/layout.tsx
@@ -37,7 +37,7 @@ export default async function ArancelLayout({
   if (!puedeAlguno(contexto, PERMISOS_AREA)) redirect(RUTAS.denegado);
 
   const [
-    dependencias,
+    unidadesOrganizacionales,
     cuentas,
     arancelesTipo,
     arancelesGenerales,
@@ -46,7 +46,7 @@ export default async function ArancelLayout({
     unidadOrganizacional,
     unidadEjecutora,
   ] = await Promise.all([
-    opcionesDependencias(token),
+    opcionesUnidadesOrganizacionales(token),
     opcionesCuentasBancarias(token),
     opcionesTiposArancel(token),
     opcionesArancelesGenerales(token),
@@ -58,7 +58,7 @@ export default async function ArancelLayout({
 
   return (
     <ArancelOpcionesProvider
-      dependencias={dependencias}
+      unidadesOrganizacionales={unidadesOrganizacionales}
       cuentas={cuentas}
       arancelTipo={arancelesTipo}
       arancelesGenerales={arancelesGenerales}

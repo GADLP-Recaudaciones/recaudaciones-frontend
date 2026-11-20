@@ -29,7 +29,7 @@ const SECCIONES = [
   {
     ruta: RUTAS.arancelGeneral,
     titulo: "Aranceles",
-    descripcion: "Aranceles generales por dependencia y cuenta destino.",
+    descripcion: "Aranceles generales por unidad organizacional y cuenta destino.",
     permiso: PERMISOS.arancelGeneralVer,
     icono: <ReceiptLongOutlinedIcon fontSize="large" />,
   },

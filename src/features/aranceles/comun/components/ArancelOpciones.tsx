@@ -11,7 +11,7 @@ import type { OpcionSelect } from "@/features/shared/crud/tipos";
  * El layout las carga una vez en el servidor.
  */
 interface OpcionesArancel {
-  dependencias: OpcionSelect[];
+  unidadesOrganizacionales: OpcionSelect[];
   cuentas: OpcionSelect[];
   arancelTipo: OpcionSelect[];
   arancelesGenerales: OpcionSelect[];

@@ -16,6 +16,7 @@ import { useSession } from "../../auth/components/SessionProvider";
 import { useListadoSeguridad } from "../../comun/hooks/useListadoSeguridad";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
 import { DialogoFormulario } from "@/features/shared/crud/DialogoFormulario";
+import { normalizarCodigo } from "../../unidad-organizacional/utils/generar-codigo";
 import type {
   CampoFormulario,
   ValoresFormulario,
@@ -40,13 +41,23 @@ import {
  */
 
 const CAMPOS: CampoFormulario[] = [
-  { nombre: "nombre", etiqueta: "Nombre", requerido: true, maxLength: 150 },
+  {
+    nombre: "nombre",
+    etiqueta: "Nombre",
+    requerido: true,
+    maxLength: 150,
+  },
   {
     nombre: "codigo",
     etiqueta: "Código",
     requerido: true,
     maxLength: 50,
-    ayuda: "Ej.: USUARIOS, RECAUDACIONES.",
+    mayusculas: true,
+    derivar: (valores) => {
+      const nombre = typeof valores.nombre === "string" ? valores.nombre : "";
+      if (!nombre.trim()) return "";
+      return normalizarCodigo(nombre);
+    },
   },
   {
     nombre: "ruta",
@@ -61,7 +72,6 @@ const CAMPOS: CampoFormulario[] = [
     tipo: "multiline",
   },
 ];
-
 export function TablaModulos() {
   const { puede } = useSession();
   const toast = useToast();
@@ -159,18 +169,18 @@ export function TablaModulos() {
     setErroresCampo({});
 
     const resultado = formulario.modulo
-      ? await actualizarModuloAction(formulario.modulo.id, {
-          nombre: texto(valores.nombre),
-          codigo: texto(valores.codigo),
-          ruta: texto(valores.ruta),
-          descripcion: texto(valores.descripcion),
-        })
-      : await crearModuloAction({
-          nombre: texto(valores.nombre),
-          codigo: texto(valores.codigo),
-          ruta: texto(valores.ruta),
-          descripcion: texto(valores.descripcion),
-        });
+  ? await actualizarModuloAction(formulario.modulo.id, {
+      nombre: texto(valores.nombre),
+      codigo: normalizarCodigo(texto(valores.codigo)),
+      ruta: texto(valores.ruta),
+      descripcion: texto(valores.descripcion),
+    })
+  : await crearModuloAction({
+      nombre: texto(valores.nombre),
+      codigo: normalizarCodigo(texto(valores.codigo)),
+      ruta: texto(valores.ruta),
+      descripcion: texto(valores.descripcion),
+    });
 
     setGuardando(false);
     if (resultado.ok) {

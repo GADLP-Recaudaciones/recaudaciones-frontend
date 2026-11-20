@@ -20,10 +20,11 @@ import type {
   ValoresFormulario,
 } from "@/features/shared/crud/tipos";
 
-import { texto } from "@/features/shared/schemas/campos";
+import { texto, numero } from "@/features/shared/schemas/campos";
 
 import { UnidadOrganizacionalSchema } from "../schemas/unidad-organizacional.schema";
 import type { UnidadOrganizacional } from "../tipos";
+import { generarCodigo, normalizarCodigo } from "../utils/generar-codigo";
 
 import { PERMISOS } from "../../comun/constantes";
 import { useSession } from "../../auth/components/SessionProvider";
@@ -40,23 +41,53 @@ import {
 
 const CAMPOS: CampoFormulario[] = [
   {
-    nombre: "codigo",
-    etiqueta: "Código",
-    requerido: true,
-    maxLength: 30,
-  },
-  {
     nombre: "nombre",
     etiqueta: "Nombre",
     requerido: true,
     maxLength: 200,
+    mayusculas: true,
   },
   {
     nombre: "tipo",
     etiqueta: "Tipo",
+    tipo: "select",
+    requerido: true,
+    opciones: [
+      { valor: "GOBERNACION", etiqueta: "GOBERNACIÓN" },
+      { valor: "SECRETARIA", etiqueta: "SECRETARÍA" },
+      { valor: "DIRECCION", etiqueta: "DIRECCIÓN" },
+      { valor: "UNIDAD", etiqueta: "UNIDAD" },
+      { valor: "DEPARTAMENTO", etiqueta: "DEPARTAMENTO" },
+      { valor: "COORDINACION", etiqueta: "COORDINACIÓN" },
+      { valor: "DIVISION", etiqueta: "DIVISIÓN" },
+      { valor: "AREA", etiqueta: "ÁREA" },
+    ],
+    ayuda: "Selecciona el nivel de la unidad organizacional.",
+  },
+  {
+    nombre: "codigo",
+    etiqueta: "Código",
     requerido: true,
     maxLength: 30,
-    ayuda: "Ejemplo: GOBERNACION, SECRETARIA, DIRECCION o UNIDAD.",
+    mayusculas: true,
+    derivar: (valores) => {
+      const nombre = typeof valores.nombre === "string" ? valores.nombre : "";
+      const tipo = typeof valores.tipo === "string" ? valores.tipo : "";
+      if (!nombre.trim() || !tipo.trim()) return "";
+      try {
+        return generarCodigo(nombre, tipo);
+      } catch {
+        return "";
+      }
+    },
+  },
+  {
+    nombre: "gestion",
+    etiqueta: "Gestión",
+    tipo: "number",
+    requerido: true,
+    min: 2000,
+    max: 2100,
   },
   {
     nombre: "unidad_superior_id",
@@ -74,9 +105,10 @@ function valoresDe(
   unidad: UnidadOrganizacional | null,
 ): Record<string, string> {
   return {
-    codigo: unidad?.codigo ?? "",
     nombre: unidad?.nombre ?? "",
     tipo: unidad?.tipo ?? "",
+    codigo: unidad?.codigo ?? "",
+    gestion: String(unidad?.gestion ?? new Date().getFullYear()),
     unidad_superior_id: unidad?.unidad_superior_id ?? "",
   };
 }
@@ -185,6 +217,12 @@ export function TablaUnidadesOrganizacionales() {
         flex: 0.7,
       },
       {
+        field: "gestion",
+        headerName: "Gestión",
+        minWidth: 100,
+        flex: 0.5,
+      },
+      {
         field: "unidad_superior",
         headerName: "Unidad superior",
         minWidth: 200,
@@ -264,9 +302,10 @@ export function TablaUnidadesOrganizacionales() {
 
     try {
       const datos = {
-        codigo: texto(valores.codigo),
+        codigo: normalizarCodigo(texto(valores.codigo)),
         nombre: texto(valores.nombre),
         tipo: texto(valores.tipo),
+        gestion: numero(valores.gestion),
         unidad_superior_id: texto(valores.unidad_superior_id) || null,
       };
 
@@ -376,12 +415,8 @@ export function TablaUnidadesOrganizacionales() {
         error={errorFormulario}
         esquema={UnidadOrganizacionalSchema}
         erroresServidor={erroresCampo}
-        opcionesDinamicas={{
-          unidad_superior_id: opcionesUnidades,
-        }}
-        cargandoOpciones={{
-          unidad_superior_id: cargandoUnidades,
-        }}
+        opcionesDinamicas={{ unidad_superior_id: opcionesUnidades }}
+        cargandoOpciones={{ unidad_superior_id: cargandoUnidades }}
         onBuscarOpciones={{
           unidad_superior_id: (busqueda) =>
             cargarUnidades(formulario.unidad?.id, busqueda),

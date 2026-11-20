@@ -54,6 +54,21 @@ export interface CampoFormulario {
   placeholderBusqueda?: string;
   /** Ejecuta una búsqueda externa al presionar Enter. */
   buscarAlPresionarEnter?: boolean;
+
+  /** Convierte el valor a mayúsculas mientras se escribe (solo texto). */
+  mayusculas?: boolean;
+
+  /**
+   * Calcula el valor de este campo a partir de los demás.
+   * Solo se aplica si el usuario no lo ha editado a mano.
+   */
+  derivar?: (valores: ValoresFormulario) => string;
+
+  /**
+   * Si es `true` (por defecto cuando hay `derivar`), el valor derivado
+   * deja de recalcularse en cuanto el usuario edita el campo a mano.
+   */
+  noDerivarSiTocado?: boolean;
 }
 
 /** Permisos que gobiernan los botones de una tabla de recurso. */

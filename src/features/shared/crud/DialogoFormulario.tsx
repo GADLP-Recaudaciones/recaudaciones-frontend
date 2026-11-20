@@ -28,6 +28,28 @@ import type {
   ValoresFormulario,
 } from "./tipos";
 
+function aplicarDerivados(
+  valores: ValoresFormulario,
+  campos: CampoFormulario[],
+  tocados: Set<string>,
+): ValoresFormulario {
+  let siguientes = valores;
+  let cambio = false;
+  for (const campo of campos) {
+    if (!campo.derivar) continue;
+    if (campo.noDerivarSiTocado !== false && tocados.has(campo.nombre)) continue;
+    const nuevo = campo.derivar(siguientes);
+    if (siguientes[campo.nombre] !== nuevo) {
+      if (!cambio) {
+        siguientes = { ...siguientes };
+        cambio = true;
+      }
+      siguientes[campo.nombre] = nuevo;
+    }
+  }
+  return cambio ? siguientes : valores;
+}
+
 export function DialogoFormulario({
   abierto,
   titulo,
@@ -67,13 +89,15 @@ export function DialogoFormulario({
   const [valores, setValores] = useState<ValoresFormulario>(valoresIniciales);
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
   const [buscandoCampo, setBuscandoCampo] = useState<string | null>(null);
+  const [tocados, setTocados] = useState<Set<string>>(new Set());
 
   const formularioId = "formulario-recurso";
   const claveValores = JSON.stringify(valoresIniciales);
 
   useEffect(() => {
     if (abierto) {
-      setValores(valoresIniciales);
+      setTocados(new Set());
+      setValores(aplicarDerivados(valoresIniciales, campos, new Set()));
       setErroresCampo({});
       setBuscandoCampo(null);
     }
@@ -90,14 +114,30 @@ export function DialogoFormulario({
   }, [erroresServidor]);
 
   const cambiar = (nombre: string, valor: ValorFormulario) => {
-    setValores((previos) => ({
-      ...previos,
-      [nombre]: valor,
-    }));
+    const campo = campos.find((c) => c.nombre === nombre);
+    const normalizado =
+      campo?.mayusculas && typeof valor === "string"
+        ? valor.toUpperCase()
+        : valor;
+
+    setTocados((previos) => {
+      const siguientes = new Set(previos);
+      siguientes.add(nombre);
+      return siguientes;
+    });
+
+    setValores((previos) => {
+      const siguientes: ValoresFormulario = {
+        ...previos,
+        [nombre]: normalizado,
+      };
+      const tocadosActuales = new Set(tocados);
+      tocadosActuales.add(nombre);
+      return aplicarDerivados(siguientes, campos, tocadosActuales);
+    });
 
     setErroresCampo((previos) => {
       if (!previos[nombre]) return previos;
-
       const siguientes = { ...previos };
       delete siguientes[nombre];
       return siguientes;
@@ -123,7 +163,6 @@ export function DialogoFormulario({
       const resultado = await onBuscarCampo(nombre, valor);
 
       if (resultado) {
-        // Se incorporan únicamente propiedades con valores definidos.
         const valoresEncontrados: Record<string, ValorFormulario> = {};
 
         for (const [campo, valorEncontrado] of Object.entries(resultado)) {
@@ -139,11 +178,9 @@ export function DialogoFormulario({
 
         setErroresCampo((previos) => {
           const siguientes = { ...previos };
-
           Object.keys(valoresEncontrados).forEach((campo) => {
             delete siguientes[campo];
           });
-
           return siguientes;
         });
       }
@@ -193,18 +230,14 @@ export function DialogoFormulario({
         noValidate
         onSubmit={async (evento) => {
           evento.preventDefault();
-
           if (buscandoCampo) return;
-
           if (esquema) {
             const validacion = validarFormulario(esquema, valores);
-
             if (!validacion.ok) {
               setErroresCampo(validacion.errores);
               return;
             }
           }
-
           setErroresCampo({});
           await onGuardar(valores);
         }}
@@ -218,7 +251,6 @@ export function DialogoFormulario({
         <Grid container spacing={2}>
           {campos.map((campo) => {
             const valor = valores[campo.nombre];
-
             const ancho =
               campo.ancho ??
               (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);
@@ -237,7 +269,6 @@ export function DialogoFormulario({
                     }
                     label={campo.etiqueta}
                   />
-
                   {errorDeCampo(campo.nombre) ? (
                     <FormHelperText error sx={{ ml: 4 }}>
                       {errorDeCampo(campo.nombre)}
@@ -291,7 +322,7 @@ export function DialogoFormulario({
                         />
                       )}
                       noOptionsText="No se encontraron resultados"
-                      loadingText="Buscando unidades..."
+                      loadingText="Buscando..."
                     />
                   ) : (
                     <TextField
@@ -310,7 +341,6 @@ export function DialogoFormulario({
                       <MenuItem value="">
                         <em>Sin seleccionar</em>
                       </MenuItem>
-
                       {opciones.map((opcion) => (
                         <MenuItem key={opcion.valor} value={opcion.valor}>
                           {opcion.etiqueta}

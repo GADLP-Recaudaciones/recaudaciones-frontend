@@ -13,11 +13,12 @@ import type { OpcionSelect } from "@/features/shared/crud/tipos";
 interface OpcionesArancel {
   unidadesOrganizacionales: OpcionSelect[];
   cuentas: OpcionSelect[];
-  tiposTramite: OpcionSelect[];
+  arancelTipo: OpcionSelect[];
   arancelesGenerales: OpcionSelect[];
   arancelesDetalle: OpcionSelect[];
-  tarifas: OpcionSelect[];
-  requisitos: OpcionSelect[];
+  requisitosCatalogo: OpcionSelect[];
+  unidadOrganizacional: OpcionSelect[];
+  unidadEjecutora: OpcionSelect[];
 }
 
 const ArancelOpcionesContext = createContext<OpcionesArancel | null>(null);

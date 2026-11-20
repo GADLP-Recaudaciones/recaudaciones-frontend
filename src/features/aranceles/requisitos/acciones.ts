@@ -1,21 +1,40 @@
 ﻿"use server";
 
 import { validarFormulario } from "@/features/shared/schemas/zod";
-import { arancelRequisitoSchema } from "./schemas/arancel-requisito.schema";
+import {
+  arancelRequisitoBulkSchema,
+  arancelRequisitoSchema,
+} from "./schemas/arancel-requisito.schema";
+
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
-import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
-import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
+
+import type {
+  ParametrosListado,
+  ResultadoAccion,
+  ResultadoListado,
+} from "@/features/seguridad/comun/tipos";
+
+import {
+  ejecutarAccion,
+  ejecutarLectura,
+} from "@/features/seguridad/auth/services/accion-protegida";
+
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
+
 import { texto, numero } from "@/features/shared/schemas/campos";
-import type { ArancelRequisito } from "./tipos";
+
+import type { ArancelRequisito, ArancelRequisitoBulkDto } from "./tipos";
+
 import {
   listarArancelesRequisito,
   crearArancelRequisito,
+  crearArancelRequisitoEnBloque,
   actualizarArancelRequisito,
   cambiarEstadoArancelRequisito,
 } from "./services/servicio-requisitos";
 
 /* ----------------------------------------------------------------- Requisitos */
+
 export async function listarArancelesRequisitoAction(
   parametros: ParametrosListado,
 ): Promise<ResultadoListado<ArancelRequisito>> {
@@ -23,16 +42,18 @@ export async function listarArancelesRequisitoAction(
     PERMISOS.arancelRequisitoVer,
     ({ token }) => listarArancelesRequisito(token, parametros),
   );
+
   return resultado.ok
     ? { ok: true, pagina: resultado.datos }
     : { ok: false, mensaje: resultado.mensaje };
 }
 
+/** Registrar un requisito individual. */
 export async function crearArancelRequisitoAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
-
   const validacion = validarFormulario(arancelRequisitoSchema, valores);
+
   if (!validacion.ok) {
     return {
       ok: false,
@@ -40,31 +61,71 @@ export async function crearArancelRequisitoAction(
       errores: validacion.errores,
     };
   }
+
   const datos = {
-    tipo_tramite_id: texto(valores.tipo_tramite_id),
-    requisito_catalogo_id: texto(valores.requisito_catalogo_id),
-    obligatorio: valores.obligatorio === true,
-    orden: Math.max(1, Math.trunc(numero(valores.orden))),
+    arancel_detalle_id: texto(valores.arancel_detalle_id),
+    requisito_id: texto(valores.requisito_id),
+    orden: Math.trunc(numero(valores.orden)),
   };
-  if (!datos.tipo_tramite_id || !datos.requisito_catalogo_id) {
-    return { ok: false, mensaje: "Tipo de trámite y requisito son obligatorios." };
-  }
+
   return ejecutarAccion(
     PERMISOS.arancelRequisitoGestionar,
     async ({ token }) => {
       const respuesta = await crearArancelRequisito(token, datos);
-      return respuesta.message || "Requisito del trámite registrado correctamente.";
+
+      return (
+        respuesta.message || "Requisito asociado al arancel correctamente."
+      );
     },
     [RUTAS.arancelRequisitos],
   );
 }
 
+/** Registrar varios requisitos en una sola operación. */
+export async function crearArancelRequisitoEnBloqueAction(
+  datos: ArancelRequisitoBulkDto,
+): Promise<ResultadoAccion> {
+  const validacion = arancelRequisitoBulkSchema.safeParse(datos);
+
+  if (!validacion.success) {
+    const errores: Record<string, string> = {};
+
+    for (const error of validacion.error.issues) {
+      const campo = error.path.join(".");
+
+      errores[campo] = error.message;
+    }
+
+    return {
+      ok: false,
+      mensaje: "Verifica los datos de los requisitos.",
+      errores,
+    };
+  }
+
+  return ejecutarAccion(
+    PERMISOS.arancelRequisitoGestionar,
+    async ({ token }) => {
+      const respuesta = await crearArancelRequisitoEnBloque(
+        token,
+        validacion.data,
+      );
+
+      return (
+        respuesta.message || "Requisitos asociados al arancel correctamente."
+      );
+    },
+    [RUTAS.arancelRequisitos],
+  );
+}
+
+/** Actualizar un requisito asociado al detalle del arancel. */
 export async function actualizarArancelRequisitoAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
-
   const validacion = validarFormulario(arancelRequisitoSchema, valores);
+
   if (!validacion.ok) {
     return {
       ok: false,
@@ -72,29 +133,37 @@ export async function actualizarArancelRequisitoAction(
       errores: validacion.errores,
     };
   }
+
+  const datos = {
+    arancel_detalle_id: texto(valores.arancel_detalle_id),
+    requisito_id: texto(valores.requisito_id),
+    orden: Math.trunc(numero(valores.orden)),
+  };
+
   return ejecutarAccion(
     PERMISOS.arancelRequisitoGestionar,
     async ({ token }) => {
-      const respuesta = await actualizarArancelRequisito(token, id, {
-        tipo_tramite_id: texto(valores.tipo_tramite_id),
-        requisito_catalogo_id: texto(valores.requisito_catalogo_id),
-        obligatorio: valores.obligatorio === true,
-        orden: Math.max(1, Math.trunc(numero(valores.orden))),
-      });
-      return respuesta.message || "Requisito del trámite actualizado correctamente.";
+      const respuesta = await actualizarArancelRequisito(token, id, datos);
+
+      return (
+        respuesta.message || "Requisito de arancel actualizado correctamente."
+      );
     },
     [RUTAS.arancelRequisitos],
   );
 }
 
-export async function cambiarEstadoArancelRequisitoAction(id: string): Promise<ResultadoAccion> {
+/** Cambiar estado del requisito asociado. */
+export async function cambiarEstadoArancelRequisitoAction(
+  id: string,
+): Promise<ResultadoAccion> {
   return ejecutarAccion(
     PERMISOS.arancelRequisitoGestionar,
     async ({ token }) => {
       const respuesta = await cambiarEstadoArancelRequisito(token, id);
+
       return respuesta.message || "Estado del requisito actualizado.";
     },
     [RUTAS.arancelRequisitos],
   );
 }
-

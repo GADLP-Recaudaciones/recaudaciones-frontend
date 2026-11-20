@@ -17,6 +17,34 @@ import type {
  */
 
 /** Parámetros propios del listado. */
+
+interface Opcion {
+  valor: string;
+  etiqueta: string;
+}
+
+async function opciones<T>(
+  token: string,
+  ruta: string,
+  mapear: (item: T) => Opcion,
+): Promise<Opcion[]> {
+  try {
+    const pagina = await solicitar<Pagina<T>>(ruta, {
+      token,
+      query: {
+        page: 1,
+        limit: 100,
+        status: "ACTIVO",
+        sortBy: "createdAt",
+        sortOrder: "ASC",
+      },
+    });
+    return pagina.items.map(mapear);
+  } catch {
+    return [];
+  }
+}
+
 export interface ParametrosUnidadesOrganizacionales extends ParametrosListado {
   startDate?: string;
   endDate?: string;
@@ -129,5 +157,16 @@ export async function obtenerUnidadPorUsuario(
   return solicitar<UnidadOrganizacional>(
     `/unidad-organizacional/usuario/${encodeURIComponent(usuarioId)}`,
     { token },
+  );
+}
+
+export function opcionesUnidadOrganizacional(token: string): Promise<Opcion[]> {
+  return opciones<UnidadOrganizacional>(
+    token,
+    "/unidad-organizacional",
+    (tipo) => ({
+      valor: tipo.id,
+      etiqueta: `${tipo.codigo} · ${tipo.nombre}`,
+    }),
   );
 }

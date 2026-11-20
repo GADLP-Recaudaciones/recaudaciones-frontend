@@ -28,6 +28,7 @@ import type {
   ValorFormulario,
   ValoresFormulario,
 } from "./tipos";
+import { DateField } from "@/common/components/DateField";
 
 export function DialogoFormulario({
   abierto,
@@ -327,24 +328,6 @@ export function DialogoFormulario({
                       ))}
                     </TextField>
                   )}
-                </Grid>
-              );
-            }
-
-            if (campo.tipo === "date") {
-              return (
-                <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
-                  <DateField
-                    name={campo.nombre}
-                    label={campo.etiqueta}
-                    value={typeof valor === "string" ? valor : ""}
-                    onChange={(fecha) => cambiar(campo.nombre, fecha)}
-                    required={campo.requerido}
-                    error={Boolean(errorDeCampo(campo.nombre))}
-                    helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
-                    disabled={guardando}
-                    size="small"
-                  />
                 </Grid>
               );
             }

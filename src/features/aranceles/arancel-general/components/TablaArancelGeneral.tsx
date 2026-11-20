@@ -1,0 +1,90 @@
+"use client";
+
+import { arancelGeneralSchema } from "../schemas/arancel-general.schema";
+
+import { useMemo } from "react";
+import type { GridColDef } from "@mui/x-data-grid";
+
+import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
+import type { CampoFormulario } from "@/features/shared/crud/tipos";
+
+import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
+import { PERMISOS } from "@/features/seguridad/comun/constantes";
+
+import type { ArancelGeneral } from "../tipos";
+
+import {
+  actualizarArancelGeneralAction,
+  cambiarEstadoArancelGeneralAction,
+  crearArancelGeneralAction,
+  listarArancelesGeneralesAction,
+} from "../acciones";
+
+export function TablaArancelGeneral() {
+  const campos = useMemo<CampoFormulario[]>(
+    () => [
+      {
+        nombre: "nombre",
+        etiqueta: "Nombre",
+        requerido: true,
+        maxLength: 150,
+      },
+      {
+        nombre: "descripcion",
+        etiqueta: "Descripción",
+        tipo: "multiline",
+        maxLength: 2000,
+      },
+    ],
+    [],
+  );
+
+  const columnas: GridColDef<ArancelGeneral>[] = [
+    {
+      field: "nombre",
+      headerName: "Nombre",
+      minWidth: 260,
+      flex: 1,
+    },
+    {
+      field: "descripcion",
+      headerName: "Descripción",
+      minWidth: 300,
+      flex: 1.5,
+    },
+    {
+      field: "estado",
+      headerName: "Estado",
+      minWidth: 110,
+      flex: 0.5,
+      sortable: false,
+      renderCell: (parametros) => (
+        <EtiquetaEstado estado={parametros.row.estado} />
+      ),
+    },
+  ];
+
+  return (
+    <TablaRecurso<ArancelGeneral>
+      cargar={listarArancelesGeneralesAction}
+      esquema={arancelGeneralSchema}
+      columnas={columnas}
+      campos={campos}
+      valoresIniciales={(fila) => ({
+        nombre: fila?.nombre ?? "",
+        descripcion: fila?.descripcion ?? "",
+      })}
+      crear={crearArancelGeneralAction}
+      actualizar={actualizarArancelGeneralAction}
+      cambiarEstado={cambiarEstadoArancelGeneralAction}
+      permisos={{
+        crear: PERMISOS.arancelGeneralGestionar,
+        editar: PERMISOS.arancelGeneralGestionar,
+        estado: PERMISOS.arancelGeneralGestionar,
+      }}
+      etiquetaCrear="Nuevo arancel general"
+      etiquetaEntidad="arancel general"
+      searchPlaceholder="Buscar por nombre o descripción…"
+    />
+  );
+}

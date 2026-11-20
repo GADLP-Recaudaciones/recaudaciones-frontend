@@ -37,18 +37,20 @@ export const RUTAS = {
   catalogoPersonasJuridicas: "/catalogos/personas-juridicas",
   catalogoRequisitos: "/catalogos/requisitos",
   catalogoUfv: "/catalogos/ufv",
-  arancel: "/aranceles",
-  arancelTiposTramite: "/aranceles/tipos-tramite",
-  arancelGenerales: "/aranceles/aranceles",
-  arancelDetalles: "/aranceles/detalles",
-  arancelTarifas: "/aranceles/tarifas",
-  arancelRangos: "/aranceles/rangos",
-  arancelRequisitos: "/aranceles/requisitos",
+
   unidadesOrganizacionales: "/seguridad/unidades-organizacionales",
   tributaria: "/tributaria",
   tributariaInmueble: "/tributaria/inmueble",
   tributariaMueble: "/tributaria/mueble",
   tributariaTipoTramite: "/tributaria/tipo-tramite",
+  // Aranceles
+  arancel: "/aranceles",
+  arancelTipos: "/aranceles/tipos",
+  arancelTarifas: "/aranceles/tarifas",
+  arancelGeneral: "/aranceles/general",
+  arancelDetalles: "/aranceles/detalle",
+  arancelRequisitos: "/aranceles/requisitos",
+  unidadesEjecutoras: "/aranceles/unidades-ejecutoras",
 } as const;
 
 /** Códigos de los módulos funcionales de la fase 1. */
@@ -60,6 +62,12 @@ export const MODULOS = {
   sesiones: "SESIONES",
   catalogos: "CATALOGOS",
   aranceles: "ARANCELES",
+  arancelTipos: "ARANCEL_TIPOS",
+  arancelTarifa: "ARANCEL_TARIFA",
+  arancelGeneral: "ARANCEL_GENERAL",
+  arancelDetalle: "ARANCEL_DETALLE",
+  arancelRequisitos: "ARANCEL_REQUISITOS",
+  unidadesEjecutoras: "UNIDADES_EJECUTORAS",
   unidadesOrganizacionales: "UNIDADES_ORGANIZACIONALES",
 } as const;
 
@@ -113,19 +121,47 @@ export const PERMISOS = {
   ufvVer: "UFV_VER",
   ufvGestionar: "UFV_GESTIONAR",
 
-  // Aranceles (fase 2).
-  tipoTramiteVer: "TIPO_TRAMITE_VER",
-  tipoTramiteGestionar: "TIPO_TRAMITE_GESTIONAR",
+  // Tipos de arancel
+  arancelTipoVer: "ARANCEL_TIPO_VER",
+  arancelTipoCrear: "ARANCEL_TIPO_CREAR",
+  arancelTipoEditar: "ARANCEL_TIPO_EDITAR",
+  arancelTipoEliminar: "ARANCEL_TIPO_ELIMINAR",
+  arancelTipoGestionar: "ARANCEL_TIPO_GESTIONAR",
+
+  // Tarifas de arancel
+  arancelTarifaVer: "ARANCEL_TARIFA_VER",
+  arancelTarifaCrear: "ARANCEL_TARIFA_CREAR",
+  arancelTarifaEditar: "ARANCEL_TARIFA_EDITAR",
+  arancelTarifaEliminar: "ARANCEL_TARIFA_ELIMINAR",
+  arancelTarifaGestionar: "ARANCEL_TARIFA_GESTIONAR",
+
+  // Arancel general
   arancelGeneralVer: "ARANCEL_GENERAL_VER",
+  arancelGeneralCrear: "ARANCEL_GENERAL_CREAR",
+  arancelGeneralEditar: "ARANCEL_GENERAL_EDITAR",
+  arancelGeneralEliminar: "ARANCEL_GENERAL_ELIMINAR",
   arancelGeneralGestionar: "ARANCEL_GENERAL_GESTIONAR",
+
+  // Detalles de arancel
   arancelDetalleVer: "ARANCEL_DETALLE_VER",
+  arancelDetalleCrear: "ARANCEL_DETALLE_CREAR",
+  arancelDetalleEditar: "ARANCEL_DETALLE_EDITAR",
+  arancelDetalleEliminar: "ARANCEL_DETALLE_ELIMINAR",
   arancelDetalleGestionar: "ARANCEL_DETALLE_GESTIONAR",
-  tarifaVer: "TARIFA_VER",
-  tarifaGestionar: "TARIFA_GESTIONAR",
-  arancelRangoVer: "ARANCEL_RANGO_VER",
-  arancelRangoGestionar: "ARANCEL_RANGO_GESTIONAR",
+
+  // Requisitos de arancel
   arancelRequisitoVer: "ARANCEL_REQUISITO_VER",
+  arancelRequisitoCrear: "ARANCEL_REQUISITO_CREAR",
+  arancelRequisitoEditar: "ARANCEL_REQUISITO_EDITAR",
+  arancelRequisitoEliminar: "ARANCEL_REQUISITO_ELIMINAR",
   arancelRequisitoGestionar: "ARANCEL_REQUISITO_GESTIONAR",
+
+  // Unidades ejecutoras
+  unidadEjecutoraVer: "UNIDAD_EJECUTORA_VER",
+  unidadEjecutoraCrear: "UNIDAD_EJECUTORA_CREAR",
+  unidadEjecutoraEditar: "UNIDAD_EJECUTORA_EDITAR",
+  unidadEjecutoraEliminar: "UNIDAD_EJECUTORA_ELIMINAR",
+  unidadEjecutoraGestionar: "UNIDAD_EJECUTORA_GESTIONAR",
 
   //Inmuebles
   inmuebleVer: "INMUEBLE_VER",

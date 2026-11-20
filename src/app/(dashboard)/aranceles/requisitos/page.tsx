@@ -11,7 +11,7 @@ export default async function RequisitosTramitePage() {
     <>
       <PageHeader
         title="Requisitos del trámite"
-        subtitle="Documentos exigidos por tipo de trámite, su orden y obligatoriedad."
+        subtitle="Documentos exigidos por tipo de trámite y su orden."
       />
       <TablaArancelesRequisito />
     </>

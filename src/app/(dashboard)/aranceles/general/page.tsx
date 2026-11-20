@@ -11,7 +11,7 @@ export default async function ArancelesPage() {
     <>
       <PageHeader
         title="Aranceles"
-        subtitle="Aranceles generales por unidad organizacional y cuenta bancaria de destino."
+        subtitle="Gestión de aranceles generales."
       />
       <TablaArancelGeneral />
     </>

@@ -11,8 +11,9 @@ export default async function DetallesPage() {
     <>
       <PageHeader
         title="Detalles de arancel"
-        subtitle="Conceptos específicos que componen un arancel para cada tipo de trámite."
+        subtitle="Gestión de los conceptos y valores que componen los aranceles por unidad ejecutora."
       />
+
       <TablaArancelesDetalle />
     </>
   );

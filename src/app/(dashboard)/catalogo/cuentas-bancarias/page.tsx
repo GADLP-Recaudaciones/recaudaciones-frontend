@@ -11,7 +11,7 @@ export default async function CuentasPage() {
     <>
       <PageHeader
         title="Cuentas bancarias"
-        subtitle="Cuentas recaudadoras asociadas a un banco y, opcionalmente, a una dependencia."
+        subtitle="Cuentas recaudadoras asociadas a un banco y a una unidad organizacional."
       />
       <TablaCuentasBancarias />
     </>

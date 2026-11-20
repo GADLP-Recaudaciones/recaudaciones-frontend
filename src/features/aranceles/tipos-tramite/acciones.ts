@@ -44,7 +44,7 @@ export async function crearTipoTramiteAction(
     nombre: texto(valores.nombre),
     descripcion: opcional(valores.descripcion),
     tipo_vut: texto(valores.tipo_vut),
-    dependencia_ejecutora_id: opcional(valores.dependencia_ejecutora_id),
+    unidad_organizacional_ejecutora_id: opcional(valores.unidad_organizacional_ejecutora_id),
     requiere_hoja_ruta: valores.requiere_hoja_ruta === true,
     requiere_derivacion: valores.requiere_derivacion === true,
   };
@@ -82,7 +82,7 @@ export async function actualizarTipoTramiteAction(
         nombre: texto(valores.nombre),
         descripcion: opcional(valores.descripcion),
         tipo_vut: texto(valores.tipo_vut),
-        dependencia_ejecutora_id: opcional(valores.dependencia_ejecutora_id),
+        unidad_organizacional_ejecutora_id: opcional(valores.unidad_organizacional_ejecutora_id),
         requiere_hoja_ruta: valores.requiere_hoja_ruta === true,
         requiere_derivacion: valores.requiere_derivacion === true,
       });

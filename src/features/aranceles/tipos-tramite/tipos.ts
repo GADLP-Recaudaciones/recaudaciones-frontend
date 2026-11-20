@@ -9,7 +9,7 @@ export interface TipoTramite {
   nombre: string;
   descripcion: string | null;
   tipo_vut: string;
-  dependencia_ejecutora_id: string | null;
+  unidad_organizacional_ejecutora_id: string | null;
   requiere_hoja_ruta: boolean;
   requiere_derivacion: boolean;
   estado: string;
@@ -22,7 +22,7 @@ export interface TipoTramiteDto {
   nombre: string;
   descripcion?: string | null;
   tipo_vut: string;
-  dependencia_ejecutora_id?: string | null;
+  unidad_organizacional_ejecutora_id?: string | null;
   requiere_hoja_ruta?: boolean;
   requiere_derivacion?: boolean;
 }

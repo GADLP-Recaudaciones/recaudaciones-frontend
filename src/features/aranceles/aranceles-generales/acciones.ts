@@ -41,13 +41,13 @@ export async function crearArancelGeneralAction(
     };
   }
   const datos = {
-    dependencia_id: texto(valores.dependencia_id),
+    unidad_organizacional_id: texto(valores.unidad_organizacional_id),
     nro_arancel_gral: texto(valores.nro_arancel_gral),
     descripcion: texto(valores.descripcion),
     cuenta_destino_id: opcional(valores.cuenta_destino_id),
   };
-  if (!datos.dependencia_id || !datos.nro_arancel_gral || !datos.descripcion) {
-    return { ok: false, mensaje: "Dependencia, número y descripción son obligatorios." };
+  if (!datos.unidad_organizacional_id || !datos.nro_arancel_gral || !datos.descripcion) {
+    return { ok: false, mensaje: "Unidad organizacional, número y descripción son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.arancelGeneralGestionar,
@@ -76,7 +76,7 @@ export async function actualizarArancelGeneralAction(
     PERMISOS.arancelGeneralGestionar,
     async ({ token }) => {
       const respuesta = await actualizarArancelGeneral(token, id, {
-        dependencia_id: texto(valores.dependencia_id),
+        unidad_organizacional_id: texto(valores.unidad_organizacional_id),
         nro_arancel_gral: texto(valores.nro_arancel_gral),
         descripcion: texto(valores.descripcion),
         cuenta_destino_id: opcional(valores.cuenta_destino_id),

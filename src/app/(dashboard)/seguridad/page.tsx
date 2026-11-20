@@ -1,6 +1,5 @@
 import { Box } from "@mui/material";
 import AdminPanelSettingsOutlinedIcon from "@mui/icons-material/AdminPanelSettingsOutlined";
-import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
 import DevicesOutlinedIcon from "@mui/icons-material/DevicesOutlined";
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
@@ -23,11 +22,11 @@ export const instant = false;
 
 const SECCIONES = [
   {
-    ruta: RUTAS.catalogoDependencias,
+    ruta: RUTAS.unidadesOrganizacionales,
     titulo: "Unidades Organizacionales",
-    descripcion: "Administra las unidades y dependencias de la institución.",
-    permiso: PERMISOS.dependenciaVer,
-    icono: <AccountBalanceOutlinedIcon fontSize="large" />,
+    descripcion: "Administra la estructura organizacional de la institución.",
+    permiso: PERMISOS.unidadOrganizacionalVer,
+    icono: <AdminPanelSettingsOutlinedIcon fontSize="large" />,
   },
   {
     ruta: RUTAS.usuarios,

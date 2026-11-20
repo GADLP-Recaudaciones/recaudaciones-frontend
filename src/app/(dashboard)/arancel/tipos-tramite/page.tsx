@@ -11,7 +11,7 @@ export default async function TiposTramitePage() {
     <>
       <PageHeader
         title="Tipos de trámite"
-        subtitle="Catálogo de trámites con su tipo VUT, dependencia ejecutora y reglas de flujo."
+        subtitle="Catálogo de trámites con su tipo VUT, unidad organizacional ejecutora y reglas de flujo."
       />
       <TablaTiposTramite />
     </>

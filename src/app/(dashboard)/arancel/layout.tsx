@@ -3,7 +3,7 @@ import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import { puedeAlguno } from "@/features/seguridad/auth/contexto";
 import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 import { opcionesCuentasBancarias } from "@/features/catalogos/cuentas-bancarias/services/servicio-cuentas-bancarias";
-import { opcionesDependencias } from "@/features/catalogos/dependencias/services/servicio-dependencias";
+import { opcionesUnidadesOrganizacionales } from "@/features/seguridad/unidad-organizacional/services/servicios.unidad-organizacional";
 import { opcionesRequisitosCatalogo } from "@/features/catalogos/requisitos/services/servicio-requisitos";
 import { opcionesArancelesDetalle } from "@/features/aranceles/detalles/services/servicio-detalles";
 import { opcionesArancelesGenerales } from "@/features/aranceles/aranceles-generales/services/servicio-aranceles-generales";
@@ -38,7 +38,7 @@ export default async function ArancelLayout({
   if (!puedeAlguno(contexto, PERMISOS_AREA)) redirect(RUTAS.denegado);
 
   const [
-    dependencias,
+    unidadesOrganizacionales,
     cuentas,
     tiposTramite,
     arancelesGenerales,
@@ -46,7 +46,7 @@ export default async function ArancelLayout({
     tarifas,
     requisitos,
   ] = await Promise.all([
-    opcionesDependencias(token),
+    opcionesUnidadesOrganizacionales(token),
     opcionesCuentasBancarias(token),
     opcionesTiposTramite(token),
     opcionesArancelesGenerales(token),
@@ -57,7 +57,7 @@ export default async function ArancelLayout({
 
   return (
     <ArancelOpcionesProvider
-      dependencias={dependencias}
+      unidadesOrganizacionales={unidadesOrganizacionales}
       cuentas={cuentas}
       tiposTramite={tiposTramite}
       arancelesGenerales={arancelesGenerales}

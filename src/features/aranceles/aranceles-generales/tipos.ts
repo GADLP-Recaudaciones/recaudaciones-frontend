@@ -5,7 +5,7 @@
 
 export interface ArancelGeneral {
   id: string;
-  dependencia_id: string;
+  unidad_organizacional_id: string;
   nro_arancel_gral: string;
   descripcion: string;
   cuenta_destino_id: string | null;
@@ -15,7 +15,7 @@ export interface ArancelGeneral {
 }
 
 export interface ArancelGeneralDto {
-  dependencia_id: string;
+  unidad_organizacional_id: string;
   nro_arancel_gral: string;
   descripcion: string;
   cuenta_destino_id?: string | null;

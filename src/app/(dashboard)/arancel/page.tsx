@@ -22,14 +22,14 @@ const SECCIONES = [
   {
     ruta: RUTAS.arancelTiposTramite,
     titulo: "Tipos de trámite",
-    descripcion: "Catálogo de trámites, su tipo VUT y dependencia ejecutora.",
+    descripcion: "Catálogo de trámites, su tipo VUT y unidad organizacional ejecutora.",
     permiso: PERMISOS.tipoTramiteVer,
     icono: <ViewListOutlinedIcon fontSize="large" />,
   },
   {
     ruta: RUTAS.arancelGenerales,
     titulo: "Aranceles",
-    descripcion: "Aranceles generales por dependencia y cuenta destino.",
+    descripcion: "Aranceles generales por unidad organizacional y cuenta destino.",
     permiso: PERMISOS.arancelGeneralVer,
     icono: <ReceiptLongOutlinedIcon fontSize="large" />,
   },

@@ -30,7 +30,7 @@ function etiquetaDe(opciones: OpcionSelect[], id: string | null): string {
 }
 
 export function TablaTiposTramite() {
-  const { dependencias } = useArancelOpciones();
+  const { unidadesOrganizacionales } = useArancelOpciones();
 
   const campos = useMemo<CampoFormulario[]>(
     () => [
@@ -38,14 +38,14 @@ export function TablaTiposTramite() {
       { nombre: "nombre", etiqueta: "Nombre", requerido: true, maxLength: 200 },
       { nombre: "tipo_vut", etiqueta: "Tipo VUT", requerido: true, maxLength: 30 },
       {
-        nombre: "dependencia_ejecutora_id",
-        etiqueta: "Dependencia ejecutora",
+        nombre: "unidad_organizacional_ejecutora_id",
+        etiqueta: "Unidad organizacional ejecutora",
         tipo: "select",
-        opciones: dependencias,
+        opciones: unidadesOrganizacionales,
       },
       { nombre: "descripcion", etiqueta: "Descripción", tipo: "multiline" },
     ],
-    [dependencias],
+    [unidadesOrganizacionales],
   );
 
   const columnas: GridColDef<TipoTramite>[] = [
@@ -53,11 +53,11 @@ export function TablaTiposTramite() {
     { field: "nombre", headerName: "Nombre", minWidth: 260, flex: 1.5 },
     { field: "tipo_vut", headerName: "Tipo VUT", minWidth: 130, flex: 0.5 },
     {
-      field: "dependencia_ejecutora_id",
-      headerName: "Dependencia",
+      field: "unidad_organizacional_ejecutora_id",
+      headerName: "Unidad organizacional",
       minWidth: 220,
       flex: 1,
-      valueGetter: (_valor, fila) => etiquetaDe(dependencias, fila.dependencia_ejecutora_id),
+      valueGetter: (_valor, fila) => etiquetaDe(unidadesOrganizacionales, fila.unidad_organizacional_ejecutora_id),
     },
     {
       field: "estado",
@@ -79,7 +79,7 @@ export function TablaTiposTramite() {
         codigo: fila?.codigo ?? "",
         nombre: fila?.nombre ?? "",
         tipo_vut: fila?.tipo_vut ?? "",
-        dependencia_ejecutora_id: fila?.dependencia_ejecutora_id ?? "",
+        unidad_organizacional_ejecutora_id: fila?.unidad_organizacional_ejecutora_id ?? "",
         descripcion: fila?.descripcion ?? "",
         requiere_hoja_ruta: fila?.requiere_hoja_ruta ?? false,
         requiere_derivacion: fila?.requiere_derivacion ?? false,

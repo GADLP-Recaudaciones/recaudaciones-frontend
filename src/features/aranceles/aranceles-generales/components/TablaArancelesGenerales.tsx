@@ -30,15 +30,15 @@ function etiquetaDe(opciones: OpcionSelect[], id: string | null): string {
 }
 
 export function TablaArancelesGenerales() {
-  const { dependencias, cuentas } = useArancelOpciones();
+  const { unidadesOrganizacionales, cuentas } = useArancelOpciones();
 
   const campos = useMemo<CampoFormulario[]>(
     () => [
       {
-        nombre: "dependencia_id",
-        etiqueta: "Dependencia",
+        nombre: "unidad_organizacional_id",
+        etiqueta: "Unidad organizacional",
         tipo: "select",
-        opciones: dependencias,
+        opciones: unidadesOrganizacionales,
         requerido: true,
       },
       { nombre: "nro_arancel_gral", etiqueta: "N° arancel", requerido: true, maxLength: 15 },
@@ -50,18 +50,18 @@ export function TablaArancelesGenerales() {
         opciones: cuentas,
       },
     ],
-    [dependencias, cuentas],
+    [unidadesOrganizacionales, cuentas],
   );
 
   const columnas: GridColDef<ArancelGeneral>[] = [
     { field: "nro_arancel_gral", headerName: "N° arancel", minWidth: 130, flex: 0.5 },
     { field: "descripcion", headerName: "Descripción", minWidth: 280, flex: 1.5 },
     {
-      field: "dependencia_id",
-      headerName: "Dependencia",
+      field: "unidad_organizacional_id",
+      headerName: "Unidad organizacional",
       minWidth: 220,
       flex: 1,
-      valueGetter: (_valor, fila) => etiquetaDe(dependencias, fila.dependencia_id),
+      valueGetter: (_valor, fila) => etiquetaDe(unidadesOrganizacionales, fila.unidad_organizacional_id),
     },
     {
       field: "cuenta_destino_id",
@@ -87,7 +87,7 @@ export function TablaArancelesGenerales() {
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({
-        dependencia_id: fila?.dependencia_id ?? "",
+        unidad_organizacional_id: fila?.unidad_organizacional_id ?? "",
         nro_arancel_gral: fila?.nro_arancel_gral ?? "",
         descripcion: fila?.descripcion ?? "",
         cuenta_destino_id: fila?.cuenta_destino_id ?? "",

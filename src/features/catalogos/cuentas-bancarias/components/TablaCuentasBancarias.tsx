@@ -9,7 +9,7 @@ import { cuentaBancariaSchema } from "../schemas/cuenta-bancaria.schema";
  */
 
 import { useMemo } from "react";
-import { MenuItem, TextField } from "@mui/material";
+import { Autocomplete, TextField } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type { CampoFormulario } from "@/features/shared/crud/tipos";
@@ -40,9 +40,11 @@ export function TablaCuentasBancarias() {
         nombre: "unidad_organizacional_id",
         etiqueta: "Unidad organizacional",
         tipo: "select",
+        requerido: true,
         opciones: unidadesOrganizacionales,
+        buscarOpciones: true,
       },
-      { nombre: "nro_cuenta", etiqueta: "Número de cuenta", requerido: true, maxLength: 50 },
+      { nombre: "nro_cuenta", etiqueta: "Número de cuenta", tipo: "number", requerido: true, min: 0, step: 1, maxLength: 50 },
       { nombre: "nombre_cuenta", etiqueta: "Nombre de la cuenta", requerido: true, maxLength: 150, ancho: 12 },
       { nombre: "tipo", etiqueta: "Tipo", requerido: true, maxLength: 30 },
     ],
@@ -104,24 +106,37 @@ export function TablaCuentasBancarias() {
       etiquetaEntidad="cuenta bancaria"
       searchPlaceholder="Buscar por número, nombre o unidad organizacional…"
       filtrosDinamicos={(parametros, actualizarFiltro) => (
-        <TextField
-          select
-          size="small"
-          label="Unidad organizacional"
-          value={parametros.unidad_organizacional_id ?? ""}
-          onChange={(evento) =>
-            actualizarFiltro("unidad_organizacional_id", evento.target.value)
+        <Autocomplete
+          options={unidadesOrganizacionales}
+          value={
+            unidadesOrganizacionales.find(
+              (unidad) => unidad.valor === parametros.unidad_organizacional_id,
+            ) ?? null
           }
-          sx={{ minWidth: 260 }}
-        >
-          <MenuItem value="">Todas las unidades</MenuItem>
-          {unidadesOrganizacionales.map((unidad) => (
-            <MenuItem key={unidad.valor} value={unidad.valor}>
-              {unidad.etiqueta}
-            </MenuItem>
-          ))}
-        </TextField>
+          getOptionLabel={(opcion) => opcion.etiqueta}
+          isOptionEqualToValue={(opcion, seleccionado) =>
+            opcion.valor === seleccionado.valor
+          }
+          onChange={(_, unidad) =>
+            actualizarFiltro(
+              "unidad_organizacional_id",
+              unidad?.valor || undefined,
+            )
+          }
+          renderInput={(params) => (
+            <TextField
+              {...params}
+              size="small"
+              label="Unidad organizacional"
+              placeholder="Buscar unidad..."
+            />
+          )}
+          noOptionsText="No se encontraron unidades"
+          sx={{ minWidth: 260, maxWidth: "100%" }}
+        />
       )}
+      mostrarRefrescar
+      erroresServidorComoToast
     />
   );
 }

@@ -43,6 +43,7 @@ export interface ParametrosListado {
   sortOrder?: "ASC" | "DESC";
   status?: FiltroEstado;
   unidad_organizacional_id?: string;
+  fecha?: string;
 }
 
 /**

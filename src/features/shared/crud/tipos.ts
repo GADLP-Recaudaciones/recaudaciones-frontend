@@ -36,6 +36,8 @@ export interface CampoFormulario {
   etiqueta: string;
   tipo?: TipoCampo;
   requerido?: boolean;
+  /** Presenta el campo como solo lectura cuando su valor es generado. */
+  soloLectura?: boolean;
   maxLength?: number;
   min?: number;
   max?: number;
@@ -54,6 +56,11 @@ export interface CampoFormulario {
   placeholderBusqueda?: string;
   /** Ejecuta una búsqueda externa al presionar Enter. */
   buscarAlPresionarEnter?: boolean;
+  /** Genera este valor automáticamente cuando cambia el campo indicado. */
+  generarAlCambiar?: {
+    campoOrigen: string;
+    generar: (valor: string) => string;
+  };
 }
 
 /** Permisos que gobiernan los botones de una tabla de recurso. */

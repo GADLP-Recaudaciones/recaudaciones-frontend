@@ -6,7 +6,14 @@ import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 
 interface DateFieldProps extends Pick<
   TextFieldProps,
-  "disabled" | "error" | "helperText" | "inputRef" | "label" | "name" | "sx"
+  | "disabled"
+  | "error"
+  | "helperText"
+  | "inputRef"
+  | "label"
+  | "name"
+  | "required"
+  | "sx"
 > {
   /** Fecha en formato `YYYY-MM-DD` (cadena vacía si no hay valor). */
   value: string;

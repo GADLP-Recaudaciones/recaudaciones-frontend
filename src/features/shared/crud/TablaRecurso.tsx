@@ -47,8 +47,12 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   etiquetaEntidad,
   searchPlaceholder,
   extraToolbar,
+  toolbarActions,
   filtrosDinamicos,
   tituloFormulario,
+  mostrarRefrescar = false,
+  erroresServidorComoToast = false,
+  hideSearch = false,
 }: {
   cargar: (parametros: ParametrosListado) => Promise<ResultadoListado<T>>;
   columnas: GridColDef<T>[];
@@ -66,12 +70,21 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   etiquetaCrear: string;
   etiquetaEntidad: string;
   searchPlaceholder?: string;
-  extraToolbar?: React.ReactNode;
+  extraToolbar?:
+    | React.ReactNode
+    | ((recargar: () => void) => React.ReactNode);
+  toolbarActions?: (recargar: () => void) => React.ReactNode;
   filtrosDinamicos?: (
     parametros: ParametrosListado,
     actualizarFiltro: (clave: string, valor: string | undefined) => void,
   ) => React.ReactNode;
   tituloFormulario?: (fila: T | null) => string;
+  /** Muestra un botón para limpiar filtros y volver a consultar el listado. */
+  mostrarRefrescar?: boolean;
+  /** Muestra errores generales devueltos por el servidor como toast. */
+  erroresServidorComoToast?: boolean;
+  /** Oculta el buscador de texto para reemplazarlo por filtros de campo. */
+  hideSearch?: boolean;
 }) {
   const { puede } = useSession();
   const toast = useToast();
@@ -156,8 +169,13 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
       setFormulario({ abierto: false, fila: null });
       listado.recargar();
     } else {
-      setErrorFormulario(resultado.mensaje);
       setErroresCampo(resultado.errores ?? {});
+      if (erroresServidorComoToast && !resultado.errores) {
+        setErrorFormulario(null);
+        toast.error(resultado.mensaje);
+      } else {
+        setErrorFormulario(resultado.mensaje);
+      }
     }
   };
 
@@ -180,6 +198,10 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
     (formulario.fila
       ? `Editar ${etiquetaEntidad}`
       : `Nuevo ${etiquetaEntidad}`);
+  const contenidoExtraToolbar =
+    typeof extraToolbar === "function"
+      ? extraToolbar(listado.recargar)
+      : extraToolbar;
 
   return (
     <>
@@ -196,6 +218,10 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         meta={listado.paginacion}
         search={listado.busqueda}
         onSearchChange={listado.setBusqueda}
+        onRefresh={
+          mostrarRefrescar ? listado.limpiarFiltrosYRecargar : undefined
+        }
+        hideSearch={hideSearch}
         searchPlaceholder={searchPlaceholder ?? "Buscar…"}
         onPaginationChange={listado.cambiarPagina}
         onSortChange={(modelo) =>
@@ -214,11 +240,12 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
             : undefined
         }
         createLabel={etiquetaCrear}
+        toolbarActions={toolbarActions?.(listado.recargar)}
         extraToolbar={
           filtrosDinamicos || extraToolbar ? (
             <>
               {filtrosDinamicos?.(listado.parametros, listado.actualizarFiltro)}
-              {extraToolbar}
+              {contenidoExtraToolbar}
             </>
           ) : undefined
         }

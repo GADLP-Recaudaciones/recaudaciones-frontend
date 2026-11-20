@@ -42,13 +42,13 @@ export async function crearCuentaBancariaAction(
   }
   const datos = {
     banco_id: texto(valores.banco_id),
-    unidad_organizacional_id: opcional(valores.unidad_organizacional_id),
+    unidad_organizacional_id: texto(valores.unidad_organizacional_id),
     nro_cuenta: texto(valores.nro_cuenta),
     nombre_cuenta: texto(valores.nombre_cuenta),
     tipo: texto(valores.tipo),
   };
-  if (!datos.banco_id || !datos.nro_cuenta || !datos.nombre_cuenta || !datos.tipo) {
-    return { ok: false, mensaje: "Banco, número, nombre y tipo son obligatorios." };
+  if (!datos.banco_id || !datos.unidad_organizacional_id || !datos.nro_cuenta || !datos.nombre_cuenta || !datos.tipo) {
+    return { ok: false, mensaje: "Banco, unidad organizacional, número, nombre y tipo son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.cuentaBancariaGestionar,
@@ -78,7 +78,7 @@ export async function actualizarCuentaBancariaAction(
     async ({ token }) => {
       const respuesta = await actualizarCuentaBancaria(token, id, {
         banco_id: texto(valores.banco_id),
-        unidad_organizacional_id: opcional(valores.unidad_organizacional_id),
+        unidad_organizacional_id: texto(valores.unidad_organizacional_id),
         nro_cuenta: texto(valores.nro_cuenta),
         nombre_cuenta: texto(valores.nombre_cuenta),
         tipo: texto(valores.tipo),

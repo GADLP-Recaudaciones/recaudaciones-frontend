@@ -26,9 +26,11 @@ export function useListadoSeguridad<T extends { id: string }>(
   } = {},
 ) {
   const limiteInicial = opciones.limit ?? 10;
+  const sortByInicial = opciones.sortBy;
+  const sortOrderInicial = opciones.sortOrder ?? "ASC";
   const ordenInicial: Pick<ParametrosListado, "sortBy" | "sortOrder"> = {
-    sortBy: opciones.sortBy,
-    sortOrder: opciones.sortOrder ?? "ASC",
+    sortBy: sortByInicial,
+    sortOrder: sortOrderInicial,
   };
 
   const [parametros, setParametros] = useState<ParametrosListado>({
@@ -93,6 +95,18 @@ export function useListadoSeguridad<T extends { id: string }>(
   /** Fuerza una nueva consulta con los parámetros actuales. */
   const recargar = useCallback(() => setVersion((valor) => valor + 1), []);
 
+  /** Limpia búsqueda y filtros dinámicos y vuelve a cargar desde la primera página. */
+  const limpiarFiltrosYRecargar = useCallback(() => {
+    setBusqueda("");
+    setParametros({
+      page: 1,
+      limit: limiteInicial,
+      sortBy: sortByInicial,
+      sortOrder: sortOrderInicial,
+    });
+    setVersion((valor) => valor + 1);
+  }, [limiteInicial, sortByInicial, sortOrderInicial]);
+
   /** Adaptador para `onPaginationChange` de MUI DataGrid (página 0-based). */
   const cambiarPagina = useCallback(
     (modelo: { page: number; pageSize: number }) => {
@@ -142,5 +156,6 @@ export function useListadoSeguridad<T extends { id: string }>(
     cambiarOrden,
     actualizarFiltro,
     recargar,
+    limpiarFiltrosYRecargar,
   };
 }

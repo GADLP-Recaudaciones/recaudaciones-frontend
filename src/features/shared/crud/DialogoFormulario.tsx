@@ -16,6 +16,7 @@ import {
   TextField,
 } from "@mui/material";
 import { FormModal } from "@/common/components/FormModal";
+import { DateField } from "@/common/components/DateField";
 import { LoadingButton } from "@/common/components/LoadingButton";
 import {
   validarFormulario,
@@ -90,10 +91,18 @@ export function DialogoFormulario({
   }, [erroresServidor]);
 
   const cambiar = (nombre: string, valor: ValorFormulario) => {
-    setValores((previos) => ({
-      ...previos,
-      [nombre]: valor,
-    }));
+    setValores((previos) => {
+      const siguientes = { ...previos, [nombre]: valor };
+      const valorOrigen = String(valor ?? "");
+
+      campos.forEach((campo) => {
+        if (campo.generarAlCambiar?.campoOrigen === nombre) {
+          siguientes[campo.nombre] = campo.generarAlCambiar.generar(valorOrigen);
+        }
+      });
+
+      return siguientes;
+    });
 
     setErroresCampo((previos) => {
       if (!previos[nombre]) return previos;
@@ -322,6 +331,24 @@ export function DialogoFormulario({
               );
             }
 
+            if (campo.tipo === "date") {
+              return (
+                <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
+                  <DateField
+                    name={campo.nombre}
+                    label={campo.etiqueta}
+                    value={typeof valor === "string" ? valor : ""}
+                    onChange={(fecha) => cambiar(campo.nombre, fecha)}
+                    required={campo.requerido}
+                    error={Boolean(errorDeCampo(campo.nombre))}
+                    helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
+                    disabled={guardando}
+                    size="small"
+                  />
+                </Grid>
+              );
+            }
+
             const permiteBuscar =
               campo.buscarAlPresionarEnter && Boolean(onBuscarCampo);
 
@@ -360,6 +387,7 @@ export function DialogoFormulario({
                       min: campo.min,
                       max: campo.max,
                       step: campo.step,
+                      readOnly: campo.soloLectura,
                     },
                     input: {
                       endAdornment:

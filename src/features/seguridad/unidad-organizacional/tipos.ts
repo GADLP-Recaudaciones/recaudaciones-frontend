@@ -18,6 +18,7 @@ export interface UnidadOrganizacional {
   codigo: string;
   nombre: string;
   tipo: string;
+   gestion: number;
   unidad_superior_id: string | null;
   unidad_superior: UnidadSuperiorResponse | null;
   estado: string;
@@ -30,6 +31,7 @@ export interface CrearUnidadOrganizacionalDto {
   codigo: string;
   nombre: string;
   tipo: string;
+  gestion: number;
   unidad_superior_id?: string | null;
 }
 

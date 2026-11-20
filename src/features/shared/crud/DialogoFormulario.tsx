@@ -27,7 +27,6 @@ import type {
   ValorFormulario,
   ValoresFormulario,
 } from "./tipos";
-import { DateField } from "@/common/components/DateField";
 
 export function DialogoFormulario({
   abierto,
@@ -68,13 +67,15 @@ export function DialogoFormulario({
   const [valores, setValores] = useState<ValoresFormulario>(valoresIniciales);
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
   const [buscandoCampo, setBuscandoCampo] = useState<string | null>(null);
+  const [tocados, setTocados] = useState<Set<string>>(new Set());
 
   const formularioId = "formulario-recurso";
   const claveValores = JSON.stringify(valoresIniciales);
 
   useEffect(() => {
     if (abierto) {
-      setValores(valoresIniciales);
+      setTocados(new Set());
+      setValores(aplicarDerivados(valoresIniciales, campos, new Set()));
       setErroresCampo({});
       setBuscandoCampo(null);
     }
@@ -91,22 +92,13 @@ export function DialogoFormulario({
   }, [erroresServidor]);
 
   const cambiar = (nombre: string, valor: ValorFormulario) => {
-    setValores((previos) => {
-      const siguientes = { ...previos, [nombre]: valor };
-      const valorOrigen = String(valor ?? "");
-
-      campos.forEach((campo) => {
-        if (campo.generarAlCambiar?.campoOrigen === nombre) {
-          siguientes[campo.nombre] = campo.generarAlCambiar.generar(valorOrigen);
-        }
-      });
-
-      return siguientes;
-    });
+    setValores((previos) => ({
+      ...previos,
+      [nombre]: valor,
+    }));
 
     setErroresCampo((previos) => {
       if (!previos[nombre]) return previos;
-
       const siguientes = { ...previos };
       delete siguientes[nombre];
       return siguientes;
@@ -132,7 +124,6 @@ export function DialogoFormulario({
       const resultado = await onBuscarCampo(nombre, valor);
 
       if (resultado) {
-        // Se incorporan únicamente propiedades con valores definidos.
         const valoresEncontrados: Record<string, ValorFormulario> = {};
 
         for (const [campo, valorEncontrado] of Object.entries(resultado)) {
@@ -148,11 +139,9 @@ export function DialogoFormulario({
 
         setErroresCampo((previos) => {
           const siguientes = { ...previos };
-
           Object.keys(valoresEncontrados).forEach((campo) => {
             delete siguientes[campo];
           });
-
           return siguientes;
         });
       }
@@ -202,18 +191,14 @@ export function DialogoFormulario({
         noValidate
         onSubmit={async (evento) => {
           evento.preventDefault();
-
           if (buscandoCampo) return;
-
           if (esquema) {
             const validacion = validarFormulario(esquema, valores);
-
             if (!validacion.ok) {
               setErroresCampo(validacion.errores);
               return;
             }
           }
-
           setErroresCampo({});
           await onGuardar(valores);
         }}
@@ -227,7 +212,6 @@ export function DialogoFormulario({
         <Grid container spacing={2}>
           {campos.map((campo) => {
             const valor = valores[campo.nombre];
-
             const ancho =
               campo.ancho ??
               (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);
@@ -246,7 +230,6 @@ export function DialogoFormulario({
                     }
                     label={campo.etiqueta}
                   />
-
                   {errorDeCampo(campo.nombre) ? (
                     <FormHelperText error sx={{ ml: 4 }}>
                       {errorDeCampo(campo.nombre)}
@@ -300,7 +283,7 @@ export function DialogoFormulario({
                         />
                       )}
                       noOptionsText="No se encontraron resultados"
-                      loadingText="Buscando unidades..."
+                      loadingText="Buscando..."
                     />
                   ) : (
                     <TextField
@@ -319,7 +302,6 @@ export function DialogoFormulario({
                       <MenuItem value="">
                         <em>Sin seleccionar</em>
                       </MenuItem>
-
                       {opciones.map((opcion) => (
                         <MenuItem key={opcion.valor} value={opcion.valor}>
                           {opcion.etiqueta}

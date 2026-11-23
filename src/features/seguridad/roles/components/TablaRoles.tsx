@@ -19,6 +19,7 @@ import type { RolSeguridad } from "../tipos";
 import { PERMISOS } from "../../comun/constantes";
 import { useSession } from "../../auth/components/SessionProvider";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
+import { SelectorEstado } from "../../comun/components/SelectorEstado";
 
 import {
   actualizarRolAction,
@@ -170,11 +171,17 @@ export function TablaRoles() {
           editar: PERMISOS.rolEditar,
           estado: PERMISOS.rolEstado,
         }}
-        etiquetaCrear="Nuevo rol"
+                etiquetaCrear="Nuevo rol"
         etiquetaEntidad="rol"
         searchPlaceholder="Buscar por código o descripción…"
         mostrarRefrescar
         erroresServidorComoToast
+        filtrosDinamicos={(parametros, actualizarFiltro) => (
+          <SelectorEstado
+            valor={String(parametros.status ?? "TODOS")}
+            onChange={(valor) => actualizarFiltro("status", valor)}
+          />
+        )}
         accionesExtra={(fila, recargar) => {
           if (!puede(PERMISOS.rolAsignarPermiso)) return [];
           return [

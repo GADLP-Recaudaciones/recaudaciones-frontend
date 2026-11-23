@@ -17,6 +17,7 @@ import type { ModuloSeguridad } from "../tipos";
 
 import { PERMISOS } from "../../comun/constantes";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
+import { SelectorEstado } from "../../comun/components/SelectorEstado";
 import { textoOMa } from "../../comun/utilidades";
 
 import {
@@ -179,11 +180,17 @@ export function TablaModulos() {
         editar: PERMISOS.moduloEditar,
         estado: PERMISOS.moduloEstado,
       }}
-      etiquetaCrear="Nuevo módulo"
+            etiquetaCrear="Nuevo módulo"
       etiquetaEntidad="módulo"
       searchPlaceholder="Buscar por nombre, código o ruta…"
       mostrarRefrescar
       erroresServidorComoToast
+      filtrosDinamicos={(parametros, actualizarFiltro) => (
+        <SelectorEstado
+          valor={String(parametros.status ?? "TODOS")}
+          onChange={(valor) => actualizarFiltro("status", valor)}
+        />
+      )}
     />
   );
 }

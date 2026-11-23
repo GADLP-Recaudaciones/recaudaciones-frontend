@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
 import type { GridColDef } from "@mui/x-data-grid";
 
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
@@ -18,6 +19,7 @@ import { generarCodigo, normalizarCodigo } from "../utils/generar-codigo";
 
 import { PERMISOS } from "../../comun/constantes";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
+import { SelectorEstado } from "../../comun/components/SelectorEstado";
 
 import {
   actualizarUnidadOrganizacionalAction,
@@ -64,13 +66,15 @@ const CAMPOS: CampoFormulario[] = [
       }
     },
   },
-  {
+    {
     nombre: "gestion",
     etiqueta: "Gestión",
     tipo: "text",
     requerido: true,
-    maxLength: 10,
-    ayuda: "Año de gestión, por ejemplo 2026.",
+    soloLectura: true,
+    maxLength: 4,
+    ayuda: "Gestión actual (automática, no editable).",
+    derivar: () => String(new Date().getFullYear()),
   },
   {
     nombre: "unidad_superior_id",
@@ -100,7 +104,7 @@ export function TablaUnidadesOrganizacionales() {
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
-  const cargarUnidades = useCallback(async (search = "") => {
+      const cargarUnidades = useCallback(async (search = "") => {
     setCargandoUnidades(true);
     try {
       const resultado = await listarUnidadesOrganizacionalesAction({
@@ -122,6 +126,13 @@ export function TablaUnidadesOrganizacionales() {
       setCargandoUnidades(false);
     }
   }, []);
+
+    // Precarga las unidades activas al montar el componente para que el
+  // select "Unidad organizacional superior" tenga opciones visibles desde
+  // que se abre el formulario, sin esperar a que el usuario escriba.
+  useEffect(() => {
+    void cargarUnidades("");
+  }, [cargarUnidades]);
 
   const columnas = useMemo<GridColDef<UnidadOrganizacional>[]>(
     () => [
@@ -224,11 +235,17 @@ export function TablaUnidadesOrganizacionales() {
         editar: PERMISOS.unidadOrganizacionalEditar,
         estado: PERMISOS.unidadOrganizacionalEstado,
       }}
-      etiquetaCrear="Nueva unidad organizacional"
+            etiquetaCrear="Nueva unidad organizacional"
       etiquetaEntidad="unidad organizacional"
       searchPlaceholder="Buscar por código o nombre..."
       mostrarRefrescar
       erroresServidorComoToast
+      filtrosDinamicos={(parametros, actualizarFiltro) => (
+        <SelectorEstado
+          valor={String(parametros.status ?? "TODOS")}
+          onChange={(valor) => actualizarFiltro("status", valor)}
+        />
+      )}
       formularioProps={{
         opcionesDinamicas: { unidad_superior_id: opcionesUnidades },
         cargandoOpciones: { unidad_superior_id: cargandoUnidades },

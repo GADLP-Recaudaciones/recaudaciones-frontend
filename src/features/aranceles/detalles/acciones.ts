@@ -26,6 +26,16 @@ import {
   cambiarEstadoArancelDetalle,
 } from "./services/servicio-detalles";
 
+function obtenerMonto(valor: ValorFormulario): number | null {
+  if (valor === "" || valor === null || valor === undefined) {
+    return null;
+  }
+
+  const monto = Number(String(valor).replace(",", "."));
+
+  return Number.isFinite(monto) ? monto : null;
+}
+
 /* -----------------------------------------------------------
    Arancel detalle
 ----------------------------------------------------------- */
@@ -67,6 +77,7 @@ export async function crearArancelDetalleAction(
     grupo: texto(valores.grupo),
     descripcion: texto(valores.descripcion),
     monto_variable: valores.monto_variable === true,
+    monto: valores.monto_variable === true ? obtenerMonto(valores.monto) : null,
   };
 
   if (
@@ -116,8 +127,10 @@ export async function actualizarArancelDetalleAction(
     arancel_general_id: texto(valores.arancel_general_id),
     unidad_ejecutora_id: texto(valores.unidad_ejecutora_id),
     nro_arancel: texto(valores.nro_arancel),
+    grupo: texto(valores.grupo),
     descripcion: texto(valores.descripcion),
     monto_variable: valores.monto_variable === true,
+    monto: valores.monto_variable === true ? obtenerMonto(valores.monto) : null,
   };
 
   return ejecutarAccion(

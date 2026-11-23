@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { idRequerido, textoRequerido } from "@/features/shared/schemas/zod";
+import {
+  idRequerido,
+  numeroOpcional,
+  textoRequerido,
+} from "@/features/shared/schemas/zod";
 
 /** Validación del formulario de detalles de arancel. */
 export const arancelDetalleSchema = z.object({
@@ -9,4 +13,5 @@ export const arancelDetalleSchema = z.object({
   grupo: textoRequerido("El grupo del detalle de arancel", 50),
   descripcion: textoRequerido("La descripción", 250),
   monto_variable: z.boolean(),
+  monto: numeroOpcional("El monto", { min: 0 }),
 });

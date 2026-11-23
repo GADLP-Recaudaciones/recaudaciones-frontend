@@ -10,8 +10,8 @@ export default async function ArancelesPage() {
   return (
     <>
       <PageHeader
-        title="Aranceles"
-        subtitle="Gestión de aranceles generales."
+        title="Aranceles generales"
+        subtitle="Administración de los aranceles identificados por número, grupo, código y descripción, que sirven de base para definir sus detalles."
       />
       <TablaArancelGeneral />
     </>

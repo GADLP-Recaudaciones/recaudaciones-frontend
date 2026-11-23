@@ -10,8 +10,8 @@ export default async function RequisitosTramitePage() {
   return (
     <>
       <PageHeader
-        title="Requisitos del trámite"
-        subtitle="Documentos exigidos por el detalle del tramite y su orden."
+        title="Requisitos de arancel"
+        subtitle="Gestión de los documentos y requisitos exigidos para cada detalle de arancel, estableciendo el orden de presentación."
       />
       <TablaArancelesRequisito />
     </>

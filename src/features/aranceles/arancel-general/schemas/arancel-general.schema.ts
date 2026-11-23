@@ -9,4 +9,5 @@ export const arancelGeneralSchema = z.object({
     .max(2000, "La descripción no debe superar los 2000 caracteres")
     .nullable()
     .optional(),
+  codigo: textoRequerido("El codigo", 150),
 });

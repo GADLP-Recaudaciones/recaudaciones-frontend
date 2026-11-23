@@ -13,6 +13,7 @@ export interface ArancelDetalle {
   grupo: string;
   descripcion: string;
   monto_variable: boolean;
+  monto: number | null;
   estado: string;
   responsable_creacion: string | null;
   responsable_actualizacion: string | null;
@@ -25,4 +26,5 @@ export interface ArancelDetalleDto {
   descripcion: string;
   monto_variable: boolean;
   grupo: string;
+  monto: number | null;
 }

@@ -10,8 +10,8 @@ export default async function ArancelTipoPage() {
   return (
     <>
       <PageHeader
-        title="Tipos de Aranceles"
-        subtitle="Administración y configuración de los tipos de aranceles aplicables a los trámites."
+        title="Tipos de arancel"
+        subtitle="Configuración de los tipos de arancel y sus grupos de clasificación para organizar los trámites según su naturaleza."
       />
       <TablaTiposArancel />
     </>

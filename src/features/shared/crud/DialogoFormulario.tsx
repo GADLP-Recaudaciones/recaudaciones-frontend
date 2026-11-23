@@ -60,7 +60,7 @@ export function DialogoFormulario({
   onGuardar: (valores: ValoresFormulario) => Promise<void>;
   opcionesDinamicas?: Record<string, OpcionSelect[]>;
   cargandoOpciones?: Record<string, boolean>;
-  onBuscarOpciones?: Record<string, (busqueda: string) => void>;
+  onBuscarOpciones?: Record<string, (busqueda: string) => void | Promise<void>>;
   onBuscarCampo?: (
     nombre: string,
     valor: string,
@@ -98,7 +98,8 @@ export function DialogoFormulario({
 
       campos.forEach((campo) => {
         if (campo.generarAlCambiar?.campoOrigen === nombre) {
-          siguientes[campo.nombre] = campo.generarAlCambiar.generar(valorOrigen);
+          siguientes[campo.nombre] =
+            campo.generarAlCambiar.generar(valorOrigen);
         }
       });
 

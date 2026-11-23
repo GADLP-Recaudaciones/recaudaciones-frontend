@@ -21,6 +21,7 @@ import { DialogoFormulario } from "./DialogoFormulario";
 import type { EsquemaFormulario } from "@/features/shared/schemas/zod";
 import type {
   CampoFormulario,
+  OpcionSelect,
   PermisosRecurso,
   ValoresFormulario,
 } from "./tipos";
@@ -53,6 +54,10 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   mostrarRefrescar = false,
   erroresServidorComoToast = false,
   hideSearch = false,
+  opcionesDinamicas,
+  cargandoOpciones,
+  onBuscarOpciones,
+  abrirCreacionEnBloque,
 }: {
   cargar: (parametros: ParametrosListado) => Promise<ResultadoListado<T>>;
   columnas: GridColDef<T>[];
@@ -70,9 +75,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   etiquetaCrear: string;
   etiquetaEntidad: string;
   searchPlaceholder?: string;
-  extraToolbar?:
-    | React.ReactNode
-    | ((recargar: () => void) => React.ReactNode);
+  extraToolbar?: React.ReactNode | ((recargar: () => void) => React.ReactNode);
   toolbarActions?: (recargar: () => void) => React.ReactNode;
   filtrosDinamicos?: (
     parametros: ParametrosListado,
@@ -85,6 +88,13 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   erroresServidorComoToast?: boolean;
   /** Oculta el buscador de texto para reemplazarlo por filtros de campo. */
   hideSearch?: boolean;
+  /**
+   * Propiedades OPCIONALES para realizar busquedas dinamicas a traves de solicitudes
+   */
+  opcionesDinamicas?: Record<string, OpcionSelect[]>;
+  cargandoOpciones?: Record<string, boolean>;
+  onBuscarOpciones?: Record<string, (search?: string) => void | Promise<void>>;
+  abrirCreacionEnBloque?: () => void;
 }) {
   const { puede } = useSession();
   const toast = useToast();
@@ -233,6 +243,11 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         onCreate={
           puede(permisos.crear)
             ? () => {
+                if (abrirCreacionEnBloque) {
+                  abrirCreacionEnBloque();
+                  return;
+                }
+
                 setErrorFormulario(null);
                 setErroresCampo({});
                 setFormulario({ abierto: true, fila: null });
@@ -260,6 +275,9 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         error={errorFormulario}
         esquema={esquema}
         erroresServidor={erroresCampo}
+        opcionesDinamicas={opcionesDinamicas}
+        cargandoOpciones={cargandoOpciones}
+        onBuscarOpciones={onBuscarOpciones}
         textoGuardar={formulario.fila ? "Guardar cambios" : "Registrar"}
         onCerrar={() => {
           if (!guardando) setFormulario({ abierto: false, fila: null });

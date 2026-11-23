@@ -143,7 +143,7 @@ export function TablaArancelesRequisito() {
         setOpcionesRequisitos(
           resultado.pagina.items.map((r: RequisitoCatalogo) => ({
             valor: r.id,
-            etiqueta: `${r.codigo} - ${r.descripcion}`,
+            etiqueta: `${r.descripcion}`,
           })),
         );
       } catch {
@@ -257,14 +257,20 @@ export function TablaArancelesRequisito() {
       if (resultado.ok) {
         toast.success(resultado.mensaje);
 
-        // Cerrar diálogo
         setBloqueAbierto(false);
-
-        // Reiniciar la tabla para volver a cargar los datos
         setTablaKey((actual) => actual + 1);
       } else {
-        setErrorBloque(resultado.mensaje);
-        setErroresBloque(resultado.errores ?? {});
+        // Mostrar el error general del servidor mediante Toast.
+        toast.error(resultado.mensaje);
+
+        // Si existen errores por campo, mostrarlos también.
+        if (resultado.errores && Object.keys(resultado.errores).length > 0) {
+          const mensajes = Object.values(resultado.errores);
+
+          mensajes.forEach((mensaje) => {
+            toast.error(mensaje);
+          });
+        }
       }
     } catch {
       toast.error("No fue posible asociar los requisitos.");
@@ -272,7 +278,6 @@ export function TablaArancelesRequisito() {
       setGuardandoBloque(false);
     }
   };
-
   return (
     <>
       <TablaRecurso<ArancelRequisito>

@@ -2,14 +2,15 @@
 
 import { arancelGeneralSchema } from "../schemas/arancel-general.schema";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { GridColDef } from "@mui/x-data-grid";
 
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type { CampoFormulario } from "@/features/shared/crud/tipos";
 
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
-import { PERMISOS } from "@/features/seguridad/comun/constantes";
+import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 
 import type { ArancelGeneral } from "../tipos";
 
@@ -19,8 +20,11 @@ import {
   crearArancelGeneralAction,
   listarArancelesGeneralesAction,
 } from "../acciones";
+import { MenuItem, TextField } from "@mui/material";
 
 export function TablaArancelGeneral() {
+  const router = useRouter();
+  const [filtroEstado, setFiltroEstado] = useState("TODOS");
   const campos = useMemo<CampoFormulario[]>(
     () => [
       {
@@ -45,42 +49,64 @@ export function TablaArancelGeneral() {
     [],
   );
 
-  const columnas: GridColDef<ArancelGeneral>[] = [
-    {
-      field: "codigo",
-      headerName: "Código",
-      minWidth: 130,
-      flex: 0.5,
-    },
-    {
-      field: "nombre",
-      headerName: "Nombre",
-      minWidth: 260,
-      flex: 1,
-    },
-    {
-      field: "descripcion",
-      headerName: "Descripción",
-      minWidth: 300,
-      flex: 1.5,
-    },
-    {
-      field: "estado",
-      headerName: "Estado",
-      minWidth: 110,
-      flex: 0.5,
-      sortable: false,
-      renderCell: (parametros) => (
-        <EtiquetaEstado estado={parametros.row.estado} />
-      ),
-    },
-  ];
+  const columnas = useMemo<GridColDef<ArancelGeneral>[]>(
+    () => [
+      {
+        field: "codigo",
+        headerName: "Código",
+        minWidth: 130,
+        flex: 0.5,
+      },
+      {
+        field: "nombre",
+        headerName: "Nombre",
+        minWidth: 260,
+        flex: 1,
+      },
+      {
+        field: "descripcion",
+        headerName: "Descripción",
+        minWidth: 300,
+        flex: 1.5,
+      },
+      {
+        field: "estado",
+        headerName: "Estado",
+        minWidth: 110,
+        flex: 0.5,
+        sortable: false,
+        renderCell: (parametros) => (
+          <EtiquetaEstado estado={parametros.row.estado} />
+        ),
+      },
+    ],
+    [],
+  );
 
   return (
     <TablaRecurso<ArancelGeneral>
       cargar={listarArancelesGeneralesAction}
       esquema={arancelGeneralSchema}
       columnas={columnas}
+      filtrosDinamicos={(_parametros, actualizarFiltro) => (
+        <TextField
+          select
+          size="small"
+          label="Estado"
+          value={filtroEstado}
+          onChange={(evento) => {
+            const valor = evento.target.value;
+            setFiltroEstado(valor);
+
+            actualizarFiltro("status", valor === "TODOS" ? undefined : valor);
+          }}
+          sx={{ minWidth: 160 }}
+        >
+          <MenuItem value="TODOS">Todos</MenuItem>
+          <MenuItem value="ACTIVO">Activos</MenuItem>
+          <MenuItem value="INACTIVO">Inactivos</MenuItem>
+        </TextField>
+      )}
       campos={campos}
       valoresIniciales={(fila) => ({
         nombre: fila?.nombre ?? "",
@@ -97,9 +123,12 @@ export function TablaArancelGeneral() {
       }}
       etiquetaCrear="Nuevo arancel general"
       etiquetaEntidad="arancel general"
-      searchPlaceholder="Buscar por nombre o descripción…"
+      searchPlaceholder="Buscar por nombre o descripción..."
       mostrarRefrescar
       erroresServidorComoToast
+      onRowClick={(parametros) => {
+        router.push(`${RUTAS.arancelGeneral}/${parametros.row.id}`);
+      }}
     />
   );
 }

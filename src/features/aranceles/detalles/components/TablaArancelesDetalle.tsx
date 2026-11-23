@@ -10,13 +10,13 @@ import type {
 } from "@/features/shared/crud/tipos";
 
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
-import { PERMISOS } from "@/features/seguridad/comun/constantes";
+import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import { useToast } from "@/common/components/ToastProvider";
 
 import type { ArancelDetalle } from "../tipos";
 import type { ArancelGeneral } from "../../arancel-general/tipos";
 import type { UnidadEjecutora } from "../../unidad-ejecutora/tipos";
-
+import { useRouter } from "next/navigation";
 import { arancelDetalleSchema } from "../schemas/arancel-detalle.schema";
 
 import {
@@ -28,6 +28,7 @@ import {
 
 import { listarArancelesGeneralesAction } from "../../arancel-general/acciones";
 import { listarUnidadesEjecutorasAction } from "../../unidad-ejecutora/acciones";
+import { MenuItem, TextField } from "@mui/material";
 
 export enum GrupoArancelDetalle {
   VALORES = "VALORES",
@@ -36,11 +37,12 @@ export enum GrupoArancelDetalle {
 
 export function TablaArancelesDetalle() {
   const toast = useToast();
+  const router = useRouter();
 
   const [opcionesAranceles, setOpcionesAranceles] = useState<OpcionSelect[]>(
     [],
   );
-
+  const [filtroEstado, setFiltroEstado] = useState("TODOS");
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
 
   const [cargandoAranceles, setCargandoAranceles] = useState(false);
@@ -282,12 +284,31 @@ export function TablaArancelesDetalle() {
       esquema={arancelDetalleSchema}
       columnas={columnas}
       campos={campos}
+      filtrosDinamicos={(_parametros, actualizarFiltro) => (
+        <TextField
+          select
+          size="small"
+          label="Estado"
+          value={filtroEstado}
+          onChange={(evento) => {
+            const valor = evento.target.value;
+            setFiltroEstado(valor);
+
+            actualizarFiltro("status", valor === "TODOS" ? undefined : valor);
+          }}
+          sx={{ minWidth: 160 }}
+        >
+          <MenuItem value="TODOS">Todos</MenuItem>
+          <MenuItem value="ACTIVO">Activos</MenuItem>
+          <MenuItem value="INACTIVO">Inactivos</MenuItem>
+        </TextField>
+      )}
       valoresIniciales={(fila) => ({
         arancel_general_id: fila?.arancel_general_id ?? "",
         unidad_ejecutora_id: fila?.unidad_ejecutora_id ?? "",
         nro_arancel: fila?.nro_arancel ?? "",
         descripcion: fila?.descripcion ?? "",
-        monto_variable: fila?.monto_variable ?? false,
+        monto_variable: fila?.monto_variable ?? true,
         monto: fila?.monto ?? null,
         grupo: fila?.grupo ?? GrupoArancelDetalle.VALORES,
       })}
@@ -314,6 +335,10 @@ export function TablaArancelesDetalle() {
       onBuscarOpciones={{
         arancel_general_id: cargarAranceles,
         unidad_ejecutora_id: cargarUnidades,
+      }}
+      erroresServidorComoToast
+      onRowClick={(parametros) => {
+        router.push(`${RUTAS.arancelDetalles}/${parametros.row.id}`);
       }}
     />
   );

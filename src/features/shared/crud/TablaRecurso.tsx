@@ -25,6 +25,7 @@ import type {
   PermisosRecurso,
   ValoresFormulario,
 } from "./tipos";
+import { GridRowParams } from "@mui/x-data-grid";
 
 /**
  * Módulo: Común / CRUD
@@ -54,11 +55,11 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   mostrarRefrescar = false,
   erroresServidorComoToast = false,
   hideSearch = false,
-  ocultarCrear = false,
-  ocultarEstado = false,
-  ocultarEditar = false,
-  accionesExtra,
-  formularioProps,
+  opcionesDinamicas,
+  cargandoOpciones,
+  onBuscarOpciones,
+  abrirCreacionEnBloque,
+  onRowClick,
 }: {
   cargar: (parametros: ParametrosListado) => Promise<ResultadoListado<T>>;
   columnas: GridColDef<T>[];
@@ -89,24 +90,14 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   erroresServidorComoToast?: boolean;
   /** Oculta el buscador de texto para reemplazarlo por filtros de campo. */
   hideSearch?: boolean;
-  /** Oculta el botón de crear (para recursos solo lectura). */
-  ocultarCrear?: boolean;
-  /** Oculta la acción de cambiar estado. */
-  ocultarEstado?: boolean;
-  /** Oculta la acción de editar. */
-  ocultarEditar?: boolean;
-  /** Acciones adicionales por fila (por ejemplo "Permisos" o "Cerrar sesión"). */
-  accionesExtra?: (fila: T, recargar: () => void) => React.ReactNode[];
-  /** Props extra para el formulario (opciones dinámicas, búsquedas, etc.). */
-  formularioProps?: {
-    opcionesDinamicas?: Record<string, { valor: string; etiqueta: string }[]>;
-    cargandoOpciones?: Record<string, boolean>;
-    onBuscarOpciones?: Record<string, (busqueda: string) => void>;
-    onBuscarCampo?: (
-      nombre: string,
-      valor: string,
-    ) => Promise<Partial<Record<string, string | boolean | null | number>> | void>;
-  };
+  /**
+   * Propiedades OPCIONALES para realizar busquedas dinamicas a traves de solicitudes
+   */
+  opcionesDinamicas?: Record<string, OpcionSelect[]>;
+  cargandoOpciones?: Record<string, boolean>;
+  onBuscarOpciones?: Record<string, (search?: string) => void | Promise<void>>;
+  abrirCreacionEnBloque?: () => void;
+  onRowClick?: (parametros: GridRowParams<T>) => void;
 }) {
   const { puede } = useSession();
   const toast = useToast();
@@ -219,7 +210,8 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
       listado.recargar();
     } else {
       setErroresCampo(resultado.errores ?? {});
-      if (erroresServidorComoToast && !resultado.errores) {
+
+      if (erroresServidorComoToast) {
         setErrorFormulario(null);
         toast.error(resultado.mensaje);
       } else {
@@ -303,6 +295,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
             </>
           ) : undefined
         }
+        onRowClick={onRowClick}
       />
 
             <DialogoFormulario

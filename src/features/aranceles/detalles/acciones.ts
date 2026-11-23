@@ -17,13 +17,14 @@ import {
 
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { texto } from "@/features/shared/schemas/campos";
-import type { ArancelDetalle } from "./tipos";
+import type { ArancelDetalle, ArancelDetalleIdResponse } from "./tipos";
 
 import {
   listarArancelesDetalle,
   crearArancelDetalle,
   actualizarArancelDetalle,
   cambiarEstadoArancelDetalle,
+  buscarArancelDetallePorId,
 } from "./services/servicio-detalles";
 
 function obtenerMonto(valor: ValorFormulario): number | null {
@@ -162,4 +163,19 @@ export async function cambiarEstadoArancelDetalleAction(
     },
     [RUTAS.arancelDetalles],
   );
+}
+
+export async function buscarArancelDetallePorIdAction(
+  id: string,
+): Promise<
+  { ok: true; datos: ArancelDetalleIdResponse } | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.arancelDetalleVer,
+    ({ token }) => buscarArancelDetallePorId(token, id),
+  );
+
+  return resultado.ok
+    ? { ok: true, datos: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
 }

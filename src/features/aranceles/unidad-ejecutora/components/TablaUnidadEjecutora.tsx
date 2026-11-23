@@ -8,7 +8,7 @@ import type {
   CampoFormulario,
   OpcionSelect,
 } from "@/features/shared/crud/tipos";
-
+import { MenuItem, TextField } from "@mui/material";
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import { useToast } from "@/common/components/ToastProvider";
@@ -29,6 +29,32 @@ import {
 import { listarTiposArancelAction } from "../../arancel-tipo/acciones";
 import { listarUnidadesOrganizacionalesAction } from "@/features/seguridad/unidad-organizacional/acciones";
 
+function generarCodigoUnidadEjecutora(nombre: string): string {
+  const palabrasIgnoradas = new Set([
+    "DE",
+    "DEL",
+    "LA",
+    "EL",
+    "LOS",
+    "LAS",
+    "Y",
+    "UN",
+    "UNA",
+  ]);
+
+  const palabras = nombre
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter((palabra) => palabra && !palabrasIgnoradas.has(palabra));
+
+  return palabras
+    .map((palabra) => palabra[0])
+    .join("")
+    .slice(0, 30);
+}
+
 export function TablaUnidadesEjecutoras() {
   const toast = useToast();
 
@@ -39,7 +65,7 @@ export function TablaUnidadesEjecutoras() {
 
   const [cargandoAranceles, setCargandoAranceles] = useState(false);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
-
+  const [filtroEstado, setFiltroEstado] = useState("TODOS");
   const campos = useMemo<CampoFormulario[]>(
     () => [
       {
@@ -71,6 +97,12 @@ export function TablaUnidadesEjecutoras() {
         etiqueta: "Código",
         requerido: true,
         maxLength: 30,
+        ayuda:
+          "Se genera automáticamente a partir del nombre y puedes editarlo.",
+        generarAlCambiar: {
+          campoOrigen: "nombre",
+          generar: generarCodigoUnidadEjecutora,
+        },
       },
     ],
     [],
@@ -205,6 +237,25 @@ export function TablaUnidadesEjecutoras() {
       cargar={listarUnidadesEjecutorasAction}
       esquema={unidadEjecutoraSchema}
       columnas={columnas}
+      filtrosDinamicos={(_parametros, actualizarFiltro) => (
+        <TextField
+          select
+          size="small"
+          label="Estado"
+          value={filtroEstado}
+          onChange={(evento) => {
+            const valor = evento.target.value;
+            setFiltroEstado(valor);
+
+            actualizarFiltro("status", valor === "TODOS" ? undefined : valor);
+          }}
+          sx={{ minWidth: 160 }}
+        >
+          <MenuItem value="TODOS">Todos</MenuItem>
+          <MenuItem value="ACTIVO">Activos</MenuItem>
+          <MenuItem value="INACTIVO">Inactivos</MenuItem>
+        </TextField>
+      )}
       campos={campos}
       valoresIniciales={(fila) => ({
         tipo_arancel_id: fila?.tipo_arancel_id ?? "",

@@ -3,8 +3,8 @@
  * Archivo: tipos.ts
  *
  * Tipos compartidos por las pantallas de catálogos y aranceles. Permiten
- * describir un formulario con campos simples, selects, fechas, números y
- * booleanos sin escribir un diálogo distinto por entidad.
+ * describir formularios dinámicos con campos simples, selects, fechas,
+ * números y booleanos sin escribir un diálogo distinto por entidad.
  */
 
 /** Valor admitido por el formulario genérico. */
@@ -36,16 +36,21 @@ export interface CampoFormulario {
   etiqueta: string;
   tipo?: TipoCampo;
   requerido?: boolean;
-  /** Presenta el campo como solo lectura cuando su valor es generado. */
+
+  /** Presenta el campo como solo lectura. */
   soloLectura?: boolean;
+
   maxLength?: number;
   min?: number;
   max?: number;
   step?: number;
+
   opciones?: OpcionSelect[];
   ayuda?: string;
+
   /** Ancho en la grilla: 12 = fila completa, 6 = media fila. */
   ancho?: 6 | 12;
+
   /** Indica que las opciones se cargan desde un servicio externo. */
   opcionesDinamicas?: boolean;
 
@@ -54,13 +59,37 @@ export interface CampoFormulario {
 
   /** Texto mostrado mientras se buscan opciones. */
   placeholderBusqueda?: string;
+
   /** Ejecuta una búsqueda externa al presionar Enter. */
   buscarAlPresionarEnter?: boolean;
-  /** Genera este valor automáticamente cuando cambia el campo indicado. */
+
+  /** Convierte el valor a mayúsculas mientras se escribe (solo texto). */
+  mayusculas?: boolean;
+
+  /**
+   * Calcula el valor de este campo a partir de los demás.
+   * Solo se aplica si el usuario no lo ha editado a mano.
+   */
+  derivar?: (valores: ValoresFormulario) => string;
+
+  /**
+   * Si es true, el valor derivado deja de recalcularse
+   * cuando el usuario edita el campo manualmente.
+   */
+  noDerivarSiTocado?: boolean;
+
+  /**
+   * Genera este valor automáticamente cuando cambia el campo indicado.
+   */
   generarAlCambiar?: {
     campoOrigen: string;
     generar: (valor: string) => string;
   };
+
+  /**
+   * Permite mostrar el campo únicamente cuando otro campo
+   * tiene un valor determinado.
+   */
   mostrarSi?: {
     campo: string;
     valor: unknown;

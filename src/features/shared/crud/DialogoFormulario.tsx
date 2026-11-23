@@ -28,6 +28,29 @@ import type {
   ValoresFormulario,
 } from "./tipos";
 
+function aplicarDerivados(
+  valores: ValoresFormulario,
+  campos: CampoFormulario[],
+  tocados: Set<string>,
+): ValoresFormulario {
+  let siguientes = valores;
+  let cambio = false;
+  for (const campo of campos) {
+    if (!campo.derivar) continue;
+    if (campo.noDerivarSiTocado !== false && tocados.has(campo.nombre))
+      continue;
+    const nuevo = campo.derivar(siguientes);
+    if (siguientes[campo.nombre] !== nuevo) {
+      if (!cambio) {
+        siguientes = { ...siguientes };
+        cambio = true;
+      }
+      siguientes[campo.nombre] = nuevo;
+    }
+  }
+  return cambio ? siguientes : valores;
+}
+
 export function DialogoFormulario({
   abierto,
   titulo,

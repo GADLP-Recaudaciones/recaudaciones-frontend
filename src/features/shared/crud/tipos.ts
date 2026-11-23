@@ -1,3 +1,4 @@
+
 /**
  * Módulo: Común / CRUD
  * Archivo: tipos.ts
@@ -37,7 +38,7 @@ export interface CampoFormulario {
   tipo?: TipoCampo;
   requerido?: boolean;
 
-  /** Presenta el campo como solo lectura. */
+  /** Presenta el campo como solo lectura cuando su valor es generado. */
   soloLectura?: boolean;
 
   maxLength?: number;
@@ -78,21 +79,10 @@ export interface CampoFormulario {
    */
   noDerivarSiTocado?: boolean;
 
-  /**
-   * Genera este valor automáticamente cuando cambia el campo indicado.
-   */
+  /** Genera este valor automáticamente cuando cambia el campo indicado. */
   generarAlCambiar?: {
     campoOrigen: string;
     generar: (valor: string) => string;
-  };
-
-  /**
-   * Permite mostrar el campo únicamente cuando otro campo
-   * tiene un valor determinado.
-   */
-  mostrarSi?: {
-    campo: string;
-    valor: unknown;
   };
 }
 

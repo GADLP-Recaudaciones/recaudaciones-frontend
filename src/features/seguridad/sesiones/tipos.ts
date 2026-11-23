@@ -20,4 +20,6 @@ export interface SesionSeguridad {
   estado: string;
   responsable_creacion: string | null;
   responsable_actualizacion: string | null;
+  fecha_creacion: string | null;
+  fecha_actualizacion: string | null;
 }

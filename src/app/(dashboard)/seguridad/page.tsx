@@ -29,7 +29,7 @@ const SECCIONES = [
     titulo: "Unidades Organizacionales",
     descripcion: "Administra las unidades y dependencias de la institución.",
     permiso: PERMISOS.unidadOrganizacionalVer,
-    icono: <AdminPanelSettingsOutlinedIcon fontSize="large" />,
+    icono: <SchemaOutlinedIcon fontSize="large" />,
   },
   {
     ruta: RUTAS.usuarios,

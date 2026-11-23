@@ -6,6 +6,8 @@ import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import ViewModuleOutlinedIcon from "@mui/icons-material/ViewModuleOutlined";
 import VpnKeyOutlinedIcon from "@mui/icons-material/VpnKeyOutlined";
+import SchemaOutlinedIcon from "@mui/icons-material/SchemaOutlined";
+
 import { DashboardCardGrid } from "@/common/components/DashboardCardGrid";
 import { PageHeader } from "@/common/components/PageHeader";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
@@ -27,7 +29,7 @@ const SECCIONES = [
     titulo: "Unidades Organizacionales",
     descripcion: "Administra las unidades y dependencias de la institución.",
     permiso: PERMISOS.unidadOrganizacionalVer,
-    icono: <AccountBalanceOutlinedIcon fontSize="large" />,
+    icono: <SchemaOutlinedIcon fontSize="large" />,
   },
   {
     ruta: RUTAS.usuarios,
@@ -89,8 +91,16 @@ export default async function SeguridadPage() {
       />
 
       {visibles.length === 0 ? (
-        <Box sx={{ color: "text.secondary", display: "flex", gap: 1, alignItems: "center" }}>
-          <ShieldOutlinedIcon /> No tienes permisos para administrar la seguridad.
+        <Box
+          sx={{
+            color: "text.secondary",
+            display: "flex",
+            gap: 1,
+            alignItems: "center",
+          }}
+        >
+          <ShieldOutlinedIcon /> No tienes permisos para administrar la
+          seguridad.
         </Box>
       ) : null}
     </>

@@ -21,8 +21,32 @@ import {
   listarRequisitosCatalogoAction,
 } from "../acciones";
 
+function generarCodigoRequisito(nombre: string): string {
+  return nombre
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleUpperCase("es-BO")
+    .trim()
+    .replace(/[^A-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 50)
+    .replace(/_+$/g, "");
+}
+
 const CAMPOS_REQUISITO: CampoFormulario[] = [
-  { nombre: "codigo", etiqueta: "Código", requerido: true, maxLength: 50 },
+  { nombre: "nombre", etiqueta: "Nombre", requerido: true, maxLength: 300 },
+  {
+    nombre: "codigo",
+    etiqueta: "Código",
+    requerido: true,
+    soloLectura: true,
+    maxLength: 50,
+    ayuda: "Se genera automáticamente a partir del nombre.",
+    generarAlCambiar: {
+      campoOrigen: "nombre",
+      generar: generarCodigoRequisito,
+    },
+  },
   {
     nombre: "descripcion",
     etiqueta: "Descripción",
@@ -34,6 +58,7 @@ const CAMPOS_REQUISITO: CampoFormulario[] = [
 
 export function TablaRequisitos() {
   const columnas: GridColDef<RequisitoCatalogo>[] = [
+    { field: "nombre", headerName: "Nombre", minWidth: 220, flex: 1 },
     { field: "codigo", headerName: "Código", minWidth: 150, flex: 0.6 },
     { field: "descripcion", headerName: "Descripción", minWidth: 320, flex: 2 },
     {
@@ -53,6 +78,7 @@ export function TablaRequisitos() {
       columnas={columnas}
       campos={CAMPOS_REQUISITO}
       valoresIniciales={(fila) => ({
+        nombre: fila?.nombre ?? "",
         codigo: fila?.codigo ?? "",
         descripcion: fila?.descripcion ?? "",
       })}
@@ -66,7 +92,9 @@ export function TablaRequisitos() {
       }}
       etiquetaCrear="Nuevo requisito"
       etiquetaEntidad="requisito"
-      searchPlaceholder="Buscar por código o descripción…"
+      searchPlaceholder="Buscar por nombre, código o descripción…"
+      mostrarRefrescar
+      erroresServidorComoToast
     />
   );
 }

@@ -2,7 +2,6 @@ import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlin
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
-import PercentOutlinedIcon from "@mui/icons-material/PercentOutlined";
 import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined";
 import QueryStatsOutlinedIcon from "@mui/icons-material/QueryStatsOutlined";
 import SavingsOutlinedIcon from "@mui/icons-material/SavingsOutlined";
@@ -34,13 +33,6 @@ const SECCIONES = [
     descripcion: "Cuentas recaudadoras asociadas a bancos y unidades organizacionales.",
     permiso: PERMISOS.cuentaBancariaVer,
     icono: <SavingsOutlinedIcon fontSize="large" />,
-  },
-  {
-    ruta: RUTAS.catalogoIntereses,
-    titulo: "Intereses",
-    descripcion: "Valores de interés publicados por fecha.",
-    permiso: PERMISOS.interesVer,
-    icono: <PercentOutlinedIcon fontSize="large" />,
   },
   {
     ruta: RUTAS.catalogoCalendario,

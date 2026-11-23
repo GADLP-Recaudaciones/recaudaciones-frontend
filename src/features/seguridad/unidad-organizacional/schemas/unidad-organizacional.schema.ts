@@ -10,13 +10,7 @@ export const UnidadOrganizacionalSchema = z.object({
     .string()
     .trim()
     .min(1, "Ingrese la gestión.")
-    .refine(
-      (valor) => {
-        const numero = Number(valor);
-        return Number.isInteger(numero) && numero >= 2000 && numero <= 2100;
-      },
-      "La gestión debe ser un año entre 2000 y 2100.",
-    ),
+    .regex(/^\d{4}$/, "La gestión debe ser un año de 4 dígitos."),
   unidad_superior_id: idOpcional("La unidad superior"),
 });
 

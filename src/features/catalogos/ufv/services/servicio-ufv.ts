@@ -17,6 +17,7 @@ async function listar<T>(
       page: parametros.page ?? 1,
       limit: parametros.limit ?? 10,
       search: parametros.search,
+      fecha: parametros.fecha,
       status: parametros.status ?? "TODOS",
       sortBy: parametros.sortBy ?? sortBy,
       sortOrder: parametros.sortOrder ?? sortOrder,
@@ -54,7 +55,7 @@ export function cambiarEstadoUfv(token: string, id: string) {
   return alternarEstado(token, `/ufv/${encodeURIComponent(id)}/estado`);
 }
 export function sincronizarUfv(token: string) {
-  return solicitar<{ message: string; total?: number }>("/ufv/sincronizar", {
+  return solicitar<{ registrado: boolean; mensaje: string }>("/ufv/sincronizar", {
     method: "POST",
     token,
   });

@@ -12,8 +12,7 @@ import type { ValoresFormulario } from "../crud/tipos";
 
 export type EsquemaFormulario = z.ZodType<ValoresFormulario>;
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -34,10 +33,7 @@ export function textoRequerido(etiqueta: string, max = 255) {
 
 /** Texto opcional; acepta cadena vacía. */
 export function textoOpcional(etiqueta: string, max = 255) {
-  return z
-    .string()
-    .trim()
-    .max(max, `Máximo ${max} caracteres.`);
+  return z.string().trim().max(max, `Máximo ${max} caracteres.`);
 }
 
 /** Correo opcional; vacío se considera no informado. */
@@ -100,31 +96,42 @@ export function idOpcional(etiqueta: string) {
     );
 }
 
-/** Número obligatorio expresado como texto, con rango y enteros. */
+/** Convierte el valor crudo (string o number) a string normalizado. */
+function aTextoNumerico(valor: unknown): string {
+  if (typeof valor === "number") {
+    return Number.isFinite(valor) ? String(valor) : "";
+  }
+  if (typeof valor === "string") return valor;
+  return "";
+}
+
+/** Número obligatorio; acepta string o number del formulario. */
 export function numeroRequerido(
   etiqueta: string,
   opciones: { min?: number; max?: number; entero?: boolean } = {},
 ) {
   return z
-    .string()
-    .trim()
-    .min(1, `Ingrese ${minuscula(etiqueta)}.`)
+    .union([z.string(), z.number()])
+    .transform(aTextoNumerico)
+    .refine((valor) => valor.trim() !== "", {
+      message: `Ingrese ${minuscula(etiqueta)}.`,
+    })
     .refine(
       (valor) => esNumeroValido(valor, opciones),
       "Ingrese un valor numérico válido.",
     );
 }
 
-/** Número opcional; vacío se considera no informado. */
+/** Número opcional; acepta string o number del formulario. */
 export function numeroOpcional(
   etiqueta: string,
   opciones: { min?: number; max?: number; entero?: boolean } = {},
 ) {
   return z
-    .string()
-    .trim()
+    .union([z.string(), z.number()])
+    .transform(aTextoNumerico)
     .refine(
-      (valor) => valor === "" || esNumeroValido(valor, opciones),
+      (valor) => valor.trim() === "" || esNumeroValido(valor, opciones),
       `Ingrese un valor numérico válido para ${minuscula(etiqueta)}.`,
     );
 }

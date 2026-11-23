@@ -47,8 +47,17 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   etiquetaEntidad,
   searchPlaceholder,
   extraToolbar,
+  toolbarActions,
   filtrosDinamicos,
   tituloFormulario,
+  mostrarRefrescar = false,
+  erroresServidorComoToast = false,
+  hideSearch = false,
+  ocultarCrear = false,
+  ocultarEstado = false,
+  ocultarEditar = false,
+  accionesExtra,
+  formularioProps,
 }: {
   cargar: (parametros: ParametrosListado) => Promise<ResultadoListado<T>>;
   columnas: GridColDef<T>[];
@@ -66,12 +75,39 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   etiquetaCrear: string;
   etiquetaEntidad: string;
   searchPlaceholder?: string;
-  extraToolbar?: React.ReactNode;
+  extraToolbar?:
+    | React.ReactNode
+    | ((recargar: () => void) => React.ReactNode);
+  toolbarActions?: (recargar: () => void) => React.ReactNode;
   filtrosDinamicos?: (
     parametros: ParametrosListado,
     actualizarFiltro: (clave: string, valor: string | undefined) => void,
   ) => React.ReactNode;
   tituloFormulario?: (fila: T | null) => string;
+  /** Muestra un botón para limpiar filtros y volver a consultar el listado. */
+  mostrarRefrescar?: boolean;
+  /** Muestra errores generales devueltos por el servidor como toast. */
+  erroresServidorComoToast?: boolean;
+  /** Oculta el buscador de texto para reemplazarlo por filtros de campo. */
+  hideSearch?: boolean;
+  /** Oculta el botón de crear (para recursos solo lectura). */
+  ocultarCrear?: boolean;
+  /** Oculta la acción de cambiar estado. */
+  ocultarEstado?: boolean;
+  /** Oculta la acción de editar. */
+  ocultarEditar?: boolean;
+  /** Acciones adicionales por fila (por ejemplo "Permisos" o "Cerrar sesión"). */
+  accionesExtra?: (fila: T, recargar: () => void) => React.ReactNode[];
+  /** Props extra para el formulario (opciones dinámicas, búsquedas, etc.). */
+  formularioProps?: {
+    opcionesDinamicas?: Record<string, { valor: string; etiqueta: string }[]>;
+    cargandoOpciones?: Record<string, boolean>;
+    onBuscarOpciones?: Record<string, (busqueda: string) => void>;
+    onBuscarCampo?: (
+      nombre: string,
+      valor: string,
+    ) => Promise<Partial<Record<string, string | boolean | null | number>> | void>;
+  };
 }) {
   const { puede } = useSession();
   const toast = useToast();
@@ -92,8 +128,18 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   const [porCambiarEstado, setPorCambiarEstado] = useState<T | null>(null);
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
 
-  const columnasConAcciones = useMemo<GridColDef<T>[]>(
-    () => [
+    const columnasConAcciones = useMemo<GridColDef<T>[]>(() => {
+    const hayAccionesFijas =
+      (!ocultarEditar && puede(permisos.editar)) ||
+      (!ocultarEstado && puede(permisos.estado));
+    const hayAcciones =
+      hayAccionesFijas || Boolean(accionesExtra);
+
+    if (!hayAcciones) {
+      return columnas;
+    }
+
+    return [
       ...columnas,
       {
         field: "acciones",
@@ -103,8 +149,9 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         sortable: false,
         filterable: false,
         getActions: (parametros) => {
-          const acciones = [];
-          if (puede(permisos.editar)) {
+          const acciones: React.ReactNode[] = [];
+
+          if (!ocultarEditar && puede(permisos.editar)) {
             acciones.push(
               <GridActionsCellItem
                 key="editar"
@@ -118,7 +165,8 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
               />,
             );
           }
-          if (puede(permisos.estado)) {
+
+          if (!ocultarEstado && puede(permisos.estado)) {
             acciones.push(
               <GridActionsCellItem
                 key="estado"
@@ -136,12 +184,27 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
               />,
             );
           }
+
+          if (accionesExtra) {
+            acciones.push(
+              ...accionesExtra(parametros.row, listado.recargar),
+            );
+          }
+
           return acciones;
         },
       },
-    ],
-    [columnas, permisos.editar, permisos.estado, puede],
-  );
+    ];
+  }, [
+    columnas,
+    permisos.editar,
+    permisos.estado,
+    puede,
+    ocultarEditar,
+    ocultarEstado,
+    accionesExtra,
+    listado.recargar,
+  ]);
 
   const guardar = async (valores: ValoresFormulario) => {
     setGuardando(true);
@@ -156,8 +219,13 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
       setFormulario({ abierto: false, fila: null });
       listado.recargar();
     } else {
-      setErrorFormulario(resultado.mensaje);
       setErroresCampo(resultado.errores ?? {});
+      if (erroresServidorComoToast && !resultado.errores) {
+        setErrorFormulario(null);
+        toast.error(resultado.mensaje);
+      } else {
+        setErrorFormulario(resultado.mensaje);
+      }
     }
   };
 
@@ -180,6 +248,10 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
     (formulario.fila
       ? `Editar ${etiquetaEntidad}`
       : `Nuevo ${etiquetaEntidad}`);
+  const contenidoExtraToolbar =
+    typeof extraToolbar === "function"
+      ? extraToolbar(listado.recargar)
+      : extraToolbar;
 
   return (
     <>
@@ -196,6 +268,10 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         meta={listado.paginacion}
         search={listado.busqueda}
         onSearchChange={listado.setBusqueda}
+        onRefresh={
+          mostrarRefrescar ? listado.limpiarFiltrosYRecargar : undefined
+        }
+        hideSearch={hideSearch}
         searchPlaceholder={searchPlaceholder ?? "Buscar…"}
         onPaginationChange={listado.cambiarPagina}
         onSortChange={(modelo) =>
@@ -204,8 +280,8 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
             modelo[0]?.sort === "asc" ? "ASC" : "DESC",
           )
         }
-        onCreate={
-          puede(permisos.crear)
+                onCreate={
+          !ocultarCrear && puede(permisos.crear)
             ? () => {
                 setErrorFormulario(null);
                 setErroresCampo({});
@@ -214,17 +290,18 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
             : undefined
         }
         createLabel={etiquetaCrear}
+        toolbarActions={toolbarActions?.(listado.recargar)}
         extraToolbar={
           filtrosDinamicos || extraToolbar ? (
             <>
               {filtrosDinamicos?.(listado.parametros, listado.actualizarFiltro)}
-              {extraToolbar}
+              {contenidoExtraToolbar}
             </>
           ) : undefined
         }
       />
 
-      <DialogoFormulario
+            <DialogoFormulario
         abierto={formulario.abierto}
         titulo={titulo}
         campos={campos}
@@ -238,6 +315,10 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
           if (!guardando) setFormulario({ abierto: false, fila: null });
         }}
         onGuardar={guardar}
+        opcionesDinamicas={formularioProps?.opcionesDinamicas}
+        cargandoOpciones={formularioProps?.cargandoOpciones}
+        onBuscarOpciones={formularioProps?.onBuscarOpciones}
+        onBuscarCampo={formularioProps?.onBuscarCampo}
       />
 
       <ConfirmDialog

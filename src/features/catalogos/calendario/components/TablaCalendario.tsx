@@ -9,11 +9,13 @@ import { calendarioSchema } from "../schemas/calendario.schema";
  */
 
 import type { GridColDef } from "@mui/x-data-grid";
+import { DateField } from "@/common/components/DateField";
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type { CampoFormulario } from "@/features/shared/crud/tipos";
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import { formatearFecha } from "@/features/seguridad/comun/utilidades";
+import { obtenerFechaActualLocal } from "@/features/catalogos/comun/fechaActual";
 import type { Calendario } from "../tipos";
 import {
   actualizarCalendarioAction,
@@ -73,8 +75,8 @@ export function TablaCalendario() {
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({
-        fecha: fila?.fecha?.slice(0, 10) ?? "",
-        habil: fila?.dia_habil ?? false,
+        fecha: fila?.fecha?.slice(0, 10) ?? obtenerFechaActualLocal(),
+        habil: fila?.dia_habil ?? true,
         descripcion: fila?.descripcion ?? "",
       })}
       crear={crearCalendarioAction}
@@ -87,7 +89,18 @@ export function TablaCalendario() {
       }}
       etiquetaCrear="Nueva fecha"
       etiquetaEntidad="fecha del calendario"
-      searchPlaceholder="Buscar por descripción…"
+      hideSearch
+      filtrosDinamicos={(parametros, actualizarFiltro) => (
+        <DateField
+          name="fecha"
+          label="Buscar por fecha"
+          value={parametros.fecha ?? ""}
+          onChange={(fecha) => actualizarFiltro("fecha", fecha || undefined)}
+          size="small"
+        />
+      )}
+      mostrarRefrescar
+      erroresServidorComoToast
     />
   );
 }

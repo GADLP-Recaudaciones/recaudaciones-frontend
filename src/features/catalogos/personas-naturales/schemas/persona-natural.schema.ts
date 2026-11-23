@@ -1,7 +1,6 @@
 ﻿import { z } from "zod";
 import {
   emailOpcional,
-  fechaOpcional,
   fechaRequerida,
   textoOpcional,
   textoRequerido,
@@ -14,18 +13,15 @@ export const personaNaturalSchema = z.object({
   complemento: textoOpcional("El complemento", 10),
   expedido: textoOpcional("El expedido", 10),
   nombres: textoRequerido("Los nombres", 150),
-  apellido_paterno: textoOpcional("El apellido paterno", 150),
+  apellido_paterno: textoRequerido("El apellido paterno", 150),
   apellido_materno: textoOpcional("El apellido materno", 150),
   apellido_casada: textoOpcional("El apellido de casada", 150),
-  fecha_nacimiento: fechaOpcional("La fecha de nacimiento"),
-  telefono: textoOpcional("El teléfono", 20),
+  fecha_nacimiento: fechaRequerida("La fecha de nacimiento"),
+  telefono: textoRequerido("El teléfono", 20),
   email: emailOpcional(),
   domicilio: textoOpcional("El domicilio", 250),
 });
 
 /** Campos obligatorios del registro de personas dentro de atención tributaria. */
-export const personaNaturalAtencionSchema = personaNaturalSchema.extend({
-  apellido_paterno: textoRequerido("El apellido paterno", 150),
-  fecha_nacimiento: fechaRequerida("La fecha de nacimiento"),
-});
+export const personaNaturalAtencionSchema = personaNaturalSchema;
 

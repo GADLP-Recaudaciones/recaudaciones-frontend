@@ -18,7 +18,6 @@ export const instant = false;
 const PERMISOS_AREA = [
   PERMISOS.bancoVer,
   PERMISOS.cuentaBancariaVer,
-  PERMISOS.interesVer,
   PERMISOS.calendarioVer,
   PERMISOS.personaNaturalVer,
   PERMISOS.personaJuridicaVer,

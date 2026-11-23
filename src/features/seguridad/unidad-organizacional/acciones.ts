@@ -79,14 +79,42 @@ export async function obtenerUnidadOrganizacionalAction(
 export async function crearUnidadOrganizacionalAction(
   datos: CrearUnidadOrganizacionalDto,
 ): Promise<ResultadoAccion> {
-  const codigo = texto(datos.codigo);
-  const nombre = texto(datos.nombre);
-  const tipo = texto(datos.tipo);
+  const codigo = texto(datos.codigo).toUpperCase();
+  const nombre = texto(datos.nombre).toUpperCase();
+  const tipo = texto(datos.tipo).toUpperCase();
+  const gestion = texto(datos.gestion);
 
-  if (!codigo || !nombre || !tipo) {
+  const errores: Record<string, string> = {};
+
+  if (!codigo) {
+    errores.codigo = "El código es obligatorio.";
+  } else if (codigo.length > 30) {
+    errores.codigo = "El código no debe superar los 30 caracteres.";
+  } else if (!/^[A-Z0-9]+$/.test(codigo)) {
+    errores.codigo = "El código solo permite letras y números, sin espacios ni símbolos.";
+  }
+
+  if (!nombre) {
+    errores.nombre = "El nombre es obligatorio.";
+  } else if (nombre.length > 200) {
+    errores.nombre = "El nombre no debe superar los 200 caracteres.";
+  }
+
+  if (!tipo) {
+    errores.tipo = "El tipo es obligatorio.";
+  }
+
+  if (!gestion) {
+    errores.gestion = "La gestión es obligatoria.";
+  } else if (!/^\d{4}$/.test(gestion)) {
+    errores.gestion = "La gestión debe ser un año de 4 dígitos.";
+  }
+
+  if (Object.keys(errores).length > 0) {
     return {
       ok: false,
-      mensaje: "El código, nombre y tipo son obligatorios.",
+      mensaje: "Revisa los campos marcados.",
+      errores,
     };
   }
 
@@ -97,6 +125,7 @@ export async function crearUnidadOrganizacionalAction(
         codigo,
         nombre,
         tipo,
+        gestion,
         unidad_superior_id: texto(datos.unidad_superior_id) || null,
       });
 
@@ -118,13 +147,64 @@ export async function actualizarUnidadOrganizacionalAction(
     };
   }
 
+  const errores: Record<string, string> = {};
+
+  let codigo: string | undefined;
+  if (datos.codigo !== undefined) {
+    codigo = texto(datos.codigo).toUpperCase();
+    if (!codigo) {
+      errores.codigo = "El código es obligatorio.";
+    } else if (codigo.length > 30) {
+      errores.codigo = "El código no debe superar los 30 caracteres.";
+    } else if (!/^[A-Z0-9]+$/.test(codigo)) {
+      errores.codigo = "El código solo permite letras y números, sin espacios ni símbolos.";
+    }
+  }
+
+  let nombre: string | undefined;
+  if (datos.nombre !== undefined) {
+    nombre = texto(datos.nombre).toUpperCase();
+    if (!nombre) {
+      errores.nombre = "El nombre es obligatorio.";
+    } else if (nombre.length > 200) {
+      errores.nombre = "El nombre no debe superar los 200 caracteres.";
+    }
+  }
+
+  let tipo: string | undefined;
+  if (datos.tipo !== undefined) {
+    tipo = texto(datos.tipo).toUpperCase();
+    if (!tipo) {
+      errores.tipo = "El tipo es obligatorio.";
+    }
+  }
+
+  let gestion: string | undefined;
+  if (datos.gestion !== undefined) {
+    gestion = texto(datos.gestion);
+    if (!gestion) {
+      errores.gestion = "La gestión es obligatoria.";
+    } else if (!/^\d{4}$/.test(gestion)) {
+      errores.gestion = "La gestión debe ser un año de 4 dígitos.";
+    }
+  }
+
+  if (Object.keys(errores).length > 0) {
+    return {
+      ok: false,
+      mensaje: "Revisa los campos marcados.",
+      errores,
+    };
+  }
+
   return ejecutarAccion(
     PERMISOS.unidadOrganizacionalEditar,
     async ({ token }) => {
       const respuesta = await actualizarUnidadOrganizacional(token, id, {
-        ...(datos.codigo !== undefined ? { codigo: texto(datos.codigo) } : {}),
-        ...(datos.nombre !== undefined ? { nombre: texto(datos.nombre) } : {}),
-        ...(datos.tipo !== undefined ? { tipo: texto(datos.tipo) } : {}),
+        ...(codigo !== undefined ? { codigo } : {}),
+        ...(nombre !== undefined ? { nombre } : {}),
+        ...(tipo !== undefined ? { tipo } : {}),
+        ...(gestion !== undefined ? { gestion } : {}),
         ...(datos.unidad_superior_id !== undefined
           ? {
               unidad_superior_id:

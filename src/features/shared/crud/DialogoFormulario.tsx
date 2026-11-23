@@ -1,3 +1,4 @@
+
 /* eslint-disable react-hooks/set-state-in-effect -- El formulario se reinicia al abrirse con otro registro. */
 "use client";
 
@@ -27,6 +28,7 @@ import type {
   ValorFormulario,
   ValoresFormulario,
 } from "./tipos";
+import { DateField } from "@/common/components/DateField";
 
 function aplicarDerivados(
   valores: ValoresFormulario,
@@ -35,10 +37,14 @@ function aplicarDerivados(
 ): ValoresFormulario {
   let siguientes = valores;
   let cambio = false;
+
   for (const campo of campos) {
     if (!campo.derivar) continue;
-    if (campo.noDerivarSiTocado !== false && tocados.has(campo.nombre)) continue;
+    if (campo.noDerivarSiTocado !== false && tocados.has(campo.nombre))
+      continue;
+
     const nuevo = campo.derivar(siguientes);
+
     if (siguientes[campo.nombre] !== nuevo) {
       if (!cambio) {
         siguientes = { ...siguientes };
@@ -47,6 +53,7 @@ function aplicarDerivados(
       siguientes[campo.nombre] = nuevo;
     }
   }
+
   return cambio ? siguientes : valores;
 }
 
@@ -115,6 +122,7 @@ export function DialogoFormulario({
 
   const cambiar = (nombre: string, valor: ValorFormulario) => {
     const campo = campos.find((c) => c.nombre === nombre);
+
     const normalizado =
       campo?.mayusculas && typeof valor === "string"
         ? valor.toUpperCase()
@@ -131,13 +139,25 @@ export function DialogoFormulario({
         ...previos,
         [nombre]: normalizado,
       };
+
+      const valorOrigen = String(normalizado ?? "");
+
+      campos.forEach((campo) => {
+        if (campo.generarAlCambiar?.campoOrigen === nombre) {
+          siguientes[campo.nombre] =
+            campo.generarAlCambiar.generar(valorOrigen);
+        }
+      });
+
       const tocadosActuales = new Set(tocados);
       tocadosActuales.add(nombre);
+
       return aplicarDerivados(siguientes, campos, tocadosActuales);
     });
 
     setErroresCampo((previos) => {
       if (!previos[nombre]) return previos;
+
       const siguientes = { ...previos };
       delete siguientes[nombre];
       return siguientes;
@@ -178,9 +198,11 @@ export function DialogoFormulario({
 
         setErroresCampo((previos) => {
           const siguientes = { ...previos };
+
           Object.keys(valoresEncontrados).forEach((campo) => {
             delete siguientes[campo];
           });
+
           return siguientes;
         });
       }
@@ -231,13 +253,16 @@ export function DialogoFormulario({
         onSubmit={async (evento) => {
           evento.preventDefault();
           if (buscandoCampo) return;
+
           if (esquema) {
             const validacion = validarFormulario(esquema, valores);
+
             if (!validacion.ok) {
               setErroresCampo(validacion.errores);
               return;
             }
           }
+
           setErroresCampo({});
           await onGuardar(valores);
         }}
@@ -251,9 +276,12 @@ export function DialogoFormulario({
         <Grid container spacing={2}>
           {campos.map((campo) => {
             const valor = valores[campo.nombre];
+
             const ancho =
               campo.ancho ??
-              (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);
+              (campo.tipo === "multiline" || campo.tipo === "boolean"
+                ? 12
+                : 6);
 
             if (campo.tipo === "boolean") {
               return (
@@ -269,6 +297,7 @@ export function DialogoFormulario({
                     }
                     label={campo.etiqueta}
                   />
+
                   {errorDeCampo(campo.nombre) ? (
                     <FormHelperText error sx={{ ml: 4 }}>
                       {errorDeCampo(campo.nombre)}
@@ -317,7 +346,9 @@ export function DialogoFormulario({
                           label={campo.etiqueta}
                           required={campo.requerido}
                           error={Boolean(errorDeCampo(campo.nombre))}
-                          helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
+                          helperText={
+                            errorDeCampo(campo.nombre) ?? campo.ayuda
+                          }
                           placeholder={campo.placeholderBusqueda ?? "Buscar..."}
                         />
                       )}
@@ -341,6 +372,7 @@ export function DialogoFormulario({
                       <MenuItem value="">
                         <em>Sin seleccionar</em>
                       </MenuItem>
+
                       {opciones.map((opcion) => (
                         <MenuItem key={opcion.valor} value={opcion.valor}>
                           {opcion.etiqueta}
@@ -390,6 +422,7 @@ export function DialogoFormulario({
                       min: campo.min,
                       max: campo.max,
                       step: campo.step,
+                      readOnly: campo.soloLectura,
                     },
                     input: {
                       endAdornment:

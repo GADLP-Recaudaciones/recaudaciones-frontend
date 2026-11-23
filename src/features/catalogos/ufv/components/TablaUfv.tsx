@@ -8,8 +8,9 @@ import { ufvSchema } from "../schemas/ufv.schema";
  * Listado, formulario y sincronización de valores UFV.
  */
 
-import { Button, Stack } from "@mui/material";
+import { Button } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
+import { DateField } from "@/common/components/DateField";
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type { CampoFormulario } from "@/features/shared/crud/tipos";
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
@@ -24,6 +25,7 @@ import {
   sincronizarUfvAction,
 } from "../acciones";
 import { useToast } from "@/common/components/ToastProvider";
+import { obtenerFechaActualLocal } from "@/features/catalogos/comun/fechaActual";
 
 export function TablaUfv() {
   const toast = useToast();
@@ -59,11 +61,15 @@ export function TablaUfv() {
     },
   ];
 
-  const sincronizar = async () => {
+  const sincronizar = async (recargar: () => void) => {
     const resultado = await sincronizarUfvAction();
     if (resultado.ok) {
-      toast.success(resultado.mensaje);
-      window.location.reload();
+      if (resultado.registrado) {
+        toast.success(resultado.mensaje);
+      } else {
+        toast.info(resultado.mensaje);
+      }
+      recargar();
     } else {
       toast.error(resultado.mensaje);
     }
@@ -76,7 +82,7 @@ export function TablaUfv() {
       columnas={columnas}
       campos={campos}
       valoresIniciales={(fila) => ({
-        fecha: fila?.fecha?.slice(0, 10) ?? "",
+        fecha: fila?.fecha?.slice(0, 10) ?? obtenerFechaActualLocal(),
         valor: fila?.valor ?? "",
       })}
       crear={crearUfvAction}
@@ -89,14 +95,23 @@ export function TablaUfv() {
       }}
       etiquetaCrear="Nueva UFV"
       etiquetaEntidad="UFV"
-      searchPlaceholder="Buscar por fecha…"
-      extraToolbar={
-        <Stack direction="row" sx={{ gap: 1 }}>
-          <Button variant="outlined" onClick={sincronizar}>
-            Sincronizar desde API
-          </Button>
-        </Stack>
-      }
+      hideSearch
+      filtrosDinamicos={(parametros, actualizarFiltro) => (
+        <DateField
+          name="fecha"
+          label="Buscar por fecha"
+          value={parametros.fecha ?? ""}
+          onChange={(fecha) => actualizarFiltro("fecha", fecha || undefined)}
+          size="small"
+        />
+      )}
+      mostrarRefrescar
+      erroresServidorComoToast
+      toolbarActions={(recargar) => (
+        <Button variant="outlined" onClick={() => void sincronizar(recargar)}>
+          Sincronizar desde API
+        </Button>
+      )}
     />
   );
 }

@@ -12,12 +12,15 @@ import {
   Box,
   Button,
   InputAdornment,
+  IconButton,
   LinearProgress,
   Paper,
   TextField,
+  Tooltip,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import AddIcon from "@mui/icons-material/Add";
+import RefreshOutlinedIcon from "@mui/icons-material/RefreshOutlined";
 
 import type { PaginationMeta } from "@/types/types";
 
@@ -46,6 +49,8 @@ interface Props<T extends GridValidRowModel & { id: string }> {
   onCreate?: () => void;
   createLabel?: string;
   extraToolbar?: ReactNode;
+  toolbarActions?: ReactNode;
+  onRefresh?: () => void;
 
   minHeight?: number;
   hideLinearProgress?: boolean;
@@ -68,6 +73,8 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
   onCreate,
   createLabel = "Nuevo",
   extraToolbar,
+  toolbarActions,
+  onRefresh,
   minHeight = 320,
   hideLinearProgress = false,
   density = "standard",
@@ -89,7 +96,8 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
     };
   }, [isServer, meta, onPaginationChange, onSortChange]);
 
-  const hasToolbarContent = !hideSearch || !!extraToolbar || !!onCreate;
+  const hasToolbarContent =
+    !hideSearch || !!extraToolbar || !!toolbarActions || !!onCreate || !!onRefresh;
 
   // Buscador
   const searchField = !hideSearch ? (
@@ -221,6 +229,20 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
               maxWidth: 220,
             },
 
+            "& .toolbar-actions": {
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 1,
+              flex: "0 1 auto",
+              minWidth: 0,
+            },
+
+            "& .toolbar-actions > *": {
+              flex: "0 0 auto",
+              maxWidth: "100%",
+            },
+
             // Botón Nuevo
             "& .toolbar-create": {
               flex: "0 0 auto",
@@ -252,6 +274,12 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
                 maxWidth: "none",
               },
 
+              "& .toolbar-actions": {
+                flex: "1 1 auto",
+                width: "auto",
+                justifyContent: "flex-start",
+              },
+
               "& .toolbar-create": {
                 width: "100%",
                 marginLeft: 0,
@@ -269,6 +297,30 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
           {/* ESTADOS Y FILTROS */}
           {extraToolbar && (
             <Box className="toolbar-filters">{extraToolbar}</Box>
+          )}
+
+          {toolbarActions && (
+            <Box className="toolbar-actions">{toolbarActions}</Box>
+          )}
+
+          {onRefresh && (
+            <Tooltip title="Limpiar búsqueda y mostrar todos los registros">
+              <IconButton
+                aria-label="Limpiar búsqueda y actualizar listado"
+                onClick={onRefresh}
+                sx={{
+                  width: 42,
+                  height: 42,
+                  border: "1px solid",
+                  borderColor: "divider",
+                  borderRadius: 2,
+                  color: "text.secondary",
+                  flex: "0 0 auto",
+                }}
+              >
+                <RefreshOutlinedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
           )}
 
           {/* BOTÓN NUEVO */}

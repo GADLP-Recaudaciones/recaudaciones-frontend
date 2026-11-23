@@ -9,12 +9,17 @@
 /** Fecha corta en hora de Bolivia. */
 export function formatearFecha(valor: string | null | undefined): string {
   if (!valor) return "—";
-  const fecha = new Date(valor);
+  // Una fecha sin hora (YYYY-MM-DD) representa un día de calendario, no un
+  // instante UTC. Parsearla directamente como Date la mueve al día anterior
+  // en zonas horarias al oeste de UTC, como Bolivia.
+  const esFechaCalendario = /^\d{4}-\d{2}-\d{2}$/.test(valor);
+  const fecha = new Date(esFechaCalendario ? `${valor}T00:00:00.000Z` : valor);
   if (!Number.isFinite(fecha.getTime())) return "—";
   return new Intl.DateTimeFormat("es-BO", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
+    ...(esFechaCalendario ? { timeZone: "UTC" } : {}),
   }).format(fecha);
 }
 

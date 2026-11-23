@@ -23,8 +23,29 @@ import {
 
 const CAMPOS_BANCO: CampoFormulario[] = [
   { nombre: "nombre", etiqueta: "Nombre", requerido: true, maxLength: 100 },
-  { nombre: "codigo_bc", etiqueta: "Código BC", maxLength: 10 },
+  {
+    nombre: "codigo_bc",
+    etiqueta: "Código BC",
+    maxLength: 10,
+    ayuda: "Se propone con las iniciales del nombre y puedes editarlo.",
+    generarAlCambiar: {
+      campoOrigen: "nombre",
+      generar: generarCodigoBanco,
+    },
+  },
 ];
+
+function generarCodigoBanco(nombre: string): string {
+  const palabrasIgnoradas = new Set(["DE", "DEL", "LA", "EL", "LOS", "LAS", "Y"]);
+  const palabras = nombre
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter((palabra) => palabra && !palabrasIgnoradas.has(palabra));
+
+  return palabras.map((palabra) => palabra[0]).join("").slice(0, 10);
+}
 
 export function TablaBancos() {
   const columnas: GridColDef<Banco>[] = [
@@ -61,6 +82,8 @@ export function TablaBancos() {
       etiquetaCrear="Nuevo banco"
       etiquetaEntidad="banco"
       searchPlaceholder="Buscar banco por nombre…"
+      mostrarRefrescar
+      erroresServidorComoToast
     />
   );
 }

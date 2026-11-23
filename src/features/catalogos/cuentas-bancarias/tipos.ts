@@ -18,7 +18,7 @@ export interface CuentaBancaria {
 
 export interface CuentaBancariaDto {
   banco_id: string;
-  unidad_organizacional_id?: string | null;
+  unidad_organizacional_id: string;
   nro_cuenta: string;
   nombre_cuenta: string;
   tipo: string;

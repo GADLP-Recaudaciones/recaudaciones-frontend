@@ -4,7 +4,7 @@ import { validarFormulario } from "@/features/shared/schemas/zod";
 import { ufvSchema } from "./schemas/ufv.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
-import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
+import { ejecutarAccion, ejecutarAccionConDato, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { texto, numero } from "@/features/shared/schemas/campos";
 import type { Ufv } from "./tipos";
@@ -91,14 +91,24 @@ export async function cambiarEstadoUfvAction(id: string): Promise<ResultadoAccio
   );
 }
 
-export async function sincronizarUfvAction(): Promise<ResultadoAccion> {
-  return ejecutarAccion(
+export async function sincronizarUfvAction(): Promise<
+  | { ok: true; mensaje: string; registrado: boolean }
+  | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarAccionConDato(
     PERMISOS.ufvGestionar,
     async ({ token }) => {
       const respuesta = await sincronizarUfv(token);
-      return respuesta.message || "Sincronización de UFV ejecutada.";
+      return {
+        dato: respuesta.registrado,
+        mensaje: respuesta.mensaje || "Sincronización de UFV ejecutada.",
+      };
     },
     [RUTAS.catalogoUfv],
   );
+
+  return resultado.ok
+    ? { ok: true, mensaje: resultado.mensaje, registrado: resultado.dato }
+    : resultado;
 }
 

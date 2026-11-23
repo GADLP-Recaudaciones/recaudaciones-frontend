@@ -63,11 +63,11 @@ export function TablaPersonasNaturales() {
     { nombre: "complemento", etiqueta: "Complemento", maxLength: 10 },
     { nombre: "expedido", etiqueta: "Expedido", maxLength: 10 },
     { nombre: "nombres", etiqueta: "Nombres", requerido: true, maxLength: 150 },
-    { nombre: "apellido_paterno", etiqueta: "Apellido paterno", maxLength: 150 },
+    { nombre: "apellido_paterno", etiqueta: "Apellido paterno", requerido: true, maxLength: 150 },
     { nombre: "apellido_materno", etiqueta: "Apellido materno", maxLength: 150 },
     { nombre: "apellido_casada", etiqueta: "Apellido de casada", maxLength: 150 },
-    { nombre: "fecha_nacimiento", etiqueta: "Fecha de nacimiento", tipo: "date" },
-    { nombre: "telefono", etiqueta: "Teléfono", maxLength: 20 },
+    { nombre: "fecha_nacimiento", etiqueta: "Fecha de nacimiento", tipo: "date", requerido: true },
+    { nombre: "telefono", etiqueta: "Teléfono", requerido: true, maxLength: 20 },
     { nombre: "email", etiqueta: "Correo", tipo: "email" },
     { nombre: "domicilio", etiqueta: "Domicilio", tipo: "multiline", maxLength: 250 },
   ];
@@ -103,6 +103,8 @@ export function TablaPersonasNaturales() {
       etiquetaCrear="Nueva persona natural"
       etiquetaEntidad="persona natural"
       searchPlaceholder="Buscar por documento, nombres o apellidos…"
+      mostrarRefrescar
+      erroresServidorComoToast
     />
   );
 }

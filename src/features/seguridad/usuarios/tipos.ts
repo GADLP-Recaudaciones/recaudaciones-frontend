@@ -10,6 +10,13 @@
  * `class-validator`. Se respeta esa asimetría para no romper el contrato.
  */
 
+/** Unidad organizacional resumida devuelta en el usuario. */
+export interface unidad_organizacional {
+  id: string;
+  codigo: string;
+  nombre: string;
+}
+
 /** Usuario tal como lo devuelve `GET /usuarios`. */
 export interface UsuarioSeguridad {
   id: string;
@@ -26,6 +33,8 @@ export interface UsuarioSeguridad {
   responsable_creacion: string | null;
   responsable_actualizacion: string | null;
   responsable_eliminacion: string | null;
+  fecha_creacion: string | null;
+  fecha_actualizacion: string | null;
 }
 
 /** Datos aceptados por `POST /usuarios`. */
@@ -54,10 +63,4 @@ export interface RolDeUsuario {
 export interface RolesDeUsuario {
   usuario_id: string;
   roles: RolDeUsuario[];
-}
-
-export interface unidad_organizacional {
-  id: string;
-  codigo: string;
-  nombre: string;
 }

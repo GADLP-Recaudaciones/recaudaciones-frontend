@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useToast } from "@/common/components/ToastProvider";
 import {
   Alert,
   Box,
@@ -64,6 +65,7 @@ function seleccionarJuridica(persona: PersonaJuridica): PersonaSeleccionada {
 }
 
 export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: PersonaCatalogoPickerProps) {
+  const toast = useToast();
   const [tipo, setTipo] = useState<TipoPersona>("NATURAL");
   const [tipoDocumento, setTipoDocumento] = useState("CI");
   const [documento, setDocumento] = useState("");
@@ -217,7 +219,8 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
         onSeleccionar({ id: resultado.id, tipo: "JURIDICA", documento: `NIT ${documento.trim()}`, nombre: nombre.trim() });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No se pudo registrar la persona.");
+      toast.error(e instanceof Error ? e.message : "No se pudo registrar la persona.");
+      setError("");
     } finally {
       setGuardando(false);
     }

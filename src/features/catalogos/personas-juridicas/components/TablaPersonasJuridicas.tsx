@@ -81,6 +81,8 @@ export function TablaPersonasJuridicas() {
       etiquetaCrear="Nueva persona jurídica"
       etiquetaEntidad="persona jurídica"
       searchPlaceholder="Buscar por NIT o razón social…"
+      mostrarRefrescar
+      erroresServidorComoToast
     />
   );
 }

@@ -14,6 +14,7 @@ import type { SesionSeguridad } from "./tipos";
 import {
   cerrarSesionPorId,
   listarMisSesiones,
+  listarSesiones,
 } from "./services/servicio-sesiones";
 
 /**
@@ -38,6 +39,27 @@ export async function listarMisSesionesAction(
 
   const resultado = await ejecutarLectura(PERMISOS.sesionVer, ({ token }) =>
     listarMisSesiones(token, {
+      page: parametros.page,
+      limit: parametros.limit,
+      sortBy,
+      sortOrder: parametros.sortOrder,
+      status: parametros.status,
+    }),
+  );
+  return resultado.ok
+    ? { ok: true, pagina: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
+export async function listarSesionesAction(
+  parametros: ParametrosListado,
+): Promise<ResultadoListado<SesionSeguridad>> {
+  const sortBy = CAMPOS_ORDEN.includes(parametros.sortBy as CampoOrden)
+    ? (parametros.sortBy as CampoOrden)
+    : "inicio";
+
+  const resultado = await ejecutarLectura(PERMISOS.sesionVer, ({ token }) =>
+    listarSesiones(token, {
       page: parametros.page,
       limit: parametros.limit,
       sortBy,

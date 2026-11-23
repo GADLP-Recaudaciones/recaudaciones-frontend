@@ -1,3 +1,4 @@
+
 /**
  * Módulo: Común / CRUD
  * Archivo: tipos.ts
@@ -8,7 +9,7 @@
  */
 
 /** Valor admitido por el formulario genérico. */
-export type ValorFormulario = string | boolean;
+export type ValorFormulario = string | boolean | null | number;
 
 /** Mapa de valores del formulario indexado por nombre de campo. */
 export type ValoresFormulario = Record<string, ValorFormulario>;
@@ -36,14 +37,20 @@ export interface CampoFormulario {
   etiqueta: string;
   tipo?: TipoCampo;
   requerido?: boolean;
+
+  /** Presenta el campo como solo lectura cuando su valor es generado. */
+  soloLectura?: boolean;
+
   maxLength?: number;
   min?: number;
   max?: number;
   step?: number;
   opciones?: OpcionSelect[];
   ayuda?: string;
+
   /** Ancho en la grilla: 12 = fila completa, 6 = media fila. */
   ancho?: 6 | 12;
+
   /** Indica que las opciones se cargan desde un servicio externo. */
   opcionesDinamicas?: boolean;
 
@@ -52,6 +59,7 @@ export interface CampoFormulario {
 
   /** Texto mostrado mientras se buscan opciones. */
   placeholderBusqueda?: string;
+
   /** Ejecuta una búsqueda externa al presionar Enter. */
   buscarAlPresionarEnter?: boolean;
 
@@ -69,6 +77,12 @@ export interface CampoFormulario {
    * deja de recalcularse en cuanto el usuario edita el campo a mano.
    */
   noDerivarSiTocado?: boolean;
+
+  /** Genera este valor automáticamente cuando cambia el campo indicado. */
+  generarAlCambiar?: {
+    campoOrigen: string;
+    generar: (valor: string) => string;
+  };
 }
 
 /** Permisos que gobiernan los botones de una tabla de recurso. */

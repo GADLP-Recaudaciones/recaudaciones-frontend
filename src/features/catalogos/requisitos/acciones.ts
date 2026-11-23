@@ -40,11 +40,12 @@ export async function crearRequisitoCatalogoAction(
     };
   }
   const datos = {
+    nombre: texto(valores.nombre),
     codigo: texto(valores.codigo),
     descripcion: texto(valores.descripcion),
   };
-  if (!datos.codigo || !datos.descripcion) {
-    return { ok: false, mensaje: "Código y descripción son obligatorios." };
+  if (!datos.nombre || !datos.codigo || !datos.descripcion) {
+    return { ok: false, mensaje: "Nombre, código y descripción son obligatorios." };
   }
   return ejecutarAccion(
     PERMISOS.requisitoGestionar,
@@ -73,6 +74,7 @@ export async function actualizarRequisitoCatalogoAction(
     PERMISOS.requisitoGestionar,
     async ({ token }) => {
       const respuesta = await actualizarRequisitoCatalogo(token, id, {
+        nombre: texto(valores.nombre),
         codigo: texto(valores.codigo),
         descripcion: texto(valores.descripcion),
       });

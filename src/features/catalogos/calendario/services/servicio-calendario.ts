@@ -17,6 +17,7 @@ async function listar<T>(
       page: parametros.page ?? 1,
       limit: parametros.limit ?? 10,
       search: parametros.search,
+      fecha: parametros.fecha,
       status: parametros.status ?? "TODOS",
       sortBy: parametros.sortBy ?? sortBy,
       sortOrder: parametros.sortOrder ?? sortOrder,

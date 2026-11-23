@@ -7,6 +7,7 @@ import {
   GridPaginationModel,
   GridSortModel,
   GridValidRowModel,
+  GridRowParams,
 } from "@mui/x-data-grid";
 import {
   Box,
@@ -56,6 +57,7 @@ interface Props<T extends GridValidRowModel & { id: string }> {
   hideLinearProgress?: boolean;
   density?: "compact" | "standard" | "comfortable";
   disableRowSelectionOnClick?: boolean;
+  onRowClick?: (parametros: GridRowParams<T>) => void;
 }
 
 export function DataTable<T extends GridValidRowModel & { id: string }>({
@@ -79,6 +81,7 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
   hideLinearProgress = false,
   density = "standard",
   disableRowSelectionOnClick = true,
+  onRowClick,
 }: Props<T>) {
   const isServer = paginationMode === "server";
 
@@ -97,7 +100,11 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
   }, [isServer, meta, onPaginationChange, onSortChange]);
 
   const hasToolbarContent =
-    !hideSearch || !!extraToolbar || !!toolbarActions || !!onCreate || !!onRefresh;
+    !hideSearch ||
+    !!extraToolbar ||
+    !!toolbarActions ||
+    !!onCreate ||
+    !!onRefresh;
 
   // Buscador
   const searchField = !hideSearch ? (
@@ -338,6 +345,7 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
         rows={rows}
         columns={columns}
         loading={loading}
+        onRowClick={onRowClick}
         paginationMode={paginationMode}
         sortingMode={paginationMode}
         pageSizeOptions={[10, 20, 50, 100]}

@@ -25,6 +25,7 @@ import type {
   PermisosRecurso,
   ValoresFormulario,
 } from "./tipos";
+import { GridRowParams } from "@mui/x-data-grid";
 
 /**
  * Módulo: Común / CRUD
@@ -58,6 +59,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   cargandoOpciones,
   onBuscarOpciones,
   abrirCreacionEnBloque,
+  onRowClick,
 }: {
   cargar: (parametros: ParametrosListado) => Promise<ResultadoListado<T>>;
   columnas: GridColDef<T>[];
@@ -95,6 +97,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   cargandoOpciones?: Record<string, boolean>;
   onBuscarOpciones?: Record<string, (search?: string) => void | Promise<void>>;
   abrirCreacionEnBloque?: () => void;
+  onRowClick?: (parametros: GridRowParams<T>) => void;
 }) {
   const { puede } = useSession();
   const toast = useToast();
@@ -180,7 +183,8 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
       listado.recargar();
     } else {
       setErroresCampo(resultado.errores ?? {});
-      if (erroresServidorComoToast && !resultado.errores) {
+
+      if (erroresServidorComoToast) {
         setErrorFormulario(null);
         toast.error(resultado.mensaje);
       } else {
@@ -264,6 +268,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
             </>
           ) : undefined
         }
+        onRowClick={onRowClick}
       />
 
       <DialogoFormulario

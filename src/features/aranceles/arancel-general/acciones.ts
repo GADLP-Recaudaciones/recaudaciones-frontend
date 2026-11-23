@@ -19,7 +19,10 @@ import {
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { texto, opcional } from "@/features/shared/schemas/campos";
 
-import type { ArancelGeneral, ArancelGeneralDetalleResponse } from "./tipos";
+import type {
+  ArancelGeneral,
+  ArancelGeneralCompletoResponse,
+} from "./tipos";
 
 import {
   listarArancelesGenerales,
@@ -137,25 +140,28 @@ export async function cambiarEstadoArancelGeneralAction(
   );
 }
 
-export async function obtenerArancelGeneralPorIdAction(
-  id: string,
-): Promise<
-  | { ok: true; datos: ArancelGeneralDetalleResponse }
-  | { ok: false; mensaje: string }
+export async function obtenerArancelGeneralPorIdAction(id: string): Promise<
+  | {
+      ok: true;
+      datos: ArancelGeneralCompletoResponse;
+    }
+  | {
+      ok: false;
+      mensaje: string;
+    }
 > {
-  if (!id?.trim()) {
-    return {
-      ok: false,
-      mensaje: "El identificador del arancel general es obligatorio.",
-    };
-  }
-
   const resultado = await ejecutarLectura(
     PERMISOS.arancelGeneralVer,
     ({ token }) => obtenerArancelGeneralPorId(token, id),
   );
 
   return resultado.ok
-    ? { ok: true, datos: resultado.datos }
-    : { ok: false, mensaje: resultado.mensaje };
+    ? {
+        ok: true,
+        datos: resultado.datos,
+      }
+    : {
+        ok: false,
+        mensaje: resultado.mensaje,
+      };
 }

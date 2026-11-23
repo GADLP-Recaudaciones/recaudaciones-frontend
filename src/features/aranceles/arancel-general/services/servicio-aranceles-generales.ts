@@ -7,7 +7,7 @@ import type {
 } from "@/features/seguridad/comun/tipos";
 import type {
   ArancelGeneral,
-  ArancelGeneralDetalleResponse,
+  ArancelGeneralCompletoResponse,
   ArancelGeneralDto,
 } from "../tipos";
 
@@ -129,8 +129,8 @@ export function cambiarEstadoArancelGeneral(token: string, id: string) {
 export function obtenerArancelGeneralPorId(
   token: string,
   id: string,
-): Promise<ArancelGeneralDetalleResponse> {
-  return solicitar<ArancelGeneralDetalleResponse>(
+): Promise<ArancelGeneralCompletoResponse> {
+  return solicitar<ArancelGeneralCompletoResponse>(
     `/arancel-general/${encodeURIComponent(id)}`,
     {
       token,

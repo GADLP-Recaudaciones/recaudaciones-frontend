@@ -174,6 +174,7 @@ export function TablaTiposArancel() {
         />
       )}
       mostrarRefrescar
+      erroresServidorComoToast
     />
   );
 }

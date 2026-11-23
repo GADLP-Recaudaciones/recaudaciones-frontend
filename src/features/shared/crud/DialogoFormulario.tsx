@@ -3,7 +3,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  Alert,
   Autocomplete,
   Box,
   Button,
@@ -235,12 +234,6 @@ export function DialogoFormulario({
           await onGuardar(valores);
         }}
       >
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
-        )}
-
         <Grid container spacing={2}>
           {campos.map((campo) => {
             const valor = valores[campo.nombre];

@@ -48,7 +48,6 @@ export function DialogoArancelRequisitoBloque({
   onBuscarDetalle,
   onBuscarRequisitos,
   guardando,
-  error,
   erroresCampo,
   onCerrar,
   onGuardar,
@@ -108,6 +107,7 @@ export function DialogoArancelRequisitoBloque({
     }
 
     const ids = filas.map((fila) => fila.requisito_id);
+
     if (new Set(ids).size !== ids.length) {
       setErrorLocal("No puedes seleccionar requisitos duplicados.");
       return;
@@ -273,9 +273,7 @@ export function DialogoArancelRequisitoBloque({
             </Button>
           </Box>
 
-          {errorLocal || error ? (
-            <Alert severity="error">{errorLocal ?? error}</Alert>
-          ) : null}
+          {errorLocal && <Alert severity="error">{errorLocal}</Alert>}
         </Box>
       </DialogContent>
 

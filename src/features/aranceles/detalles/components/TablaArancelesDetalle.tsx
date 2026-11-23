@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
@@ -40,12 +40,13 @@ export function TablaArancelesDetalle() {
   const [opcionesAranceles, setOpcionesAranceles] = useState<OpcionSelect[]>(
     [],
   );
+
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
 
   const [cargandoAranceles, setCargandoAranceles] = useState(false);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
-  const gruposArancel: OpcionSelect[] = useMemo(
+  const gruposArancel = useMemo<OpcionSelect[]>(
     () => [
       {
         valor: GrupoArancelDetalle.VALORES,
@@ -103,6 +104,20 @@ export function TablaArancelesDetalle() {
         nombre: "monto_variable",
         etiqueta: "Monto variable",
         tipo: "boolean",
+        ayuda: "Activa esta opción para habilitar el campo de monto.",
+      },
+      {
+        nombre: "monto",
+        etiqueta: "Monto",
+        tipo: "number",
+        requerido: true,
+        min: 0,
+        step: 0.01,
+        ancho: 12,
+        mostrarSi: {
+          campo: "monto_variable",
+          valor: true,
+        },
       },
     ],
     [gruposArancel],
@@ -179,6 +194,16 @@ export function TablaArancelesDetalle() {
   );
 
   /**
+   * Carga las opciones al iniciar el componente.
+   */
+  useEffect(() => {
+    const ejecutarCargaInicial = async () => {
+      await Promise.all([cargarAranceles(), cargarUnidades()]);
+    };
+
+    void ejecutarCargaInicial();
+  }, [cargarAranceles, cargarUnidades]);
+  /**
    * Columnas de la tabla.
    */
   const columnas = useMemo<GridColDef<ArancelDetalle>[]>(
@@ -231,6 +256,13 @@ export function TablaArancelesDetalle() {
         valueGetter: (_valor, fila) => (fila.monto_variable ? "Sí" : "No"),
       },
       {
+        field: "monto",
+        headerName: "Monto",
+        minWidth: 120,
+        flex: 0.5,
+        valueGetter: (_valor, fila) => fila.monto ?? "—",
+      },
+      {
         field: "estado",
         headerName: "Estado",
         minWidth: 110,
@@ -256,6 +288,7 @@ export function TablaArancelesDetalle() {
         nro_arancel: fila?.nro_arancel ?? "",
         descripcion: fila?.descripcion ?? "",
         monto_variable: fila?.monto_variable ?? false,
+        monto: fila?.monto ?? null,
         grupo: fila?.grupo ?? GrupoArancelDetalle.VALORES,
       })}
       crear={crearArancelDetalleAction}

@@ -69,6 +69,9 @@ const CAMPOS: CampoFormulario[] = [
 export function TablaArancelesRequisito() {
   const toast = useToast();
 
+  // Forzar actualización de la tabla
+  const [tablaKey, setTablaKey] = useState(0);
+
   // Opciones dinámicas
   const [opcionesDetalle, setOpcionesDetalle] = useState<OpcionSelect[]>([]);
   const [opcionesRequisitos, setOpcionesRequisitos] = useState<OpcionSelect[]>(
@@ -86,6 +89,7 @@ export function TablaArancelesRequisito() {
     {},
   );
 
+  // Cargar detalles del arancel
   const cargarDetalle = useCallback(
     async (search = "") => {
       setCargandoDetalle(true);
@@ -118,6 +122,7 @@ export function TablaArancelesRequisito() {
     [toast],
   );
 
+  // Cargar requisitos
   const cargarRequisitos = useCallback(
     async (search = "") => {
       setCargandoRequisitos(true);
@@ -150,7 +155,7 @@ export function TablaArancelesRequisito() {
     [toast],
   );
 
-  // Apertura de creación en bloque
+  // Abrir creación en bloque
   const abrirBloque = useCallback(() => {
     setErrorBloque(null);
     setErroresBloque({});
@@ -223,7 +228,7 @@ export function TablaArancelesRequisito() {
     [],
   );
 
-  // Adaptadores de acciones
+  // Actualizar registro
   const actualizar = useCallback(
     async (id: string, valores: ValoresFormulario) => {
       return actualizarArancelRequisitoAction(id, {
@@ -235,6 +240,7 @@ export function TablaArancelesRequisito() {
     [],
   );
 
+  // Cambiar estado
   const cambiarEstado = useCallback(async (id: string) => {
     return cambiarEstadoArancelRequisitoAction(id);
   }, []);
@@ -250,7 +256,12 @@ export function TablaArancelesRequisito() {
 
       if (resultado.ok) {
         toast.success(resultado.mensaje);
+
+        // Cerrar diálogo
         setBloqueAbierto(false);
+
+        // Reiniciar la tabla para volver a cargar los datos
+        setTablaKey((actual) => actual + 1);
       } else {
         setErrorBloque(resultado.mensaje);
         setErroresBloque(resultado.errores ?? {});
@@ -265,6 +276,7 @@ export function TablaArancelesRequisito() {
   return (
     <>
       <TablaRecurso<ArancelRequisito>
+        key={tablaKey}
         cargar={listarArancelesRequisitoAction}
         esquema={arancelRequisitoSchema}
         columnas={columnas}
@@ -327,7 +339,9 @@ export function TablaArancelesRequisito() {
         error={errorBloque}
         erroresCampo={erroresBloque}
         onCerrar={() => {
-          if (!guardandoBloque) setBloqueAbierto(false);
+          if (!guardandoBloque) {
+            setBloqueAbierto(false);
+          }
         }}
         onGuardar={guardarBloque}
       />

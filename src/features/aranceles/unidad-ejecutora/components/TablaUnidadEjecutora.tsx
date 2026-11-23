@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
@@ -192,6 +192,13 @@ export function TablaUnidadesEjecutoras() {
     ],
     [],
   );
+
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      cargarAranceles();
+      cargarUnidades();
+    });
+  }, [cargarAranceles, cargarUnidades]);
 
   return (
     <TablaRecurso<UnidadEjecutora>

@@ -61,6 +61,10 @@ export interface CampoFormulario {
     campoOrigen: string;
     generar: (valor: string) => string;
   };
+  mostrarSi?: {
+    campo: string;
+    valor: unknown;
+  };
 }
 
 /** Permisos que gobiernan los botones de una tabla de recurso. */

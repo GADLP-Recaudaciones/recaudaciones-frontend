@@ -44,13 +44,13 @@ export const RUTAS = {
   tributariaMueble: "/tributaria/mueble",
   tributariaTipoTramite: "/tributaria/tipo-tramite",
   // Aranceles
-  arancel: "/aranceles",
-  arancelTipos: "/aranceles/tipos",
-  arancelTarifas: "/aranceles/tarifas",
-  arancelGeneral: "/aranceles/general",
-  arancelDetalles: "/aranceles/detalle",
-  arancelRequisitos: "/aranceles/requisitos",
-  unidadesEjecutoras: "/aranceles/unidades-ejecutoras",
+  arancel: "/arancel",
+  arancelTipos: "/arancel/tipos",
+  arancelTarifas: "/arancel/tarifas",
+  arancelGeneral: "/arancel/general",
+  arancelDetalles: "/arancel/detalle",
+  arancelRequisitos: "/arancel/requisitos",
+  unidadesEjecutoras: "/arancel/unidades-ejecutoras",
 } as const;
 
 /** Códigos de los módulos funcionales de la fase 1. */

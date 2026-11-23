@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
@@ -34,7 +34,6 @@ export function TablaTarifas() {
   const toast = useToast();
 
   const [opcionesDetalles, setOpcionesDetalles] = useState<OpcionSelect[]>([]);
-
   const [cargandoDetalles, setCargandoDetalles] = useState(false);
 
   const campos = useMemo<CampoFormulario[]>(
@@ -73,7 +72,7 @@ export function TablaTarifas() {
   );
 
   /**
-   * Carga detalles de arancel activos.
+   * Carga los detalles de arancel.
    */
   const cargarDetalles = useCallback(
     async (search = "") => {
@@ -82,23 +81,33 @@ export function TablaTarifas() {
       try {
         const resultado = await listarArancelesDetalleAction({
           page: 1,
-          limit: 50,
+          limit: 100,
           search,
-          status: "ACTIVO",
+          status: "TODOS",
         });
 
         if (!resultado.ok) {
+          console.error("Error al cargar detalles:", resultado.mensaje);
           toast.error(resultado.mensaje);
           return;
         }
 
-        setOpcionesDetalles(
-          resultado.pagina.items.map((detalle: ArancelDetalle) => ({
+        console.log("Detalles recibidos:", resultado.pagina.items);
+
+        const opciones = resultado.pagina.items
+          .filter((detalle: ArancelDetalle) => detalle.estado === "ACTIVO")
+          .map((detalle: ArancelDetalle) => ({
             valor: detalle.id,
             etiqueta: `${detalle.nro_arancel} - ${detalle.descripcion}`,
-          })),
-        );
-      } catch {
+          }));
+
+        setOpcionesDetalles(opciones);
+
+        if (opciones.length === 0) {
+          console.warn("No se encontraron detalles activos.");
+        }
+      } catch (error) {
+        console.error("Error cargando detalles:", error);
         toast.error("No fue posible cargar los detalles de arancel.");
       } finally {
         setCargandoDetalles(false);
@@ -106,6 +115,17 @@ export function TablaTarifas() {
     },
     [toast],
   );
+
+  /**
+   * Carga inicial de detalles.
+   */
+  useEffect(() => {
+    const ejecutarCargaInicial = async () => {
+      await Promise.all([cargarDetalles()]);
+    };
+
+    void ejecutarCargaInicial();
+  }, [cargarDetalles]);
 
   /**
    * Columnas de la tabla.
@@ -161,7 +181,7 @@ export function TablaTarifas() {
   );
 
   /**
-   * Normaliza el monto para aceptar coma o punto decimal.
+   * Normaliza el monto.
    */
   const parsearMonto = (valor: unknown): number => {
     if (typeof valor === "number") return valor;
@@ -182,7 +202,7 @@ export function TablaTarifas() {
   };
 
   /**
-   * Prepara los datos iniciales del formulario.
+   * Valores iniciales.
    */
   const valoresIniciales = (fila: ArancelTarifa | null) => ({
     arancel_detalle_id: fila?.arancel_detalle_id ?? "",
@@ -192,18 +212,14 @@ export function TablaTarifas() {
   });
 
   /**
-   * Normaliza los datos antes de crear o actualizar.
+   * Prepara los datos.
    */
-  const prepararDatos = (valores: Record<string, unknown>) => {
-    const monto = parsearMonto(valores.monto);
-
-    return {
-      arancel_detalle_id: texto(valores.arancel_detalle_id),
-      vigente_desde: texto(valores.vigente_desde),
-      vigente_hasta: texto(valores.vigente_hasta) || null,
-      monto,
-    };
-  };
+  const prepararDatos = (valores: Record<string, unknown>) => ({
+    arancel_detalle_id: texto(valores.arancel_detalle_id),
+    vigente_desde: texto(valores.vigente_desde),
+    vigente_hasta: texto(valores.vigente_hasta) || null,
+    monto: parsearMonto(valores.monto),
+  });
 
   return (
     <TablaRecurso<ArancelTarifa>
@@ -235,7 +251,6 @@ export function TablaTarifas() {
       onBuscarOpciones={{
         arancel_detalle_id: cargarDetalles,
       }}
-      extraToolbar={<></>}
     />
   );
 }

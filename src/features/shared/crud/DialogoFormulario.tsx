@@ -229,6 +229,12 @@ export function DialogoFormulario({
           {campos.map((campo) => {
             const valor = valores[campo.nombre];
 
+            if (
+              campo.mostrarSi &&
+              valores[campo.mostrarSi.campo] !== campo.mostrarSi.valor
+            ) {
+              return null;
+            }
             const ancho =
               campo.ancho ??
               (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);

@@ -66,6 +66,7 @@ export async function crearArancelGeneralAction(
   const datos = {
     nombre: texto(valores.nombre),
     descripcion: opcional(valores.descripcion),
+    codigo: texto(valores.codigo),
   };
 
   if (!datos.nombre) {

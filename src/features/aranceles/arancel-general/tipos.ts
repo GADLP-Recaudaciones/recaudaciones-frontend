@@ -15,6 +15,7 @@ export interface ArancelGeneral {
 
 export interface ArancelGeneralDto {
   nombre: string;
+  codigo: string;
   descripcion?: string | null;
 }
 export interface ArancelGeneralDetalleResponse {

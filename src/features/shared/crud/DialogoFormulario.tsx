@@ -58,7 +58,7 @@ export function DialogoFormulario({
   onGuardar: (valores: ValoresFormulario) => Promise<void>;
   opcionesDinamicas?: Record<string, OpcionSelect[]>;
   cargandoOpciones?: Record<string, boolean>;
-  onBuscarOpciones?: Record<string, (busqueda: string) => void>;
+  onBuscarOpciones?: Record<string, (busqueda: string) => void | Promise<void>>;
   onBuscarCampo?: (
     nombre: string,
     valor: string,
@@ -92,10 +92,26 @@ export function DialogoFormulario({
   }, [erroresServidor]);
 
   const cambiar = (nombre: string, valor: ValorFormulario) => {
+<<<<<<< HEAD
     setValores((previos) => ({
       ...previos,
       [nombre]: valor,
     }));
+=======
+    setValores((previos) => {
+      const siguientes = { ...previos, [nombre]: valor };
+      const valorOrigen = String(valor ?? "");
+
+      campos.forEach((campo) => {
+        if (campo.generarAlCambiar?.campoOrigen === nombre) {
+          siguientes[campo.nombre] =
+            campo.generarAlCambiar.generar(valorOrigen);
+        }
+      });
+
+      return siguientes;
+    });
+>>>>>>> origin/feat/modulo-arancel
 
     setErroresCampo((previos) => {
       if (!previos[nombre]) return previos;
@@ -212,6 +228,16 @@ export function DialogoFormulario({
         <Grid container spacing={2}>
           {campos.map((campo) => {
             const valor = valores[campo.nombre];
+<<<<<<< HEAD
+=======
+
+            if (
+              campo.mostrarSi &&
+              valores[campo.mostrarSi.campo] !== campo.mostrarSi.valor
+            ) {
+              return null;
+            }
+>>>>>>> origin/feat/modulo-arancel
             const ancho =
               campo.ancho ??
               (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);

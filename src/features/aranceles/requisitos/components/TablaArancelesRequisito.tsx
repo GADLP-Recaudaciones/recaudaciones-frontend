@@ -1,31 +1,19 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { Alert, Stack } from "@mui/material";
+import { Stack } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
-import { GridActionsCellItem } from "@mui/x-data-grid";
 
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
-import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
-
-import { DataTable } from "@/common/components/DataTable";
-import { ConfirmDialog } from "@/common/components/ConfirmDialog";
-import { useToast } from "@/common/components/ToastProvider";
-
-import { DialogoFormulario } from "@/features/shared/crud/DialogoFormulario";
+import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type {
   CampoFormulario,
   OpcionSelect,
   ValoresFormulario,
 } from "@/features/shared/crud/tipos";
 
-import { texto } from "@/features/shared/schemas/campos";
-
+import { useToast } from "@/common/components/ToastProvider";
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
 import { SelectorEstado } from "@/features/seguridad/comun/components/SelectorEstado";
-import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
-import { useListadoSeguridad } from "@/features/seguridad/comun/hooks/useListadoSeguridad";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 
 import type { ArancelRequisito, ArancelRequisitoBulkDto } from "../tipos";
@@ -39,8 +27,10 @@ import {
 
 import { arancelRequisitoSchema } from "../schemas/arancel-requisito.schema";
 import { DialogoArancelRequisitoBloque } from "./DialogoArancelRequisitoBloque";
+
 import { ArancelDetalle } from "../../detalles/tipos";
 import { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
+
 import { listarArancelesDetalleAction } from "../../detalles/acciones";
 import { listarRequisitosCatalogoAction } from "@/features/catalogos/requisitos/acciones";
 
@@ -76,25 +66,13 @@ const CAMPOS: CampoFormulario[] = [
   },
 ];
 
-function valoresDe(fila: ArancelRequisito | null): Record<string, string> {
-  return {
-    arancel_detalle_id: fila?.arancel_detalle_id ?? "",
-    requisito_id: fila?.requisito_id ?? "",
-    orden: fila ? String(fila.orden) : "1",
-  };
-}
-
 export function TablaArancelesRequisito() {
-  const { puede } = useSession();
   const toast = useToast();
 
-  const listado = useListadoSeguridad(listarArancelesRequisitoAction, {
-    limit: 10,
-    sortBy: "createdAt",
-    sortOrder: "DESC",
-  });
+  // Forzar actualización de la tabla
+  const [tablaKey, setTablaKey] = useState(0);
 
-  // ------- Opciones para los selects -------
+  // Opciones dinámicas
   const [opcionesDetalle, setOpcionesDetalle] = useState<OpcionSelect[]>([]);
   const [opcionesRequisitos, setOpcionesRequisitos] = useState<OpcionSelect[]>(
     [],
@@ -103,9 +81,19 @@ export function TablaArancelesRequisito() {
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [cargandoRequisitos, setCargandoRequisitos] = useState(false);
 
+  // Creación en bloque
+  const [bloqueAbierto, setBloqueAbierto] = useState(false);
+  const [guardandoBloque, setGuardandoBloque] = useState(false);
+  const [errorBloque, setErrorBloque] = useState<string | null>(null);
+  const [erroresBloque, setErroresBloque] = useState<Record<string, string>>(
+    {},
+  );
+
+  // Cargar detalles del arancel
   const cargarDetalle = useCallback(
     async (search = "") => {
       setCargandoDetalle(true);
+
       try {
         const resultado = await listarArancelesDetalleAction({
           page: 1,
@@ -125,6 +113,8 @@ export function TablaArancelesRequisito() {
             etiqueta: `${d.nro_arancel} - ${d.descripcion}`,
           })),
         );
+      } catch {
+        toast.error("No fue posible cargar los detalles del arancel.");
       } finally {
         setCargandoDetalle(false);
       }
@@ -132,9 +122,11 @@ export function TablaArancelesRequisito() {
     [toast],
   );
 
+  // Cargar requisitos
   const cargarRequisitos = useCallback(
     async (search = "") => {
       setCargandoRequisitos(true);
+
       try {
         const resultado = await listarRequisitosCatalogoAction({
           page: 1,
@@ -154,6 +146,8 @@ export function TablaArancelesRequisito() {
             etiqueta: `${r.codigo} - ${r.descripcion}`,
           })),
         );
+      } catch {
+        toast.error("No fue posible cargar los requisitos.");
       } finally {
         setCargandoRequisitos(false);
       }
@@ -161,48 +155,18 @@ export function TablaArancelesRequisito() {
     [toast],
   );
 
-  // ------- Edición (individual) -------
-  const [formulario, setFormulario] = useState<{
-    abierto: boolean;
-    fila: ArancelRequisito | null;
-  }>({ abierto: false, fila: null });
-
-  const [guardando, setGuardando] = useState(false);
-  const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
-  const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
-
-  // ------- Creación (bloque) -------
-  const [bloqueAbierto, setBloqueAbierto] = useState(false);
-  const [guardandoBloque, setGuardandoBloque] = useState(false);
-  const [errorBloque, setErrorBloque] = useState<string | null>(null);
-  const [erroresBloque, setErroresBloque] = useState<Record<string, string>>(
-    {},
-  );
-
-  // ------- Cambio de estado -------
-  const [porCambiarEstado, setPorCambiarEstado] =
-    useState<ArancelRequisito | null>(null);
-  const [cambiandoEstado, setCambiandoEstado] = useState(false);
-
-  const abrirEdicion = useCallback(
-    (fila: ArancelRequisito) => {
-      setErrorFormulario(null);
-      setErroresCampo({});
-      void cargarDetalle("");
-      void cargarRequisitos("");
-      setFormulario({ abierto: true, fila });
-    },
-    [cargarDetalle, cargarRequisitos],
-  );
-
+  // Abrir creación en bloque
   const abrirBloque = useCallback(() => {
     setErrorBloque(null);
     setErroresBloque({});
+
     void cargarDetalle("");
     void cargarRequisitos("");
+
     setBloqueAbierto(true);
   }, [cargarDetalle, cargarRequisitos]);
 
+  // Columnas
   const columnas = useMemo<GridColDef<ArancelRequisito>[]>(
     () => [
       {
@@ -229,7 +193,12 @@ export function TablaArancelesRequisito() {
         minWidth: 260,
         flex: 1.4,
       },
-      { field: "orden", headerName: "Orden", minWidth: 90, flex: 0.4 },
+      {
+        field: "orden",
+        headerName: "Orden",
+        minWidth: 90,
+        flex: 0.4,
+      },
       {
         field: "estado",
         headerName: "Estado",
@@ -245,79 +214,38 @@ export function TablaArancelesRequisito() {
         flex: 0.8,
         valueGetter: (_v, f) => f._user_created ?? "—",
       },
-      {
-        field: "acciones",
-        type: "actions",
-        headerName: "Acciones",
-        width: 110,
-        sortable: false,
-        filterable: false,
-        getActions: (p) => {
-          const acciones = [];
-          if (puede(PERMISOS.arancelRequisitoGestionar)) {
-            acciones.push(
-              <GridActionsCellItem
-                key="editar"
-                icon={<EditOutlinedIcon />}
-                label="Editar"
-                onClick={() => abrirEdicion(p.row)}
-              />,
-            );
-            acciones.push(
-              <GridActionsCellItem
-                key="estado"
-                icon={
-                  p.row.estado === "ACTIVO" ? (
-                    <BlockOutlinedIcon />
-                  ) : (
-                    <CheckCircleOutlineOutlinedIcon />
-                  )
-                }
-                label={p.row.estado === "ACTIVO" ? "Desactivar" : "Activar"}
-                onClick={() => setPorCambiarEstado(p.row)}
-              />,
-            );
-          }
-          return acciones;
-        },
-      },
     ],
-    [puede, abrirEdicion],
+    [],
   );
 
-  const guardarEdicion = async (valores: ValoresFormulario) => {
-    setGuardando(true);
-    setErrorFormulario(null);
-    setErroresCampo({});
+  // Valores iniciales para edición
+  const valoresIniciales = useCallback(
+    (fila: ArancelRequisito | null): ValoresFormulario => ({
+      arancel_detalle_id: fila?.arancel_detalle_id ?? "",
+      requisito_id: fila?.requisito_id ?? "",
+      orden: fila ? String(fila.orden) : "1",
+    }),
+    [],
+  );
 
-    try {
-      if (!formulario.fila) return;
-
-      const datos = {
-        arancel_detalle_id: texto(valores.arancel_detalle_id),
-        requisito_id: texto(valores.requisito_id),
+  // Actualizar registro
+  const actualizar = useCallback(
+    async (id: string, valores: ValoresFormulario) => {
+      return actualizarArancelRequisitoAction(id, {
+        arancel_detalle_id: String(valores.arancel_detalle_id),
+        requisito_id: String(valores.requisito_id),
         orden: Number(valores.orden),
-      };
+      });
+    },
+    [],
+  );
 
-      const resultado = await actualizarArancelRequisitoAction(
-        formulario.fila.id,
-        datos,
-      );
+  // Cambiar estado
+  const cambiarEstado = useCallback(async (id: string) => {
+    return cambiarEstadoArancelRequisitoAction(id);
+  }, []);
 
-      if (resultado.ok) {
-        toast.success(resultado.mensaje);
-        setFormulario({ abierto: false, fila: null });
-        setErroresCampo({});
-        listado.recargar();
-      } else {
-        setErrorFormulario(resultado.mensaje);
-        setErroresCampo(resultado.errores ?? {});
-      }
-    } finally {
-      setGuardando(false);
-    }
-  };
-
+  // Guardar creación masiva
   const guardarBloque = async (payload: ArancelRequisitoBulkDto) => {
     setGuardandoBloque(true);
     setErrorBloque(null);
@@ -328,96 +256,45 @@ export function TablaArancelesRequisito() {
 
       if (resultado.ok) {
         toast.success(resultado.mensaje);
+
+        // Cerrar diálogo
         setBloqueAbierto(false);
-        listado.recargar();
+
+        // Reiniciar la tabla para volver a cargar los datos
+        setTablaKey((actual) => actual + 1);
       } else {
         setErrorBloque(resultado.mensaje);
         setErroresBloque(resultado.errores ?? {});
       }
+    } catch {
+      toast.error("No fue posible asociar los requisitos.");
     } finally {
       setGuardandoBloque(false);
     }
   };
 
-  const confirmarCambioEstado = async () => {
-    if (!porCambiarEstado) return;
-    setCambiandoEstado(true);
-
-    try {
-      const resultado = await cambiarEstadoArancelRequisitoAction(
-        porCambiarEstado.id,
-      );
-
-      if (resultado.ok) {
-        toast.success(resultado.mensaje);
-        listado.recargar();
-      } else {
-        toast.error(resultado.mensaje);
-      }
-
-      setPorCambiarEstado(null);
-    } finally {
-      setCambiandoEstado(false);
-    }
-  };
-
   return (
     <>
-      {listado.error ? (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {listado.error}
-        </Alert>
-      ) : null}
-
-      <DataTable<ArancelRequisito>
-        rows={listado.filas}
-        columns={columnas}
-        loading={listado.cargando}
-        meta={listado.paginacion}
-        search={String(listado.parametros.search ?? "")}
-        onSearchChange={(v) => listado.actualizarFiltro("search", v)}
-        searchPlaceholder="Buscar arancel o requisito..."
-        onPaginationChange={listado.cambiarPagina}
-        onSortChange={(m) =>
-          listado.cambiarOrden(
-            m[0]?.field,
-            m[0]?.sort === "asc" ? "ASC" : "DESC",
-          )
-        }
-        onCreate={
-          puede(PERMISOS.arancelRequisitoGestionar) ? abrirBloque : undefined
-        }
-        createLabel="Asociar requisitos"
-        extraToolbar={
-          <Stack
-            direction="row"
-            useFlexGap
-            sx={{
-              gap: 1,
-              flexWrap: "wrap",
-              alignItems: "center",
-              minWidth: 0,
-              width: "100%",
-            }}
-          >
-            <SelectorEstado
-              valor={String(listado.parametros.status ?? "TODOS")}
-              onChange={(v) => listado.actualizarFiltro("status", v)}
-            />
-          </Stack>
-        }
-      />
-
-      {/* Edición individual */}
-      <DialogoFormulario
-        abierto={formulario.abierto}
-        titulo="Editar requisito del arancel"
-        campos={CAMPOS}
-        valoresIniciales={valoresDe(formulario.fila)}
-        guardando={guardando}
-        error={errorFormulario}
+      <TablaRecurso<ArancelRequisito>
+        key={tablaKey}
+        cargar={listarArancelesRequisitoAction}
         esquema={arancelRequisitoSchema}
-        erroresServidor={erroresCampo}
+        columnas={columnas}
+        campos={CAMPOS}
+        valoresIniciales={valoresIniciales}
+        crear={actualizarArancelRequisitoAction.bind(null, "")}
+        actualizar={actualizar}
+        cambiarEstado={cambiarEstado}
+        permisos={{
+          crear: PERMISOS.arancelRequisitoGestionar,
+          editar: PERMISOS.arancelRequisitoGestionar,
+          estado: PERMISOS.arancelRequisitoGestionar,
+        }}
+        etiquetaCrear="Asociar requisitos"
+        etiquetaEntidad="requisito del arancel"
+        searchPlaceholder="Buscar arancel o requisito..."
+        mostrarRefrescar
+        erroresServidorComoToast
         opcionesDinamicas={{
           arancel_detalle_id: opcionesDetalle,
           requisito_id: opcionesRequisitos,
@@ -430,17 +307,26 @@ export function TablaArancelesRequisito() {
           arancel_detalle_id: cargarDetalle,
           requisito_id: cargarRequisitos,
         }}
-        textoGuardar="Guardar cambios"
-        onCerrar={() => {
-          if (!guardando) {
-            setErroresCampo({});
-            setFormulario({ abierto: false, fila: null });
-          }
-        }}
-        onGuardar={guardarEdicion}
+        abrirCreacionEnBloque={abrirBloque}
+        filtrosDinamicos={(_parametros, actualizarFiltro) => (
+          <Stack
+            direction="row"
+            useFlexGap
+            sx={{
+              gap: 1,
+              flexWrap: "wrap",
+              alignItems: "center",
+              minWidth: 0,
+            }}
+          >
+            <SelectorEstado
+              valor="TODOS"
+              onChange={(v) => actualizarFiltro("status", v)}
+            />
+          </Stack>
+        )}
       />
 
-      {/* Creación en bloque */}
       <DialogoArancelRequisitoBloque
         abierto={bloqueAbierto}
         arancelesDetalle={opcionesDetalle}
@@ -453,34 +339,11 @@ export function TablaArancelesRequisito() {
         error={errorBloque}
         erroresCampo={erroresBloque}
         onCerrar={() => {
-          if (!guardandoBloque) setBloqueAbierto(false);
+          if (!guardandoBloque) {
+            setBloqueAbierto(false);
+          }
         }}
         onGuardar={guardarBloque}
-      />
-
-      <ConfirmDialog
-        open={porCambiarEstado !== null}
-        title={
-          porCambiarEstado?.estado === "ACTIVO"
-            ? "Desactivar requisito del arancel"
-            : "Activar requisito del arancel"
-        }
-        message={
-          porCambiarEstado
-            ? `¿Confirmas ${
-                porCambiarEstado.estado === "ACTIVO" ? "desactivar" : "activar"
-              } el requisito ${porCambiarEstado.descripcion_requisito}?`
-            : ""
-        }
-        confirmLabel={
-          porCambiarEstado?.estado === "ACTIVO" ? "Desactivar" : "Activar"
-        }
-        confirmColor={
-          porCambiarEstado?.estado === "ACTIVO" ? "error" : "success"
-        }
-        loading={cambiandoEstado}
-        onCancel={() => setPorCambiarEstado(null)}
-        onConfirm={confirmarCambioEstado}
       />
     </>
   );

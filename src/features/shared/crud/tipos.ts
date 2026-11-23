@@ -56,6 +56,15 @@ export interface CampoFormulario {
   placeholderBusqueda?: string;
   /** Ejecuta una búsqueda externa al presionar Enter. */
   buscarAlPresionarEnter?: boolean;
+  /** Genera este valor automáticamente cuando cambia el campo indicado. */
+  generarAlCambiar?: {
+    campoOrigen: string;
+    generar: (valor: string) => string;
+  };
+  mostrarSi?: {
+    campo: string;
+    valor: unknown;
+  };
 }
 
 /** Permisos que gobiernan los botones de una tabla de recurso. */

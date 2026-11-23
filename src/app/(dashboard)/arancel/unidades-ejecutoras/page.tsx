@@ -10,8 +10,8 @@ export default async function UnidadEjecutoraPage() {
   return (
     <>
       <PageHeader
-        title="Unidades Ejecutoras"
-        subtitle="Gestión y administración de las dependencias responsables de ejecutar los trámites."
+        title="Unidades ejecutoras"
+        subtitle="Administración de las unidades responsables de ejecutar los trámites, vinculadas a un tipo de arancel y una unidad organizacional."
       />
       <TablaUnidadesEjecutoras />
     </>

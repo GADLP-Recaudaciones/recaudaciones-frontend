@@ -10,8 +10,8 @@ export default async function TarifasPage() {
   return (
     <>
       <PageHeader
-        title="Tarifas"
-        subtitle="Montos vigentes por detalle de arancel, con su referencia de aprobación."
+        title="Tarifas de arancel"
+        subtitle="Administración de los montos económicos asignados a cada detalle de arancel y sus referencias de aprobación."
       />
       <TablaTarifas />
     </>

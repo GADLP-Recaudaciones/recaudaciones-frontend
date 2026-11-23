@@ -24,6 +24,12 @@ export function TablaArancelGeneral() {
   const campos = useMemo<CampoFormulario[]>(
     () => [
       {
+        nombre: "codigo",
+        etiqueta: "Código",
+        requerido: true,
+        maxLength: 150,
+      },
+      {
         nombre: "nombre",
         etiqueta: "Nombre",
         requerido: true,
@@ -40,6 +46,12 @@ export function TablaArancelGeneral() {
   );
 
   const columnas: GridColDef<ArancelGeneral>[] = [
+    {
+      field: "codigo",
+      headerName: "Código",
+      minWidth: 130,
+      flex: 0.5,
+    },
     {
       field: "nombre",
       headerName: "Nombre",
@@ -73,6 +85,7 @@ export function TablaArancelGeneral() {
       valoresIniciales={(fila) => ({
         nombre: fila?.nombre ?? "",
         descripcion: fila?.descripcion ?? "",
+        codigo: fila?.codigo ?? "",
       })}
       crear={crearArancelGeneralAction}
       actualizar={actualizarArancelGeneralAction}
@@ -85,6 +98,8 @@ export function TablaArancelGeneral() {
       etiquetaCrear="Nuevo arancel general"
       etiquetaEntidad="arancel general"
       searchPlaceholder="Buscar por nombre o descripción…"
+      mostrarRefrescar
+      erroresServidorComoToast
     />
   );
 }

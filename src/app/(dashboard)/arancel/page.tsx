@@ -26,15 +26,14 @@ const SECCIONES = [
     ruta: RUTAS.arancelTipos,
     titulo: "Tipos de arancel",
     descripcion:
-      "Administra los tipos de arancel y sus grupos de clasificación para organizar los trámites según su naturaleza.",
+      "Administra los tipos de arancel y sus grupos de clasificación.",
     permiso: PERMISOS.arancelTipoVer,
     icono: <ViewListOutlinedIcon fontSize="large" />,
   },
   {
     ruta: RUTAS.unidadesEjecutoras,
     titulo: "Unidades ejecutoras",
-    descripcion:
-      "Gestiona las unidades responsables de ejecutar los trámites, vinculándolas con un tipo de arancel y una unidad organizacional.",
+    descripcion: "Gestiona las unidades responsables de ejecutar los trámites.",
     permiso: PERMISOS.unidadEjecutoraVer,
     icono: <BusinessOutlinedIcon fontSize="large" />,
   },
@@ -42,15 +41,14 @@ const SECCIONES = [
     ruta: RUTAS.arancelGeneral,
     titulo: "Aranceles generales",
     descripcion:
-      "Registra y administra los aranceles identificados por número, código, grupo y descripción, que sirven como base para definir sus conceptos específicos.",
+      "Registra y administra los aranceles por número, código y descripción.",
     permiso: PERMISOS.arancelGeneralVer,
     icono: <ReceiptLongOutlinedIcon fontSize="large" />,
   },
   {
     ruta: RUTAS.arancelDetalles,
     titulo: "Detalles de arancel",
-    descripcion:
-      "Define los conceptos específicos de cada arancel general, detallando los servicios o conceptos sujetos a cobro.",
+    descripcion: "Gestiona los conceptos y servicios asociados a cada arancel.",
     permiso: PERMISOS.arancelDetalleVer,
     icono: <AccountTreeOutlinedIcon fontSize="large" />,
   },
@@ -58,7 +56,7 @@ const SECCIONES = [
     ruta: RUTAS.arancelRequisitos,
     titulo: "Requisitos de arancel",
     descripcion:
-      "Asocia los documentos y requisitos exigidos a cada detalle de arancel, estableciendo el orden en que deben presentarse.",
+      "Asocia los requisitos documentales a cada detalle de arancel.",
     permiso: PERMISOS.arancelRequisitoVer,
     icono: <ChecklistOutlinedIcon fontSize="large" />,
   },
@@ -66,7 +64,7 @@ const SECCIONES = [
     ruta: RUTAS.arancelTarifas,
     titulo: "Tarifas de arancel",
     descripcion:
-      "Registra y administra los montos y valores económicos correspondientes a cada detalle de arancel.",
+      "Registra y administra los montos correspondientes a cada arancel.",
     permiso: PERMISOS.arancelTarifaVer,
     icono: <PaidOutlinedIcon fontSize="large" />,
   },
@@ -83,7 +81,7 @@ export default async function ArancelPage() {
     <>
       <PageHeader
         title="Aranceles"
-        subtitle="Administra la clasificación de trámites, unidades ejecutoras, aranceles, conceptos, requisitos y tarifas."
+        subtitle="Administra los tipos, unidades ejecutoras, aranceles, requisitos y tarifas."
       />
 
       <DashboardCardGrid

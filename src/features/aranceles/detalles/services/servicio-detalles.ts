@@ -5,7 +5,11 @@ import type {
   Pagina,
   ParametrosListado,
 } from "@/features/seguridad/comun/tipos";
-import type { ArancelDetalle, ArancelDetalleDto } from "../tipos";
+import type {
+  ArancelDetalle,
+  ArancelDetalleDto,
+  ArancelDetalleIdResponse,
+} from "../tipos";
 
 interface Opcion {
   valor: string;
@@ -127,4 +131,16 @@ export function opcionesArancelesDetalle(token: string): Promise<Opcion[]> {
     valor: detalle.id,
     etiqueta: `${detalle.nro_arancel} · ${detalle.descripcion}`,
   }));
+}
+
+export function buscarArancelDetallePorId(
+  token: string,
+  id: string,
+): Promise<ArancelDetalleIdResponse> {
+  return solicitar<ArancelDetalleIdResponse>(
+    `/arancel-detalle/${encodeURIComponent(id)}`,
+    {
+      token,
+    },
+  );
 }

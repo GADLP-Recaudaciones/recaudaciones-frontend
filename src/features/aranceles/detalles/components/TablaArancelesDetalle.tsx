@@ -10,13 +10,13 @@ import type {
 } from "@/features/shared/crud/tipos";
 
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
-import { PERMISOS } from "@/features/seguridad/comun/constantes";
+import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import { useToast } from "@/common/components/ToastProvider";
 
 import type { ArancelDetalle } from "../tipos";
 import type { ArancelGeneral } from "../../arancel-general/tipos";
 import type { UnidadEjecutora } from "../../unidad-ejecutora/tipos";
-
+import { useRouter } from "next/navigation";
 import { arancelDetalleSchema } from "../schemas/arancel-detalle.schema";
 
 import {
@@ -37,6 +37,7 @@ export enum GrupoArancelDetalle {
 
 export function TablaArancelesDetalle() {
   const toast = useToast();
+  const router = useRouter();
 
   const [opcionesAranceles, setOpcionesAranceles] = useState<OpcionSelect[]>(
     [],
@@ -336,6 +337,9 @@ export function TablaArancelesDetalle() {
         unidad_ejecutora_id: cargarUnidades,
       }}
       erroresServidorComoToast
+      onRowClick={(parametros) => {
+        router.push(`${RUTAS.arancelDetalles}/${parametros.row.id}`);
+      }}
     />
   );
 }

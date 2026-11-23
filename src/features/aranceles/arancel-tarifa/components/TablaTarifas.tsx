@@ -29,6 +29,8 @@ import {
 import { listarArancelesDetalleAction } from "../../detalles/acciones";
 
 import { texto } from "@/features/shared/schemas/campos";
+import { SelectorEstado } from "@/features/seguridad/comun/components/SelectorEstado";
+import { Stack } from "@mui/material";
 
 export function TablaTarifas() {
   const toast = useToast();
@@ -232,6 +234,23 @@ export function TablaTarifas() {
       actualizar={(id, valores) =>
         actualizarArancelTarifaAction(id, prepararDatos(valores))
       }
+      filtrosDinamicos={(_parametros, actualizarFiltro) => (
+        <Stack
+          direction="row"
+          useFlexGap
+          sx={{
+            gap: 1,
+            flexWrap: "wrap",
+            alignItems: "center",
+            minWidth: 0,
+          }}
+        >
+          <SelectorEstado
+            valor="TODOS"
+            onChange={(v) => actualizarFiltro("status", v)}
+          />
+        </Stack>
+      )}
       cambiarEstado={cambiarEstadoArancelTarifaAction}
       permisos={{
         crear: PERMISOS.arancelTarifaGestionar,

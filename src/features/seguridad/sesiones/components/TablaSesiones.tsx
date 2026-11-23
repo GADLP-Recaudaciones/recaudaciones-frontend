@@ -1,21 +1,23 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Alert, Stack, Tooltip } from "@mui/material";
+import { useMemo } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
-import { DataTable } from "@/common/components/DataTable";
-import { ConfirmDialog } from "@/common/components/ConfirmDialog";
-import { useToast } from "@/common/components/ToastProvider";
+import { Tooltip } from "@mui/material";
+
+import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
+
 import { PERMISOS } from "../../comun/constantes";
 import { useSession } from "../../auth/components/SessionProvider";
-import { useListadoSeguridad } from "../../comun/hooks/useListadoSeguridad";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
-import { SelectorEstado } from "../../comun/components/SelectorEstado";
 import { formatearFechaHora, resumirUserAgent } from "../../comun/utilidades";
+
 import type { SesionSeguridad } from "../tipos";
-import { cerrarSesionPorIdAction, listarSesionesAction } from "../acciones";
+import {
+  cerrarSesionPorIdAction,
+  listarMisSesionesAction,
+} from "../acciones";
 
 /**
  * Módulo: Seguridad / Sesiones
@@ -26,25 +28,9 @@ import { cerrarSesionPorIdAction, listarSesionesAction } from "../acciones";
  */
 export function TablaSesiones() {
   const { puede, contexto } = useSession();
-  const toast = useToast();
-  const listado = useListadoSeguridad(listarSesionesAction, {
-    limit: 10,
-    sortBy: "inicio",
-    sortOrder: "DESC",
-  });
-
-  const [porCerrar, setPorCerrar] = useState<SesionSeguridad | null>(null);
-  const [cerrando, setCerrando] = useState(false);
 
   const columnas = useMemo<GridColDef<SesionSeguridad>[]>(
     () => [
-      {
-        field: "username",
-        headerName: "Usuario",
-        minWidth: 160,
-        flex: 0.8,
-        valueGetter: (_valor, fila) => fila.username ?? "—",
-      },
       {
         field: "inicio",
         headerName: "Inicio",
@@ -79,20 +65,6 @@ export function TablaSesiones() {
         ),
       },
       {
-        field: "responsable_creacion",
-        headerName: "Creado por",
-        minWidth: 160,
-        flex: 0.8,
-        valueGetter: (_valor, fila) => fila.responsable_creacion ?? "—",
-      },
-      {
-        field: "responsable_actualizacion",
-        headerName: "Actualizado por",
-        minWidth: 160,
-        flex: 0.8,
-        valueGetter: (_valor, fila) => fila.responsable_actualizacion ?? "—",
-      },
-      {
         field: "estado",
         headerName: "Estado",
         minWidth: 110,
@@ -102,98 +74,99 @@ export function TablaSesiones() {
         ),
       },
       {
-        field: "acciones",
-        type: "actions",
-        headerName: "Acciones",
-        width: 90,
-        sortable: false,
-        filterable: false,
-        getActions: (parametros) => {
-          const esActual = parametros.row.id === contexto.sesion_id;
-
-          if (
-            !puede(PERMISOS.sesionCerrar) ||
-            parametros.row.estado !== "ACTIVO" ||
-            esActual
-          ) {
-            return [];
-          }
-
-          return [
-            <GridActionsCellItem
-              key="cerrar"
-              icon={<LogoutOutlinedIcon />}
-              label="Cerrar sesión"
-              onClick={() => setPorCerrar(parametros.row)}
-            />,
-          ];
-        },
+        field: "responsable_creacion",
+        headerName: "Creado por",
+        minWidth: 150,
+        flex: 0.8,
+        valueGetter: (_valor, fila) => fila.responsable_creacion ?? "—",
+      },
+      {
+        field: "fecha_creacion",
+        headerName: "Fecha de creación",
+        minWidth: 170,
+        flex: 0.8,
+        valueGetter: (_valor, fila) =>
+          fila.fecha_creacion
+            ? new Date(fila.fecha_creacion).toLocaleString("es-BO", {
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "—",
+      },
+      {
+        field: "fecha_actualizacion",
+        headerName: "Última actualización",
+        minWidth: 180,
+        flex: 0.8,
+        valueGetter: (_valor, fila) =>
+          fila.fecha_actualizacion
+            ? new Date(fila.fecha_actualizacion).toLocaleString("es-BO", {
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "—",
       },
     ],
-    [contexto.sesion_id, puede],
+    [],
   );
 
-  const confirmarCierre = async () => {
-    if (!porCerrar) return;
-    setCerrando(true);
-    const resultado = await cerrarSesionPorIdAction(porCerrar.id);
-    setCerrando(false);
-    if (resultado.ok) {
-      toast.success(resultado.mensaje);
-      setPorCerrar(null);
-      listado.recargar();
-    } else {
-      toast.error(resultado.mensaje);
-    }
-  };
-
   return (
-    <>
-      {listado.error ? (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {listado.error}
-        </Alert>
-      ) : null}
-
-      <DataTable<SesionSeguridad>
-        rows={listado.filas}
-        columns={columnas}
-        loading={listado.cargando}
-        meta={listado.paginacion}
-        hideSearch
-        onPaginationChange={listado.cambiarPagina}
-        onSortChange={(modelo) =>
-          listado.cambiarOrden(
-            modelo[0]?.field,
-            modelo[0]?.sort === "asc" ? "ASC" : "DESC",
-          )
+    <TablaRecurso<SesionSeguridad>
+      cargar={listarMisSesionesAction}
+      columnas={columnas}
+      campos={[]}
+      valoresIniciales={() => ({})}
+      crear={() => Promise.resolve({ ok: false, mensaje: "" })}
+      actualizar={() => Promise.resolve({ ok: false, mensaje: "" })}
+      cambiarEstado={cerrarSesionPorIdAction}
+      permisos={{
+        crear: PERMISOS.sesionCerrar,
+        editar: PERMISOS.sesionCerrar,
+        estado: PERMISOS.sesionCerrar,
+      }}
+      etiquetaCrear=""
+      etiquetaEntidad="sesión"
+      searchPlaceholder=""
+      hideSearch
+      ocultarCrear
+      ocultarEditar
+      ocultarEstado
+      mostrarRefrescar
+      erroresServidorComoToast
+      accionesExtra={(fila) => {
+        const esActual = fila.id === contexto.sesion_id;
+        if (
+          !puede(PERMISOS.sesionCerrar) ||
+          fila.estado !== "ACTIVO" ||
+          esActual
+        ) {
+          return [];
         }
-        extraToolbar={
-          <Stack direction="row" sx={{ gap: 1 }}>
-            <SelectorEstado
-              valor={String(listado.parametros.status ?? "TODOS")}
-              onChange={(valor) => listado.actualizarFiltro("status", valor)}
-            />
-          </Stack>
-        }
-      />
-
-      <ConfirmDialog
-        open={porCerrar !== null}
-        title="Cerrar sesión"
-        message={
-          porCerrar
-            ? `¿Confirmas cerrar la sesión iniciada el ${formatearFechaHora(
-                porCerrar.inicio,
-              )}?`
-            : ""
-        }
-        confirmLabel="Cerrar sesión"
-        confirmColor="warning"
-        loading={cerrando}
-        onCancel={() => setPorCerrar(null)}
-        onConfirm={confirmarCierre}
-      />
-    </>
+        return [
+          <GridActionsCellItem
+            key="cerrar"
+            icon={<LogoutOutlinedIcon />}
+            label="Cerrar sesión"
+            onClick={() => {
+              if (
+                window.confirm(
+                  `¿Confirmas cerrar la sesión iniciada el ${formatearFechaHora(
+                    fila.inicio,
+                  )}?`,
+                )
+              ) {
+                void cerrarSesionPorIdAction(fila.id);
+              }
+            }}
+          />,
+        ];
+      }}
+    />
   );
 }

@@ -9,7 +9,6 @@ import { opcionesArancelesDetalle } from "@/features/aranceles/detalles/services
 import { opcionesArancelesGenerales } from "@/features/aranceles/arancel-general/services/servicio-aranceles-generales";
 import { ArancelOpcionesProvider } from "@/features/aranceles/comun/components/ArancelOpciones";
 import { opcionesTiposArancel } from "@/features/aranceles/arancel-tipo/services/arancel-tipo.service";
-import { opcionesUnidadOrganizacional } from "@/features/seguridad/unidad-organizacional/services/servicios.unidad-organizacional";
 import { opcionesUnidadEjecutora } from "@/features/aranceles/unidad-ejecutora/service/unidad-ejecutora.service";
 /**
  * Módulo: Aranceles
@@ -43,7 +42,6 @@ export default async function ArancelLayout({
     arancelesGenerales,
     arancelesDetalle,
     requisitosCatalogo,
-    unidadOrganizacional,
     unidadEjecutora,
   ] = await Promise.all([
     opcionesUnidadesOrganizacionales(token),
@@ -51,9 +49,8 @@ export default async function ArancelLayout({
     opcionesTiposArancel(token),
     opcionesArancelesGenerales(token),
     opcionesArancelesDetalle(token),
-    opcionesUnidadOrganizacional(token),
-    opcionesUnidadEjecutora(token),
     opcionesRequisitosCatalogo(token),
+    opcionesUnidadEjecutora(token),
   ]);
 
   return (
@@ -64,7 +61,6 @@ export default async function ArancelLayout({
       arancelesGenerales={arancelesGenerales}
       arancelesDetalle={arancelesDetalle}
       requisitosCatalogo={requisitosCatalogo}
-      unidadOrganizacional={unidadOrganizacional}
       unidadEjecutora={unidadEjecutora}
     >
       {children}

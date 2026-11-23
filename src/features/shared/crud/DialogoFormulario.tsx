@@ -40,10 +40,7 @@ function aplicarDerivados(
     if (!campo.derivar) continue;
     if (campo.noDerivarSiTocado !== false && tocados.has(campo.nombre))
       continue;
-<<<<<<< HEAD
-=======
 
->>>>>>> origin/feat/seguridad-mejoras
     const nuevo = campo.derivar(siguientes);
 
     if (siguientes[campo.nombre] !== nuevo) {
@@ -272,15 +269,12 @@ export function DialogoFormulario({
           {campos.map((campo) => {
             const valor = valores[campo.nombre];
 
-<<<<<<< HEAD
             if (
               campo.mostrarSi &&
               valores[campo.mostrarSi.campo] !== campo.mostrarSi.valor
             ) {
               return null;
             }
-=======
->>>>>>> origin/feat/seguridad-mejoras
             const ancho =
               campo.ancho ??
               (campo.tipo === "multiline" || campo.tipo === "boolean"

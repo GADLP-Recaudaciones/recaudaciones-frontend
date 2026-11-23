@@ -52,6 +52,12 @@ export interface CampoFormulario {
   /** Ancho en la grilla: 12 = fila completa, 6 = media fila. */
   ancho?: 6 | 12;
 
+  /** Muestra el campo solo cuando otro campo tiene el valor indicado. */
+  mostrarSi?: {
+    campo: string;
+    valor: ValorFormulario;
+  };
+
   /** Indica que las opciones se cargan desde un servicio externo. */
   opcionesDinamicas?: boolean;
 

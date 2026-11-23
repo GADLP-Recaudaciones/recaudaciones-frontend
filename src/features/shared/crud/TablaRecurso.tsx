@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Alert } from "@mui/material";
-import type { GridColDef } from "@mui/x-data-grid";
+import type { GridColDef, GridRowParams } from "@mui/x-data-grid";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
@@ -23,9 +23,9 @@ import type {
   CampoFormulario,
   OpcionSelect,
   PermisosRecurso,
+  ValorFormulario,
   ValoresFormulario,
 } from "./tipos";
-import { GridRowParams } from "@mui/x-data-grid";
 
 /**
  * Módulo: Común / CRUD
@@ -55,9 +55,14 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   mostrarRefrescar = false,
   erroresServidorComoToast = false,
   hideSearch = false,
+  ocultarCrear = false,
+  ocultarEditar = false,
+  ocultarEstado = false,
   opcionesDinamicas,
   cargandoOpciones,
   onBuscarOpciones,
+  formularioProps,
+  accionesExtra,
   abrirCreacionEnBloque,
   onRowClick,
 }: {
@@ -90,12 +95,31 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   erroresServidorComoToast?: boolean;
   /** Oculta el buscador de texto para reemplazarlo por filtros de campo. */
   hideSearch?: boolean;
+  ocultarCrear?: boolean;
+  ocultarEditar?: boolean;
+  ocultarEstado?: boolean;
   /**
    * Propiedades OPCIONALES para realizar busquedas dinamicas a traves de solicitudes
    */
   opcionesDinamicas?: Record<string, OpcionSelect[]>;
   cargandoOpciones?: Record<string, boolean>;
   onBuscarOpciones?: Record<string, (search?: string) => void | Promise<void>>;
+  formularioProps?: {
+    opcionesDinamicas?: Record<string, OpcionSelect[]>;
+    cargandoOpciones?: Record<string, boolean>;
+    onBuscarOpciones?: Record<
+      string,
+      (search?: string) => void | Promise<void>
+    >;
+    onBuscarCampo?: (
+      nombre: string,
+      valor: string,
+    ) => Promise<Partial<Record<string, ValorFormulario>> | void>;
+  };
+  accionesExtra?: (
+    fila: T,
+    recargar: () => void,
+  ) => React.ReactNode[];
   abrirCreacionEnBloque?: () => void;
   onRowClick?: (parametros: GridRowParams<T>) => void;
 }) {
@@ -118,7 +142,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   const [porCambiarEstado, setPorCambiarEstado] = useState<T | null>(null);
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
 
-    const columnasConAcciones = useMemo<GridColDef<T>[]>(() => {
+  const columnasConAcciones = useMemo<GridColDef<T>[]>(() => {
     const hayAccionesFijas =
       (!ocultarEditar && puede(permisos.editar)) ||
       (!ocultarEstado && puede(permisos.estado));
@@ -271,7 +295,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
             modelo[0]?.sort === "asc" ? "ASC" : "DESC",
           )
         }
-                onCreate={
+        onCreate={
           !ocultarCrear && puede(permisos.crear)
             ? () => {
                 if (abrirCreacionEnBloque) {
@@ -298,7 +322,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         onRowClick={onRowClick}
       />
 
-            <DialogoFormulario
+      <DialogoFormulario
         abierto={formulario.abierto}
         titulo={titulo}
         campos={campos}
@@ -307,18 +331,21 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         error={errorFormulario}
         esquema={esquema}
         erroresServidor={erroresCampo}
-        opcionesDinamicas={opcionesDinamicas}
-        cargandoOpciones={cargandoOpciones}
-        onBuscarOpciones={onBuscarOpciones}
+        opcionesDinamicas={
+          formularioProps?.opcionesDinamicas ?? opcionesDinamicas
+        }
+        cargandoOpciones={
+          formularioProps?.cargandoOpciones ?? cargandoOpciones
+        }
+        onBuscarOpciones={
+          formularioProps?.onBuscarOpciones ?? onBuscarOpciones
+        }
+        onBuscarCampo={formularioProps?.onBuscarCampo}
         textoGuardar={formulario.fila ? "Guardar cambios" : "Registrar"}
         onCerrar={() => {
           if (!guardando) setFormulario({ abierto: false, fila: null });
         }}
         onGuardar={guardar}
-        opcionesDinamicas={formularioProps?.opcionesDinamicas}
-        cargandoOpciones={formularioProps?.cargandoOpciones}
-        onBuscarOpciones={formularioProps?.onBuscarOpciones}
-        onBuscarCampo={formularioProps?.onBuscarCampo}
       />
 
       <ConfirmDialog

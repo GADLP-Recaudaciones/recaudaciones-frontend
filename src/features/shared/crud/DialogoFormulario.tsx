@@ -16,7 +16,6 @@ import {
   TextField,
 } from "@mui/material";
 import { FormModal } from "@/common/components/FormModal";
-import { DateField } from "@/common/components/DateField";
 import { LoadingButton } from "@/common/components/LoadingButton";
 import {
   validarFormulario,

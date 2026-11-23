@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
-
-import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type {
   CampoFormulario,
   OpcionSelect,
@@ -28,6 +26,7 @@ import {
 
 import { listarTiposArancelAction } from "../../arancel-tipo/acciones";
 import { listarUnidadesOrganizacionalesAction } from "@/features/seguridad/unidad-organizacional/acciones";
+import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 
 function generarCodigoUnidadEjecutora(nombre: string): string {
   const palabrasIgnoradas = new Set([
@@ -40,6 +39,9 @@ function generarCodigoUnidadEjecutora(nombre: string): string {
     "Y",
     "UN",
     "UNA",
+    "EN",
+    "POR",
+    "PARA",
   ]);
 
   const palabras = nombre
@@ -49,6 +51,14 @@ function generarCodigoUnidadEjecutora(nombre: string): string {
     .split(/[^A-Z0-9]+/)
     .filter((palabra) => palabra && !palabrasIgnoradas.has(palabra));
 
+  if (palabras.length === 0) return "";
+
+  // Si solamente tiene una palabra, tomar sus primeras 4 letras.
+  if (palabras.length === 1) {
+    return palabras[0].slice(0, 4);
+  }
+
+  // Si tiene varias palabras, tomar la inicial de cada una.
   return palabras
     .map((palabra) => palabra[0])
     .join("")
@@ -221,6 +231,32 @@ export function TablaUnidadesEjecutoras() {
           <EtiquetaEstado estado={parametros.row.estado} />
         ),
       },
+      {
+        field: "_user_created",
+        headerName: "Creado por",
+        minWidth: 150,
+        flex: 0.7,
+        sortable: false,
+        valueFormatter: (value) => value || "—",
+      },
+      {
+        field: "_created_at",
+        headerName: "Fecha de creación",
+        minWidth: 180,
+        flex: 0.8,
+        sortable: false,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
+      {
+        field: "_updated_at",
+        headerName: "Última actualización",
+        minWidth: 220,
+        flex: 1,
+        sortable: false,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
     ],
     [],
   );
@@ -233,7 +269,7 @@ export function TablaUnidadesEjecutoras() {
   }, [cargarAranceles, cargarUnidades]);
 
   return (
-    <TablaRecurso<UnidadEjecutora>
+    <TablaRecursoArancel<UnidadEjecutora>
       cargar={listarUnidadesEjecutorasAction}
       esquema={unidadEjecutoraSchema}
       columnas={columnas}
@@ -266,6 +302,7 @@ export function TablaUnidadesEjecutoras() {
       crear={crearUnidadEjecutoraAction}
       actualizar={actualizarUnidadEjecutoraAction}
       cambiarEstado={cambiarEstadoUnidadEjecutoraAction}
+      ocultarEditar={(fila) => fila.estado === "INACTIVO"}
       permisos={{
         crear: PERMISOS.unidadEjecutoraCrear,
         editar: PERMISOS.unidadEjecutoraEditar,

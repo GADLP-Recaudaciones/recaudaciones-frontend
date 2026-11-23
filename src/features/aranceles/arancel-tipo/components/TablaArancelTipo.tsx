@@ -2,7 +2,6 @@
 
 import type { GridColDef } from "@mui/x-data-grid";
 
-import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type { CampoFormulario } from "@/features/shared/crud/tipos";
 
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
@@ -21,6 +20,7 @@ import {
 import { tipoArancelSchema } from "../schemas/arancel-tipo.schema";
 
 import { texto } from "@/features/shared/schemas/campos";
+import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 
 /**
  * Grupos disponibles para los tipos de arancel.
@@ -130,11 +130,37 @@ const COLUMNAS: GridColDef<TipoArancel>[] = [
       <EtiquetaEstado estado={parametros.row.estado} />
     ),
   },
+  {
+    field: "_user_created",
+    headerName: "Creado por",
+    minWidth: 150,
+    flex: 0.7,
+    sortable: false,
+    valueFormatter: (value) => value || "—",
+  },
+  {
+    field: "_created_at",
+    headerName: "Fecha de creación",
+    minWidth: 180,
+    flex: 0.8,
+    sortable: false,
+    valueFormatter: (value) =>
+      value ? new Date(value).toLocaleString("es-BO") : "—",
+  },
+  {
+    field: "_updated_at",
+    headerName: "Última actualización",
+    minWidth: 220,
+    flex: 1,
+    sortable: false,
+    valueFormatter: (value) =>
+      value ? new Date(value).toLocaleString("es-BO") : "—",
+  },
 ];
 
 export function TablaTiposArancel() {
   return (
-    <TablaRecurso<TipoArancel>
+    <TablaRecursoArancel<TipoArancel>
       cargar={listarTiposArancelAction}
       columnas={COLUMNAS}
       campos={CAMPOS}
@@ -158,6 +184,7 @@ export function TablaTiposArancel() {
           grupo: texto(valores.grupo),
         })
       }
+      ocultarEditar={(fila) => fila.estado === "INACTIVO"}
       cambiarEstado={cambiarEstadoTipoArancelAction}
       permisos={{
         crear: PERMISOS.arancelTipoCrear,

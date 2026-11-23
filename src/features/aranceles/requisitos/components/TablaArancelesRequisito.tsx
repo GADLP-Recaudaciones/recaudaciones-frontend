@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from "react";
 import { Stack } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
 
-import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type {
   CampoFormulario,
   OpcionSelect,
@@ -33,6 +32,7 @@ import { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
 
 import { listarArancelesDetalleAction } from "../../detalles/acciones";
 import { listarRequisitosCatalogoAction } from "@/features/catalogos/requisitos/acciones";
+import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 
 const CAMPOS: CampoFormulario[] = [
   {
@@ -214,6 +214,32 @@ export function TablaArancelesRequisito() {
         flex: 0.8,
         valueGetter: (_v, f) => f._user_created ?? "—",
       },
+      {
+        field: "_user_created",
+        headerName: "Creado por",
+        minWidth: 150,
+        flex: 0.7,
+        sortable: false,
+        valueFormatter: (value) => value || "—",
+      },
+      {
+        field: "_created_at",
+        headerName: "Fecha de creación",
+        minWidth: 180,
+        flex: 0.8,
+        sortable: false,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
+      {
+        field: "_updated_at",
+        headerName: "Última actualización",
+        minWidth: 220,
+        flex: 1,
+        sortable: false,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
     ],
     [],
   );
@@ -280,7 +306,7 @@ export function TablaArancelesRequisito() {
   };
   return (
     <>
-      <TablaRecurso<ArancelRequisito>
+      <TablaRecursoArancel<ArancelRequisito>
         key={tablaKey}
         cargar={listarArancelesRequisitoAction}
         esquema={arancelRequisitoSchema}
@@ -290,6 +316,7 @@ export function TablaArancelesRequisito() {
         crear={actualizarArancelRequisitoAction.bind(null, "")}
         actualizar={actualizar}
         cambiarEstado={cambiarEstado}
+        ocultarEditar={(fila) => fila.estado === "INACTIVO"}
         permisos={{
           crear: PERMISOS.arancelRequisitoGestionar,
           editar: PERMISOS.arancelRequisitoGestionar,

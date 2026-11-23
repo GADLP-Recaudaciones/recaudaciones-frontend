@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { GridColDef } from "@mui/x-data-grid";
 
-import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type { CampoFormulario } from "@/features/shared/crud/tipos";
 
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
@@ -20,7 +19,8 @@ import {
   crearArancelGeneralAction,
   listarArancelesGeneralesAction,
 } from "../acciones";
-import { MenuItem, TextField } from "@mui/material";
+import { Box, MenuItem, TextField } from "@mui/material";
+import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 
 export function TablaArancelGeneral() {
   const router = useRouter();
@@ -32,6 +32,7 @@ export function TablaArancelGeneral() {
         etiqueta: "Código",
         requerido: true,
         maxLength: 150,
+        soloNumeros: true,
       },
       {
         nombre: "nombre",
@@ -79,12 +80,38 @@ export function TablaArancelGeneral() {
           <EtiquetaEstado estado={parametros.row.estado} />
         ),
       },
+      {
+        field: "_user_created",
+        headerName: "Creado por",
+        minWidth: 150,
+        flex: 0.7,
+        sortable: false,
+        valueFormatter: (value) => value || "—",
+      },
+      {
+        field: "_created_at",
+        headerName: "Fecha de creación",
+        minWidth: 180,
+        flex: 0.8,
+        sortable: false,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
+      {
+        field: "_updated_at",
+        headerName: "Última actualización",
+        minWidth: 220,
+        flex: 1,
+        sortable: false,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
     ],
     [],
   );
 
   return (
-    <TablaRecurso<ArancelGeneral>
+    <TablaRecursoArancel<ArancelGeneral>
       cargar={listarArancelesGeneralesAction}
       esquema={arancelGeneralSchema}
       columnas={columnas}
@@ -125,9 +152,10 @@ export function TablaArancelGeneral() {
       etiquetaEntidad="arancel general"
       searchPlaceholder="Buscar por nombre o descripción..."
       mostrarRefrescar
+      ocultarEditar={(fila) => fila.estado === "INACTIVO"}
       erroresServidorComoToast
-      onRowClick={(parametros) => {
-        router.push(`${RUTAS.arancelGeneral}/${parametros.row.id}`);
+      onVer={(fila) => {
+        router.push(`${RUTAS.arancelGeneral}/${fila.id}`);
       }}
     />
   );

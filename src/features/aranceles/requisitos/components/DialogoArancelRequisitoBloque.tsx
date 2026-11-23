@@ -14,6 +14,7 @@ import {
   TextField,
 } from "@mui/material";
 
+import { useToast } from "@/common/components/ToastProvider";
 import type { OpcionSelect } from "@/features/shared/crud/tipos";
 import type { ArancelRequisitoBulkDto } from "../tipos";
 
@@ -55,12 +56,7 @@ export function DialogoArancelRequisitoBloque({
   const [arancelDetalleId, setArancelDetalleId] = useState("");
   const [filas, setFilas] = useState<Fila[]>(FILA_INICIAL);
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
-
-  const reiniciarFormulario = () => {
-    setArancelDetalleId("");
-    setFilas(FILA_INICIAL);
-    setErrorLocal(null);
-  };
+  const toast = useToast();
 
   const cerrar = () => {
     if (guardando) return;
@@ -71,13 +67,23 @@ export function DialogoArancelRequisitoBloque({
   const agregarFila = () => {
     setFilas((prev) => [
       ...prev,
-      { requisito_id: "", orden: (prev.at(-1)?.orden ?? 0) + 1 },
+      {
+        requisito_id: "",
+        orden: prev.length + 1,
+      },
     ]);
     setErrorLocal(null);
   };
 
   const quitarFila = (index: number) => {
-    setFilas((prev) => prev.filter((_, i) => i !== index));
+    setFilas((prev) =>
+      prev
+        .filter((_, i) => i !== index)
+        .map((fila, i) => ({
+          ...fila,
+          orden: i + 1,
+        })),
+    );
     setErrorLocal(null);
   };
 
@@ -88,48 +94,55 @@ export function DialogoArancelRequisitoBloque({
     setErrorLocal(null);
   };
 
-  const guardar = async () => {
+  const reiniciarFormulario = () => {
+    setArancelDetalleId("");
+    setFilas([{ requisito_id: "", orden: 1 }]);
     setErrorLocal(null);
+  };
 
+  const guardar = async () => {
     if (!arancelDetalleId) {
-      setErrorLocal("Debes seleccionar un detalle de arancel.");
+      toast.error("Debes seleccionar un detalle de arancel.");
       return;
     }
 
     if (filas.length === 0) {
-      setErrorLocal("Debes agregar al menos un requisito.");
+      toast.error("Debes agregar al menos un requisito.");
       return;
     }
 
     if (filas.some((fila) => !fila.requisito_id)) {
-      setErrorLocal("Debes seleccionar todos los requisitos.");
+      toast.error("Debes seleccionar todos los requisitos.");
       return;
     }
 
     const ids = filas.map((fila) => fila.requisito_id);
 
     if (new Set(ids).size !== ids.length) {
-      setErrorLocal("No puedes seleccionar requisitos duplicados.");
+      toast.error("No puedes seleccionar requisitos duplicados.");
       return;
     }
 
-    if (
-      filas.some(
-        (fila) =>
-          !Number.isInteger(fila.orden) || fila.orden < 1 || fila.orden > 32767,
-      )
-    ) {
-      setErrorLocal("Todos los órdenes deben ser enteros entre 1 y 32767.");
+    if (filas.length > 32767) {
+      toast.error("No puedes registrar más de 32767 requisitos.");
       return;
     }
 
-    await onGuardar({
-      arancel_detalle_id: arancelDetalleId,
-      requisitos: filas.map((fila) => ({
-        requisito_id: fila.requisito_id,
-        orden: fila.orden,
-      })),
-    });
+    try {
+      await onGuardar({
+        arancel_detalle_id: arancelDetalleId,
+        requisitos: filas.map((fila, index) => ({
+          requisito_id: fila.requisito_id,
+          orden: index + 1,
+        })),
+      });
+
+      // Limpiar formulario después del registro exitoso
+      reiniciarFormulario();
+      onCerrar();
+    } catch {
+      toast.error("Ocurrió un error al registrar los requisitos.");
+    }
   };
 
   return (

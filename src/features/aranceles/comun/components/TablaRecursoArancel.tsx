@@ -1,0 +1,386 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Alert } from "@mui/material";
+import type { GridColDef, GridRowParams } from "@mui/x-data-grid";
+import { GridActionsCellItem } from "@mui/x-data-grid";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
+import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
+import { DataTable } from "@/common/components/DataTable";
+import { ConfirmDialog } from "@/common/components/ConfirmDialog";
+import { useToast } from "@/common/components/ToastProvider";
+import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
+import { useListadoSeguridad } from "@/features/seguridad/comun/hooks/useListadoSeguridad";
+import type {
+  ParametrosListado,
+  ResultadoAccion,
+  ResultadoListado,
+} from "@/features/seguridad/comun/tipos";
+import type { EsquemaFormulario } from "@/features/shared/schemas/zod";
+import {
+  CampoFormulario,
+  OpcionSelect,
+  PermisosRecurso,
+  ValorFormulario,
+  ValoresFormulario,
+} from "./tipos";
+import { DialogoFormularioArancel } from "./DialogoFormularioArancel";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+/**
+ * Módulo: Común / CRUD
+ * Archivo: TablaRecurso.tsx
+ *
+ * Tabla de recurso reutilizable: listado paginado, búsqueda, alta, edición
+ * y cambio de estado. Los permisos se evalúan para ocultar botones, pero
+ * cada Server Action vuelve a validarlos antes de escribir.
+ */
+export function TablaRecursoArancel<T extends { id: string; estado: string }>({
+  cargar,
+  columnas,
+  campos,
+  valoresIniciales,
+  esquema,
+  crear,
+  actualizar,
+  cambiarEstado,
+  permisos,
+  etiquetaCrear,
+  etiquetaEntidad,
+  searchPlaceholder,
+  extraToolbar,
+  toolbarActions,
+  filtrosDinamicos,
+  tituloFormulario,
+  mostrarRefrescar = false,
+  erroresServidorComoToast = false,
+  hideSearch = false,
+  ocultarCrear = false,
+  ocultarEditar = false,
+  ocultarEstado = false,
+  opcionesDinamicas,
+  cargandoOpciones,
+  onBuscarOpciones,
+  formularioProps,
+  accionesExtra,
+  abrirCreacionEnBloque,
+  onRowClick,
+  onVer,
+}: {
+  cargar: (parametros: ParametrosListado) => Promise<ResultadoListado<T>>;
+  columnas: GridColDef<T>[];
+  campos: CampoFormulario[];
+  valoresIniciales: (fila: T | null) => ValoresFormulario;
+  /** Esquema Zod que valida el formulario antes de enviarlo. */
+  esquema?: EsquemaFormulario;
+  crear: (valores: ValoresFormulario) => Promise<ResultadoAccion>;
+  actualizar: (
+    id: string,
+    valores: ValoresFormulario,
+  ) => Promise<ResultadoAccion>;
+  cambiarEstado: (id: string) => Promise<ResultadoAccion>;
+  permisos: PermisosRecurso;
+  etiquetaCrear: string;
+  etiquetaEntidad: string;
+  searchPlaceholder?: string;
+  extraToolbar?: React.ReactNode | ((recargar: () => void) => React.ReactNode);
+  toolbarActions?: (recargar: () => void) => React.ReactNode;
+  filtrosDinamicos?: (
+    parametros: ParametrosListado,
+    actualizarFiltro: (clave: string, valor: string | undefined) => void,
+  ) => React.ReactNode;
+  tituloFormulario?: (fila: T | null) => string;
+  /** Muestra un botón para limpiar filtros y volver a consultar el listado. */
+  mostrarRefrescar?: boolean;
+  /** Muestra errores generales devueltos por el servidor como toast. */
+  erroresServidorComoToast?: boolean;
+  /** Oculta el buscador de texto para reemplazarlo por filtros de campo. */
+  hideSearch?: boolean;
+  ocultarCrear?: boolean;
+  ocultarEditar?: boolean | ((fila: T) => boolean);
+  ocultarEstado?: boolean;
+  onVer?: (fila: T) => void;
+  /**
+   * Propiedades OPCIONALES para realizar busquedas dinamicas a traves de solicitudes
+   */
+  opcionesDinamicas?: Record<string, OpcionSelect[]>;
+  cargandoOpciones?: Record<string, boolean>;
+  onBuscarOpciones?: Record<string, (search?: string) => void | Promise<void>>;
+  formularioProps?: {
+    opcionesDinamicas?: Record<string, OpcionSelect[]>;
+    cargandoOpciones?: Record<string, boolean>;
+    onBuscarOpciones?: Record<
+      string,
+      (search?: string) => void | Promise<void>
+    >;
+    onBuscarCampo?: (
+      nombre: string,
+      valor: string,
+    ) => Promise<Partial<Record<string, ValorFormulario>> | void>;
+  };
+  accionesExtra?: (fila: T, recargar: () => void) => React.ReactNode[];
+  abrirCreacionEnBloque?: () => void;
+  onRowClick?: (parametros: GridRowParams<T>) => void;
+}) {
+  const { puede } = useSession();
+  const toast = useToast();
+  const listado = useListadoSeguridad(cargar, {
+    limit: 10,
+    sortBy: "createdAt",
+    sortOrder: "DESC",
+  });
+
+  const [formulario, setFormulario] = useState<{
+    abierto: boolean;
+    fila: T | null;
+  }>({ abierto: false, fila: null });
+  const [guardando, setGuardando] = useState(false);
+  const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
+  const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
+
+  const [porCambiarEstado, setPorCambiarEstado] = useState<T | null>(null);
+  const [cambiandoEstado, setCambiandoEstado] = useState(false);
+
+  const columnasConAcciones = useMemo<GridColDef<T>[]>(() => {
+    const hayAccionesFijas =
+      Boolean(onVer) ||
+      (puede(permisos.editar) &&
+        (typeof ocultarEditar === "function" || !ocultarEditar)) ||
+      (!ocultarEstado && puede(permisos.estado));
+    const hayAcciones = hayAccionesFijas || Boolean(accionesExtra);
+
+    if (!hayAcciones) {
+      return columnas;
+    }
+
+    return [
+      ...columnas,
+      {
+        field: "acciones",
+        type: "actions",
+        headerName: "Acciones",
+        width: 100,
+        sortable: false,
+        filterable: false,
+        getActions: (parametros) => {
+          const acciones: React.ReactNode[] = [];
+
+          const ocultarEdicion =
+            typeof ocultarEditar === "function"
+              ? ocultarEditar(parametros.row)
+              : ocultarEditar;
+          if (onVer) {
+            acciones.push(
+              <GridActionsCellItem
+                key="ver"
+                icon={<VisibilityOutlinedIcon />}
+                label="Ver"
+                onClick={() => onVer(parametros.row)}
+              />,
+            );
+          }
+          if (!ocultarEdicion && puede(permisos.editar)) {
+            acciones.push(
+              <GridActionsCellItem
+                key="editar"
+                icon={<EditOutlinedIcon />}
+                label="Editar"
+                onClick={() => {
+                  setErrorFormulario(null);
+                  setErroresCampo({});
+                  setFormulario({ abierto: true, fila: parametros.row });
+                }}
+              />,
+            );
+          }
+
+          if (!ocultarEstado && puede(permisos.estado)) {
+            acciones.push(
+              <GridActionsCellItem
+                key="estado"
+                icon={
+                  parametros.row.estado === "ACTIVO" ? (
+                    <BlockOutlinedIcon />
+                  ) : (
+                    <CheckCircleOutlineOutlinedIcon />
+                  )
+                }
+                label={
+                  parametros.row.estado === "ACTIVO" ? "Desactivar" : "Activar"
+                }
+                onClick={() => setPorCambiarEstado(parametros.row)}
+              />,
+            );
+          }
+
+          if (accionesExtra) {
+            acciones.push(...accionesExtra(parametros.row, listado.recargar));
+          }
+
+          return acciones;
+        },
+      },
+    ];
+  }, [
+    columnas,
+    permisos.editar,
+    permisos.estado,
+    puede,
+    ocultarEditar,
+    ocultarEstado,
+    accionesExtra,
+    onVer,
+    listado.recargar,
+  ]);
+
+  const guardar = async (valores: ValoresFormulario) => {
+    setGuardando(true);
+    setErrorFormulario(null);
+    const resultado = formulario.fila
+      ? await actualizar(formulario.fila.id, valores)
+      : await crear(valores);
+    setGuardando(false);
+    if (resultado.ok) {
+      toast.success(resultado.mensaje);
+      setErroresCampo({});
+      setFormulario({ abierto: false, fila: null });
+      listado.recargar();
+    } else {
+      setErroresCampo(resultado.errores ?? {});
+
+      if (erroresServidorComoToast) {
+        setErrorFormulario(null);
+        toast.error(resultado.mensaje);
+      } else {
+        setErrorFormulario(resultado.mensaje);
+      }
+    }
+  };
+
+  const confirmarEstado = async () => {
+    if (!porCambiarEstado) return;
+    setCambiandoEstado(true);
+    const resultado = await cambiarEstado(porCambiarEstado.id);
+    setCambiandoEstado(false);
+    if (resultado.ok) {
+      toast.success(resultado.mensaje);
+      setPorCambiarEstado(null);
+      listado.recargar();
+    } else {
+      toast.error(resultado.mensaje);
+    }
+  };
+
+  const titulo =
+    tituloFormulario?.(formulario.fila) ??
+    (formulario.fila
+      ? `Editar ${etiquetaEntidad}`
+      : `Nuevo ${etiquetaEntidad}`);
+  const contenidoExtraToolbar =
+    typeof extraToolbar === "function"
+      ? extraToolbar(listado.recargar)
+      : extraToolbar;
+
+  return (
+    <>
+      {listado.error ? (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {listado.error}
+        </Alert>
+      ) : null}
+
+      <DataTable<T>
+        rows={listado.filas}
+        columns={columnasConAcciones}
+        loading={listado.cargando}
+        meta={listado.paginacion}
+        search={listado.busqueda}
+        onSearchChange={listado.setBusqueda}
+        onRefresh={
+          mostrarRefrescar ? listado.limpiarFiltrosYRecargar : undefined
+        }
+        hideSearch={hideSearch}
+        searchPlaceholder={searchPlaceholder ?? "Buscar…"}
+        onPaginationChange={listado.cambiarPagina}
+        onSortChange={(modelo) =>
+          listado.cambiarOrden(
+            modelo[0]?.field,
+            modelo[0]?.sort === "asc" ? "ASC" : "DESC",
+          )
+        }
+        onCreate={
+          !ocultarCrear && puede(permisos.crear)
+            ? () => {
+                if (abrirCreacionEnBloque) {
+                  abrirCreacionEnBloque();
+                  return;
+                }
+
+                setErrorFormulario(null);
+                setErroresCampo({});
+                setFormulario({ abierto: true, fila: null });
+              }
+            : undefined
+        }
+        createLabel={etiquetaCrear}
+        toolbarActions={toolbarActions?.(listado.recargar)}
+        extraToolbar={
+          filtrosDinamicos || extraToolbar ? (
+            <>
+              {filtrosDinamicos?.(listado.parametros, listado.actualizarFiltro)}
+              {contenidoExtraToolbar}
+            </>
+          ) : undefined
+        }
+        onRowClick={onRowClick}
+      />
+
+      <DialogoFormularioArancel
+        abierto={formulario.abierto}
+        titulo={titulo}
+        campos={campos}
+        valoresIniciales={valoresIniciales(formulario.fila)}
+        guardando={guardando}
+        error={errorFormulario}
+        esquema={esquema}
+        erroresServidor={erroresCampo}
+        opcionesDinamicas={
+          formularioProps?.opcionesDinamicas ?? opcionesDinamicas
+        }
+        cargandoOpciones={formularioProps?.cargandoOpciones ?? cargandoOpciones}
+        onBuscarOpciones={formularioProps?.onBuscarOpciones ?? onBuscarOpciones}
+        onBuscarCampo={formularioProps?.onBuscarCampo}
+        textoGuardar={formulario.fila ? "Guardar cambios" : "Registrar"}
+        onCerrar={() => {
+          if (!guardando) setFormulario({ abierto: false, fila: null });
+        }}
+        onGuardar={guardar}
+      />
+
+      <ConfirmDialog
+        open={porCambiarEstado !== null}
+        title={
+          porCambiarEstado?.estado === "ACTIVO"
+            ? `Desactivar ${etiquetaEntidad}`
+            : `Activar ${etiquetaEntidad}`
+        }
+        message={
+          porCambiarEstado
+            ? `¿Confirmas ${
+                porCambiarEstado.estado === "ACTIVO" ? "desactivar" : "activar"
+              } este registro?`
+            : ""
+        }
+        confirmLabel={
+          porCambiarEstado?.estado === "ACTIVO" ? "Desactivar" : "Activar"
+        }
+        confirmColor={
+          porCambiarEstado?.estado === "ACTIVO" ? "error" : "success"
+        }
+        loading={cambiandoEstado}
+        onCancel={() => setPorCambiarEstado(null)}
+        onConfirm={confirmarEstado}
+      />
+    </>
+  );
+}

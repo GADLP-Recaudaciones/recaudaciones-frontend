@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 
-import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type {
   CampoFormulario,
   OpcionSelect,
@@ -29,6 +28,7 @@ import {
 import { listarArancelesGeneralesAction } from "../../arancel-general/acciones";
 import { listarUnidadesEjecutorasAction } from "../../unidad-ejecutora/acciones";
 import { MenuItem, TextField } from "@mui/material";
+import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 
 export enum GrupoArancelDetalle {
   VALORES = "VALORES",
@@ -87,6 +87,7 @@ export function TablaArancelesDetalle() {
         etiqueta: "N° arancel",
         requerido: true,
         maxLength: 50,
+        soloNumeros: true,
       },
       {
         nombre: "grupo",
@@ -274,12 +275,38 @@ export function TablaArancelesDetalle() {
           <EtiquetaEstado estado={parametros.row.estado} />
         ),
       },
+      {
+        field: "_user_created",
+        headerName: "Creado por",
+        minWidth: 150,
+        flex: 0.7,
+        sortable: false,
+        valueFormatter: (value) => value || "—",
+      },
+      {
+        field: "_created_at",
+        headerName: "Fecha de creación",
+        minWidth: 180,
+        flex: 0.8,
+        sortable: false,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
+      {
+        field: "_updated_at",
+        headerName: "Última actualización",
+        minWidth: 220,
+        flex: 1,
+        sortable: false,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
     ],
     [],
   );
 
   return (
-    <TablaRecurso<ArancelDetalle>
+    <TablaRecursoArancel<ArancelDetalle>
       cargar={listarArancelesDetalleAction}
       esquema={arancelDetalleSchema}
       columnas={columnas}
@@ -303,6 +330,7 @@ export function TablaArancelesDetalle() {
           <MenuItem value="INACTIVO">Inactivos</MenuItem>
         </TextField>
       )}
+      ocultarEditar={(fila) => fila.estado === "INACTIVO"}
       valoresIniciales={(fila) => ({
         arancel_general_id: fila?.arancel_general_id ?? "",
         unidad_ejecutora_id: fila?.unidad_ejecutora_id ?? "",
@@ -337,8 +365,8 @@ export function TablaArancelesDetalle() {
         unidad_ejecutora_id: cargarUnidades,
       }}
       erroresServidorComoToast
-      onRowClick={(parametros) => {
-        router.push(`${RUTAS.arancelDetalles}/${parametros.row.id}`);
+      onVer={(fila) => {
+        router.push(`${RUTAS.arancelDetalles}/${fila.id}`);
       }}
     />
   );

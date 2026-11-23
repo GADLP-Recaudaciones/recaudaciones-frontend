@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 
-import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type {
   CampoFormulario,
   OpcionSelect,
@@ -31,6 +30,7 @@ import { listarArancelesDetalleAction } from "../../detalles/acciones";
 import { texto } from "@/features/shared/schemas/campos";
 import { SelectorEstado } from "@/features/seguridad/comun/components/SelectorEstado";
 import { Stack } from "@mui/material";
+import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 
 export function TablaTarifas() {
   const toast = useToast();
@@ -178,6 +178,32 @@ export function TablaTarifas() {
           <EtiquetaEstado estado={parametros.row.estado} />
         ),
       },
+      {
+        field: "_user_created",
+        headerName: "Creado por",
+        minWidth: 150,
+        flex: 0.7,
+        sortable: false,
+        valueFormatter: (value) => value || "—",
+      },
+      {
+        field: "_created_at",
+        headerName: "Fecha de creación",
+        minWidth: 180,
+        flex: 0.8,
+        sortable: false,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
+      {
+        field: "_updated_at",
+        headerName: "Última actualización",
+        minWidth: 220,
+        flex: 1,
+        sortable: false,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
     ],
     [],
   );
@@ -224,7 +250,7 @@ export function TablaTarifas() {
   });
 
   return (
-    <TablaRecurso<ArancelTarifa>
+    <TablaRecursoArancel<ArancelTarifa>
       cargar={listarArancelesTarifasAction}
       esquema={arancelTarifaSchema}
       columnas={columnas}
@@ -257,6 +283,7 @@ export function TablaTarifas() {
         editar: PERMISOS.arancelTarifaGestionar,
         estado: PERMISOS.arancelTarifaGestionar,
       }}
+      ocultarEditar={(fila) => fila.estado === "INACTIVO"}
       etiquetaCrear="Nueva tarifa"
       etiquetaEntidad="tarifa"
       searchPlaceholder="Buscar por número de arancel..."

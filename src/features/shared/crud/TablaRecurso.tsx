@@ -165,7 +165,11 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         getActions: (parametros) => {
           const acciones: React.ReactNode[] = [];
 
-          if (!ocultarEditar && puede(permisos.editar)) {
+                    if (
+            !ocultarEditar &&
+            puede(permisos.editar) &&
+            parametros.row.estado === "ACTIVO"
+          ) {
             acciones.push(
               <GridActionsCellItem
                 key="editar"

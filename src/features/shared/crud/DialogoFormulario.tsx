@@ -92,12 +92,6 @@ export function DialogoFormulario({
   }, [erroresServidor]);
 
   const cambiar = (nombre: string, valor: ValorFormulario) => {
-<<<<<<< HEAD
-    setValores((previos) => ({
-      ...previos,
-      [nombre]: valor,
-    }));
-=======
     setValores((previos) => {
       const siguientes = { ...previos, [nombre]: valor };
       const valorOrigen = String(valor ?? "");
@@ -111,7 +105,6 @@ export function DialogoFormulario({
 
       return siguientes;
     });
->>>>>>> origin/feat/modulo-arancel
 
     setErroresCampo((previos) => {
       if (!previos[nombre]) return previos;
@@ -228,8 +221,6 @@ export function DialogoFormulario({
         <Grid container spacing={2}>
           {campos.map((campo) => {
             const valor = valores[campo.nombre];
-<<<<<<< HEAD
-=======
 
             if (
               campo.mostrarSi &&
@@ -237,7 +228,6 @@ export function DialogoFormulario({
             ) {
               return null;
             }
->>>>>>> origin/feat/modulo-arancel
             const ancho =
               campo.ancho ??
               (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);

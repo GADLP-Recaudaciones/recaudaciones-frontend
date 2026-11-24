@@ -24,26 +24,6 @@ export interface ArancelGeneralDto {
   descripcion?: string | null;
 }
 
-export interface TarifaArancel {
-  vigente_desde: string;
-  vigente_hasta: string | null;
-  monto: string;
-  estado: string;
-}
-
-export interface TipoArancel {
-  codigo: string;
-  nombre: string;
-  tipo: string;
-  grupo: string;
-}
-
-export interface UnidadEjecutora {
-  nombre: string;
-  codigo: string;
-  tipo_arancel: TipoArancel;
-}
-
 export interface ArancelGeneralDetalleResponse {
   id: string;
   nro_arancel: string;
@@ -52,8 +32,26 @@ export interface ArancelGeneralDetalleResponse {
   monto_variable: boolean;
   monto: string | null;
   estado: string;
-  unidad_ejecutora: UnidadEjecutora;
-  tarifas: TarifaArancel[];
+
+  unidad_ejecutora: {
+    nombre: string;
+    codigo: string;
+    tipo_arancel: {
+      codigo: string;
+      nombre: string;
+      tipo: string;
+      grupo: string;
+    };
+  };
+
+  tarifas: {
+    vigente_desde: string;
+    vigente_hasta: string | null;
+    monto: string;
+    estado: string;
+  }[];
+
+  requisitos: ArancelRequisitoResponse[];
 }
 
 export interface ArancelGeneralCompletoResponse {
@@ -62,5 +60,15 @@ export interface ArancelGeneralCompletoResponse {
   codigo: string;
   descripcion: string | null;
   estado: string;
+
   detalles: ArancelGeneralDetalleResponse[];
+}
+
+export interface ArancelRequisitoResponse {
+  id: string;
+  requisito_id: string;
+  nombre: string;
+  descripcion: string | null;
+  orden: number;
+  estado: string;
 }

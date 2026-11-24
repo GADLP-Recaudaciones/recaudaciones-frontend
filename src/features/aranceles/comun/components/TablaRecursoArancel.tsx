@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert } from "@mui/material";
+import { Tooltip } from "@mui/material";
 import type { GridColDef, GridRowParams } from "@mui/x-data-grid";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { DataTable } from "@/common/components/DataTable";
 import { ConfirmDialog } from "@/common/components/ConfirmDialog";
 import { useToast } from "@/common/components/ToastProvider";
@@ -26,7 +27,7 @@ import {
   ValoresFormulario,
 } from "./tipos";
 import { DialogoFormularioArancel } from "./DialogoFormularioArancel";
-import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+
 /**
  * Módulo: Común / CRUD
  * Archivo: TablaRecurso.tsx
@@ -73,7 +74,7 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
   valoresIniciales: (fila: T | null) => ValoresFormulario;
   /** Esquema Zod que valida el formulario antes de enviarlo. */
   esquema?: EsquemaFormulario;
-  crear: (valores: ValoresFormulario) => Promise<ResultadoAccion>;
+  crear?: (valores: ValoresFormulario) => Promise<ResultadoAccion>;
   actualizar: (
     id: string,
     valores: ValoresFormulario,
@@ -141,6 +142,23 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
   const [porCambiarEstado, setPorCambiarEstado] = useState<T | null>(null);
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
 
+  /**
+   * Normalizamos las columnas del padre:
+   * - `filterable` por defecto en `false`, porque el único filtrado real es
+   *   la búsqueda server-side. El menú de filtro del header aplicaba filtros
+   *   de cliente sobre la página actual, "parecía" que filtraba pero no, y
+   *   dejaba la tabla vacía hasta refrescar.
+   */
+  const columnasBase = useMemo<GridColDef<T>[]>(
+    () =>
+      columnas.map((col) => ({
+        ...col,
+        filterable: col.filterable ?? false,
+        sortable: col.sortable ?? false,
+      })),
+    [columnas],
+  );
+
   const columnasConAcciones = useMemo<GridColDef<T>[]>(() => {
     const hayAccionesFijas =
       Boolean(onVer) ||
@@ -150,11 +168,11 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
     const hayAcciones = hayAccionesFijas || Boolean(accionesExtra);
 
     if (!hayAcciones) {
-      return columnas;
+      return columnasBase;
     }
 
     return [
-      ...columnas,
+      ...columnasBase,
       {
         field: "acciones",
         type: "actions",
@@ -173,7 +191,11 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
             acciones.push(
               <GridActionsCellItem
                 key="ver"
-                icon={<VisibilityOutlinedIcon />}
+                icon={
+                  <Tooltip title="Ver detalle">
+                    <VisibilityOutlinedIcon />
+                  </Tooltip>
+                }
                 label="Ver"
                 onClick={() => onVer(parametros.row)}
               />,
@@ -183,7 +205,11 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
             acciones.push(
               <GridActionsCellItem
                 key="editar"
-                icon={<EditOutlinedIcon />}
+                icon={
+                  <Tooltip title="Editar">
+                    <EditOutlinedIcon />
+                  </Tooltip>
+                }
                 label="Editar"
                 onClick={() => {
                   setErrorFormulario(null);
@@ -195,19 +221,20 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
           }
 
           if (!ocultarEstado && puede(permisos.estado)) {
+            const esActivo = parametros.row.estado === "ACTIVO";
             acciones.push(
               <GridActionsCellItem
                 key="estado"
                 icon={
-                  parametros.row.estado === "ACTIVO" ? (
-                    <BlockOutlinedIcon />
-                  ) : (
-                    <CheckCircleOutlineOutlinedIcon />
-                  )
+                  <Tooltip title={esActivo ? "Desactivar" : "Activar"}>
+                    {esActivo ? (
+                      <BlockOutlinedIcon />
+                    ) : (
+                      <CheckCircleOutlineOutlinedIcon />
+                    )}
+                  </Tooltip>
                 }
-                label={
-                  parametros.row.estado === "ACTIVO" ? "Desactivar" : "Activar"
-                }
+                label={esActivo ? "Desactivar" : "Activar"}
                 onClick={() => setPorCambiarEstado(parametros.row)}
               />,
             );
@@ -222,7 +249,7 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
       },
     ];
   }, [
-    columnas,
+    columnasBase,
     permisos.editar,
     permisos.estado,
     puede,
@@ -236,10 +263,21 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
   const guardar = async (valores: ValoresFormulario) => {
     setGuardando(true);
     setErrorFormulario(null);
-    const resultado = formulario.fila
-      ? await actualizar(formulario.fila.id, valores)
-      : await crear(valores);
+
+    let resultado: ResultadoAccion;
+
+    if (formulario.fila) {
+      resultado = await actualizar(formulario.fila.id, valores);
+    } else if (crear) {
+      resultado = await crear(valores);
+    } else {
+      setGuardando(false);
+      toast.error("No hay acción de creación configurada.");
+      return;
+    }
+
     setGuardando(false);
+
     if (resultado.ok) {
       toast.success(resultado.mensaje);
       setErroresCampo({});
@@ -283,12 +321,6 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
 
   return (
     <>
-      {listado.error ? (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {listado.error}
-        </Alert>
-      ) : null}
-
       <DataTable<T>
         rows={listado.filas}
         columns={columnasConAcciones}
@@ -302,12 +334,17 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
         hideSearch={hideSearch}
         searchPlaceholder={searchPlaceholder ?? "Buscar…"}
         onPaginationChange={listado.cambiarPagina}
-        onSortChange={(modelo) =>
+        onSortChange={(modelo) => {
+          // Bug previo: al deseleccionar el orden (tercer clic en el header),
+          // `modelo` llega vacío y se llamaba cambiarOrden(undefined, "DESC"),
+          // lo que dejaba `sortBy` en undefined y rompía búsquedas posteriores.
+          const primero = modelo[0];
+          if (!primero?.field) return;
           listado.cambiarOrden(
-            modelo[0]?.field,
-            modelo[0]?.sort === "asc" ? "ASC" : "DESC",
-          )
-        }
+            primero.field,
+            primero.sort === "asc" ? "ASC" : "DESC",
+          );
+        }}
         onCreate={
           !ocultarCrear && puede(permisos.crear)
             ? () => {

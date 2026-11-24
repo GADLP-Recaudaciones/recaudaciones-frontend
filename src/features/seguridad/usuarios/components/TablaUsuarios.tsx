@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
@@ -20,6 +20,7 @@ import type { UsuarioSeguridad } from "../tipos";
 import { PERMISOS } from "../../comun/constantes";
 import { useSession } from "../../auth/components/SessionProvider";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
+import { SelectorEstado } from "../../comun/components/SelectorEstado";
 
 import {
   formatearFechaHora,
@@ -88,7 +89,7 @@ const CAMPOS: CampoFormulario[] = [
     maxLength: 20,
     ayuda: "Campo manual. No se obtiene desde LDAP.",
   },
-  {
+      {
     nombre: "unidad_organizacional_id",
     etiqueta: "Unidad organizacional",
     tipo: "select",
@@ -138,7 +139,7 @@ export function TablaUsuarios() {
     recargar: () => void;
   } | null>(null);
 
-  const cargarUnidades = useCallback(async (search = "") => {
+      const cargarUnidades = useCallback(async (search = "") => {
     setCargandoUnidades(true);
     try {
       const resultado = await listarUnidadesOrganizacionalesAction({
@@ -160,6 +161,18 @@ export function TablaUsuarios() {
       setCargandoUnidades(false);
     }
   }, []);
+
+  // Precarga las unidades activas al montar el componente para que el
+  // select "Unidad organizacional" tenga opciones visibles desde que se
+  // abre el formulario, sin esperar a que el usuario escriba.
+  useEffect(() => {
+    void cargarUnidades("");
+  }, [cargarUnidades]);
+
+
+  useEffect(() => {
+    void cargarUnidades("");
+  }, [cargarUnidades]);
 
   const buscarUsuarioLDAP = useCallback(
     async (
@@ -310,11 +323,17 @@ export function TablaUsuarios() {
           editar: PERMISOS.usuarioEditar,
           estado: PERMISOS.usuarioEstado,
         }}
-        etiquetaCrear="Nuevo usuario"
+                etiquetaCrear="Nuevo usuario"
         etiquetaEntidad="usuario"
         searchPlaceholder="Buscar por usuario, nombre, correo o CI…"
         mostrarRefrescar
         erroresServidorComoToast
+        filtrosDinamicos={(parametros, actualizarFiltro) => (
+          <SelectorEstado
+            valor={String(parametros.status ?? "TODOS")}
+            onChange={(valor) => actualizarFiltro("status", valor)}
+          />
+        )}
         formularioProps={{
           opcionesDinamicas: {
             unidad_organizacional_id: opcionesUnidades,

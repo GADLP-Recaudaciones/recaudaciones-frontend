@@ -16,6 +16,7 @@ import type { PermisoSeguridad } from "../tipos";
 
 import { PERMISOS } from "../../comun/constantes";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
+import { SelectorEstado } from "../../comun/components/SelectorEstado";
 
 import {
   actualizarPermisoAction,
@@ -145,11 +146,17 @@ export function TablaPermisos() {
         editar: PERMISOS.permisoEditar,
         estado: PERMISOS.permisoEstado,
       }}
-      etiquetaCrear="Nuevo permiso"
+           etiquetaCrear="Nuevo permiso"
       etiquetaEntidad="permiso"
       searchPlaceholder="Buscar por código o descripción…"
       mostrarRefrescar
       erroresServidorComoToast
+      filtrosDinamicos={(parametros, actualizarFiltro) => (
+        <SelectorEstado
+          valor={String(parametros.status ?? "TODOS")}
+          onChange={(valor) => actualizarFiltro("status", valor)}
+        />
+      )}
     />
   );
 }

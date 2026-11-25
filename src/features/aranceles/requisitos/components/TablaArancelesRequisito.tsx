@@ -1,14 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Stack } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
-
-import type {
-  CampoFormulario,
-  OpcionSelect,
-  ValoresFormulario,
-} from "@/features/shared/crud/tipos";
 
 import { useToast } from "@/common/components/ToastProvider";
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
@@ -33,6 +27,11 @@ import { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
 import { listarArancelesDetalleAction } from "../../detalles/acciones";
 import { listarRequisitosCatalogoAction } from "@/features/catalogos/requisitos/acciones";
 import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
+import {
+  CampoFormulario,
+  OpcionSelect,
+  ValoresFormulario,
+} from "../../comun/components/tipos";
 
 const CAMPOS: CampoFormulario[] = [
   {
@@ -63,16 +62,15 @@ const CAMPOS: CampoFormulario[] = [
     min: 1,
     max: 32767,
     step: 1,
+    soloNumeros: true, // 👈 fuerza a que el input solo acepte dígitos
   },
 ];
 
 export function TablaArancelesRequisito() {
   const toast = useToast();
 
-  // Forzar actualización de la tabla
   const [tablaKey, setTablaKey] = useState(0);
 
-  // Opciones dinámicas
   const [opcionesDetalle, setOpcionesDetalle] = useState<OpcionSelect[]>([]);
   const [opcionesRequisitos, setOpcionesRequisitos] = useState<OpcionSelect[]>(
     [],
@@ -81,7 +79,6 @@ export function TablaArancelesRequisito() {
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
   const [cargandoRequisitos, setCargandoRequisitos] = useState(false);
 
-  // Creación en bloque
   const [bloqueAbierto, setBloqueAbierto] = useState(false);
   const [guardandoBloque, setGuardandoBloque] = useState(false);
   const [errorBloque, setErrorBloque] = useState<string | null>(null);
@@ -89,18 +86,19 @@ export function TablaArancelesRequisito() {
     {},
   );
 
-  // Cargar detalles del arancel
   const cargarDetalle = useCallback(
     async (search = "") => {
       setCargandoDetalle(true);
-
       try {
-        const resultado = await listarArancelesDetalleAction({
-          page: 1,
-          limit: 50,
-          search,
-          status: "ACTIVO",
-        });
+        const resultado = await listarArancelesDetalleAction(
+          {
+            page: 1,
+            limit: 50,
+            search,
+            status: "ACTIVO",
+          },
+          "REQUISITOS",
+        );
 
         if (!resultado.ok) {
           toast.error(resultado.mensaje);
@@ -122,11 +120,9 @@ export function TablaArancelesRequisito() {
     [toast],
   );
 
-  // Cargar requisitos
   const cargarRequisitos = useCallback(
     async (search = "") => {
       setCargandoRequisitos(true);
-
       try {
         const resultado = await listarRequisitosCatalogoAction({
           page: 1,
@@ -155,7 +151,6 @@ export function TablaArancelesRequisito() {
     [toast],
   );
 
-  // Abrir creación en bloque
   const abrirBloque = useCallback(() => {
     setErrorBloque(null);
     setErroresBloque({});
@@ -166,7 +161,6 @@ export function TablaArancelesRequisito() {
     setBloqueAbierto(true);
   }, [cargarDetalle, cargarRequisitos]);
 
-  // Columnas
   const columnas = useMemo<GridColDef<ArancelRequisito>[]>(
     () => [
       {
@@ -244,17 +238,15 @@ export function TablaArancelesRequisito() {
     [],
   );
 
-  // Valores iniciales para edición
   const valoresIniciales = useCallback(
     (fila: ArancelRequisito | null): ValoresFormulario => ({
       arancel_detalle_id: fila?.arancel_detalle_id ?? "",
       requisito_id: fila?.requisito_id ?? "",
-      orden: fila ? String(fila.orden) : "1",
+      orden: fila && fila.orden != null ? String(fila.orden) : "1",
     }),
     [],
   );
 
-  // Actualizar registro
   const actualizar = useCallback(
     async (id: string, valores: ValoresFormulario) => {
       return actualizarArancelRequisitoAction(id, {
@@ -266,12 +258,10 @@ export function TablaArancelesRequisito() {
     [],
   );
 
-  // Cambiar estado
   const cambiarEstado = useCallback(async (id: string) => {
     return cambiarEstadoArancelRequisitoAction(id);
   }, []);
 
-  // Guardar creación masiva
   const guardarBloque = async (payload: ArancelRequisitoBulkDto) => {
     setGuardandoBloque(true);
     setErrorBloque(null);
@@ -286,16 +276,12 @@ export function TablaArancelesRequisito() {
         setBloqueAbierto(false);
         setTablaKey((actual) => actual + 1);
       } else {
-        // Mostrar el error general del servidor mediante Toast.
         toast.error(resultado.mensaje);
 
-        // Si existen errores por campo, mostrarlos también.
         if (resultado.errores && Object.keys(resultado.errores).length > 0) {
-          const mensajes = Object.values(resultado.errores);
-
-          mensajes.forEach((mensaje) => {
-            toast.error(mensaje);
-          });
+          Object.values(resultado.errores).forEach((mensaje) =>
+            toast.error(mensaje),
+          );
         }
       }
     } catch {
@@ -304,6 +290,15 @@ export function TablaArancelesRequisito() {
       setGuardandoBloque(false);
     }
   };
+
+  useEffect(() => {
+    const ejecutarCargaInicial = async () => {
+      await Promise.all([cargarRequisitos(), cargarDetalle()]);
+    };
+
+    void ejecutarCargaInicial();
+  }, [cargarDetalle, cargarRequisitos]);
+
   return (
     <>
       <TablaRecursoArancel<ArancelRequisito>
@@ -313,7 +308,6 @@ export function TablaArancelesRequisito() {
         columnas={columnas}
         campos={CAMPOS}
         valoresIniciales={valoresIniciales}
-        crear={actualizarArancelRequisitoAction.bind(null, "")}
         actualizar={actualizar}
         cambiarEstado={cambiarEstado}
         ocultarEditar={(fila) => fila.estado === "INACTIVO"}

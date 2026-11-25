@@ -1,11 +1,12 @@
 import Link from "next/link";
 
-import { Box } from "@mui/material";
+import { Box, Button, Stack } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
 import { PageHeader } from "@/common/components/PageHeader";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import { exigirPermiso } from "@/features/seguridad/auth/services/guardias";
+
 import { DetalleArancel } from "@/features/aranceles/detalles/components/ArancelDetalle";
 import { buscarArancelDetallePorIdAction } from "@/features/aranceles/detalles/acciones";
 
@@ -24,67 +25,30 @@ export default async function ArancelDetallePage({ params }: Props) {
 
   const resultado = await buscarArancelDetallePorIdAction(id);
 
-  if (!resultado.ok) {
-    return (
-      <>
-        <PageHeader
-          title="Detalle de arancel"
-          subtitle="No fue posible encontrar el detalle solicitado."
-        />
-
-        <Box sx={{ mt: 2 }}>
-          <Link
-            href="/arancel/detalle"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px 16px",
-              border: "1px solid #1976d2",
-              borderRadius: "8px",
-              color: "#1976d2",
-              textDecoration: "none",
-              fontWeight: 600,
-              fontSize: "0.875rem",
-            }}
-          >
-            <ArrowBackIcon fontSize="small" />
-            Volver a detalles de arancel
-          </Link>
-        </Box>
-      </>
-    );
-  }
-
   return (
-    <>
+    <Stack spacing={3}>
       <PageHeader
         title="Detalle del arancel"
-        subtitle="Consulta la información y los requisitos del arancel seleccionado."
+        subtitle={
+          resultado.ok
+            ? "Consulta la informacion y los requisitos del arancel seleccionado."
+            : "No fue posible encontrar el detalle solicitado."
+        }
       />
 
-      <Box sx={{ mb: 3 }}>
-        <Link
-          href="/arancel/detalle"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "8px 16px",
-            border: "1px solid #1976d2",
-            borderRadius: "8px",
-            color: "#1976d2",
-            textDecoration: "none",
-            fontWeight: 600,
-            fontSize: "0.875rem",
-          }}
-        >
-          <ArrowBackIcon fontSize="small" />
-          Volver a detalles de arancel
+      <Box>
+        <Link href="/arancel/detalle">
+          <Button variant="outlined" startIcon={<ArrowBackIcon />}>
+            Volver a detalles de arancel
+          </Button>
         </Link>
       </Box>
 
-      <DetalleArancel datos={resultado.datos} />
-    </>
+      {resultado.ok ? (
+        <DetalleArancel datos={resultado.datos} />
+      ) : (
+        <Box>No se encontro el arancel solicitado.</Box>
+      )}
+    </Stack>
   );
 }

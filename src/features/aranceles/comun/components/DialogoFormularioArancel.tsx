@@ -14,6 +14,12 @@ import {
   MenuItem,
   TextField,
 } from "@mui/material";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import dayjs from "dayjs";
+import "dayjs/locale/es";
+
 import { FormModal } from "@/common/components/FormModal";
 import { LoadingButton } from "@/common/components/LoadingButton";
 import {
@@ -26,7 +32,6 @@ import type {
   ValorFormulario,
   ValoresFormulario,
 } from "./tipos";
-import { DialogoFormulario } from "@/features/shared/crud/DialogoFormulario";
 
 function aplicarDerivados(
   valores: ValoresFormulario,
@@ -101,8 +106,15 @@ export function DialogoFormularioArancel({
 
   useEffect(() => {
     if (abierto) {
+      const iniciales = aplicarDerivados(valoresIniciales, campos, new Set());
+
+      const normalizados: ValoresFormulario = {};
+      for (const [k, v] of Object.entries(iniciales)) {
+        normalizados[k] = typeof v === "number" ? String(v) : v;
+      }
+
       setTocados(new Set());
-      setValores(aplicarDerivados(valoresIniciales, campos, new Set()));
+      setValores(normalizados);
       setErroresCampo({});
       setBuscandoCampo(null);
     }
@@ -265,180 +277,231 @@ export function DialogoFormularioArancel({
           await onGuardar(valores);
         }}
       >
-        <Grid container spacing={2}>
-          {campos.map((campo) => {
-            const valor = valores[campo.nombre];
+        <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
+          <Grid container spacing={2}>
+            {campos.map((campo) => {
+              const valor = valores[campo.nombre];
 
-            if (
-              campo.mostrarSi &&
-              valores[campo.mostrarSi.campo] !== campo.mostrarSi.valor
-            ) {
-              return null;
-            }
-            const ancho =
-              campo.ancho ??
-              (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);
+              if (
+                campo.mostrarSi &&
+                valores[campo.mostrarSi.campo] !== campo.mostrarSi.valor
+              ) {
+                return null;
+              }
+              const ancho =
+                campo.ancho ??
+                (campo.tipo === "multiline" || campo.tipo === "boolean"
+                  ? 12
+                  : 6);
 
-            if (campo.tipo === "boolean") {
-              return (
-                <Grid key={campo.nombre} size={{ xs: 12 }}>
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={valor === true}
-                        onChange={(evento) =>
-                          cambiar(campo.nombre, evento.target.checked)
+              if (campo.tipo === "boolean") {
+                return (
+                  <Grid key={campo.nombre} size={{ xs: 12 }}>
+                    <FormControlLabel
+                      control={
+                        <Checkbox
+                          checked={valor === true}
+                          onChange={(evento) =>
+                            cambiar(campo.nombre, evento.target.checked)
+                          }
+                        />
+                      }
+                      label={campo.etiqueta}
+                    />
+
+                    {errorDeCampo(campo.nombre) ? (
+                      <FormHelperText error sx={{ ml: 4 }}>
+                        {errorDeCampo(campo.nombre)}
+                      </FormHelperText>
+                    ) : campo.ayuda ? (
+                      <Box
+                        sx={{ color: "text.secondary", fontSize: 12, ml: 4 }}
+                      >
+                        {campo.ayuda}
+                      </Box>
+                    ) : null}
+                  </Grid>
+                );
+              }
+
+              if (campo.tipo === "select") {
+                const opciones = campo.opcionesDinamicas
+                  ? (opcionesDinamicas?.[campo.nombre] ?? [])
+                  : (campo.opciones ?? []);
+
+                const opcionSeleccionada =
+                  opciones.find((opcion) => opcion.valor === valor) ?? null;
+
+                return (
+                  <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
+                    {campo.buscarOpciones ? (
+                      <Autocomplete
+                        fullWidth
+                        size="small"
+                        options={opciones}
+                        value={opcionSeleccionada}
+                        loading={cargandoOpciones?.[campo.nombre] ?? false}
+                        getOptionLabel={(opcion) => opcion.etiqueta}
+                        isOptionEqualToValue={(opcion, seleccionado) =>
+                          opcion.valor === seleccionado.valor
                         }
+                        onInputChange={(_, busqueda, motivo) => {
+                          if (motivo === "input") {
+                            onBuscarOpciones?.[campo.nombre]?.(busqueda);
+                          }
+                        }}
+                        onChange={(_, nuevaOpcion) =>
+                          cambiar(campo.nombre, nuevaOpcion?.valor ?? "")
+                        }
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            label={campo.etiqueta}
+                            required={campo.requerido}
+                            error={Boolean(errorDeCampo(campo.nombre))}
+                            helperText={
+                              errorDeCampo(campo.nombre) ?? campo.ayuda
+                            }
+                            placeholder={
+                              campo.placeholderBusqueda ?? "Buscar..."
+                            }
+                          />
+                        )}
+                        noOptionsText="No se encontraron resultados"
+                        loadingText="Buscando..."
                       />
-                    }
-                    label={campo.etiqueta}
-                  />
+                    ) : (
+                      <TextField
+                        select
+                        fullWidth
+                        size="small"
+                        label={campo.etiqueta}
+                        value={
+                          typeof valor === "string"
+                            ? valor
+                            : typeof valor === "number"
+                              ? String(valor)
+                              : ""
+                        }
+                        onChange={(evento) =>
+                          cambiar(campo.nombre, evento.target.value)
+                        }
+                        required={campo.requerido}
+                        error={Boolean(errorDeCampo(campo.nombre))}
+                        helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
+                      >
+                        <MenuItem value="">
+                          <em>Sin seleccionar</em>
+                        </MenuItem>
 
-                  {errorDeCampo(campo.nombre) ? (
-                    <FormHelperText error sx={{ ml: 4 }}>
-                      {errorDeCampo(campo.nombre)}
-                    </FormHelperText>
-                  ) : campo.ayuda ? (
-                    <Box sx={{ color: "text.secondary", fontSize: 12, ml: 4 }}>
-                      {campo.ayuda}
-                    </Box>
-                  ) : null}
-                </Grid>
-              );
-            }
+                        {opciones.map((opcion) => (
+                          <MenuItem key={opcion.valor} value={opcion.valor}>
+                            {opcion.etiqueta}
+                          </MenuItem>
+                        ))}
+                      </TextField>
+                    )}
+                  </Grid>
+                );
+              }
 
-            if (campo.tipo === "select") {
-              const opciones = campo.opcionesDinamicas
-                ? (opcionesDinamicas?.[campo.nombre] ?? [])
-                : (campo.opciones ?? []);
+              if (campo.tipo === "date") {
+                const valorFecha =
+                  typeof valor === "string" && valor ? dayjs(valor) : null;
 
-              const opcionSeleccionada =
-                opciones.find((opcion) => opcion.valor === valor) ?? null;
+                return (
+                  <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
+                    <DatePicker
+                      label={campo.etiqueta}
+                      value={valorFecha}
+                      onChange={(nuevaFecha) => {
+                        cambiar(
+                          campo.nombre,
+                          nuevaFecha && nuevaFecha.isValid()
+                            ? nuevaFecha.format("YYYY-MM-DD")
+                            : "",
+                        );
+                      }}
+                      slotProps={{
+                        textField: {
+                          fullWidth: true,
+                          size: "small",
+                          required: campo.requerido,
+                          error: Boolean(errorDeCampo(campo.nombre)),
+                          helperText: errorDeCampo(campo.nombre) ?? campo.ayuda,
+                          disabled:
+                            guardando ||
+                            (buscandoCampo !== null &&
+                              buscandoCampo !== campo.nombre),
+                        },
+                      }}
+                    />
+                  </Grid>
+                );
+              }
+
+              const permiteBuscar =
+                campo.buscarAlPresionarEnter && Boolean(onBuscarCampo);
 
               return (
                 <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
-                  {campo.buscarOpciones ? (
-                    <Autocomplete
-                      fullWidth
-                      size="small"
-                      options={opciones}
-                      value={opcionSeleccionada}
-                      loading={cargandoOpciones?.[campo.nombre] ?? false}
-                      getOptionLabel={(opcion) => opcion.etiqueta}
-                      isOptionEqualToValue={(opcion, seleccionado) =>
-                        opcion.valor === seleccionado.valor
-                      }
-                      onInputChange={(_, busqueda, motivo) => {
-                        if (motivo === "input") {
-                          onBuscarOpciones?.[campo.nombre]?.(busqueda);
-                        }
-                      }}
-                      onChange={(_, nuevaOpcion) =>
-                        cambiar(campo.nombre, nuevaOpcion?.valor ?? "")
-                      }
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          label={campo.etiqueta}
-                          required={campo.requerido}
-                          error={Boolean(errorDeCampo(campo.nombre))}
-                          helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
-                          placeholder={campo.placeholderBusqueda ?? "Buscar..."}
-                        />
-                      )}
-                      noOptionsText="No se encontraron resultados"
-                      loadingText="Buscando..."
-                    />
-                  ) : (
-                    <TextField
-                      select
-                      fullWidth
-                      size="small"
-                      label={campo.etiqueta}
-                      value={typeof valor === "string" ? valor : ""}
-                      onChange={(evento) =>
-                        cambiar(campo.nombre, evento.target.value)
-                      }
-                      required={campo.requerido}
-                      error={Boolean(errorDeCampo(campo.nombre))}
-                      helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
-                    >
-                      <MenuItem value="">
-                        <em>Sin seleccionar</em>
-                      </MenuItem>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label={campo.etiqueta}
+                    type={campo.tipo ?? "text"}
+                    value={typeof valor === "string" ? valor : ""}
+                    onChange={(evento) => {
+                      const valor = campo.soloNumeros
+                        ? evento.target.value.replace(/[^0-9]/g, "")
+                        : evento.target.value;
 
-                      {opciones.map((opcion) => (
-                        <MenuItem key={opcion.valor} value={opcion.valor}>
-                          {opcion.etiqueta}
-                        </MenuItem>
-                      ))}
-                    </TextField>
-                  )}
+                      cambiar(campo.nombre, valor);
+                    }}
+                    onKeyDown={(evento) => {
+                      if (
+                        evento.key === "Enter" &&
+                        permiteBuscar &&
+                        !evento.shiftKey
+                      ) {
+                        evento.preventDefault();
+                        void buscarCampo(campo.nombre);
+                      }
+                    }}
+                    required={campo.requerido}
+                    multiline={campo.tipo === "multiline"}
+                    rows={campo.tipo === "multiline" ? 3 : undefined}
+                    error={Boolean(errorDeCampo(campo.nombre))}
+                    disabled={
+                      guardando ||
+                      (buscandoCampo !== null && buscandoCampo !== campo.nombre)
+                    }
+                    slotProps={{
+                      htmlInput: {
+                        maxLength: campo.maxLength,
+                        min: campo.min,
+                        max: campo.max,
+                        step: campo.step,
+                        readOnly: campo.soloLectura,
+                      },
+                      input: {
+                        endAdornment:
+                          buscandoCampo === campo.nombre ? (
+                            <CircularProgress size={18} />
+                          ) : undefined,
+                      },
+                    }}
+                    helperText={
+                      buscandoCampo === campo.nombre
+                        ? "Buscando información en LDAP..."
+                        : (errorDeCampo(campo.nombre) ?? campo.ayuda)
+                    }
+                  />
                 </Grid>
               );
-            }
-
-            const permiteBuscar =
-              campo.buscarAlPresionarEnter && Boolean(onBuscarCampo);
-
-            return (
-              <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label={campo.etiqueta}
-                  type={campo.tipo ?? "text"}
-                  value={typeof valor === "string" ? valor : ""}
-                  onChange={(evento) => {
-                    const valor = campo.soloNumeros
-                      ? evento.target.value.replace(/[^0-9]/g, "")
-                      : evento.target.value;
-
-                    cambiar(campo.nombre, valor);
-                  }}
-                  onKeyDown={(evento) => {
-                    if (
-                      evento.key === "Enter" &&
-                      permiteBuscar &&
-                      !evento.shiftKey
-                    ) {
-                      evento.preventDefault();
-                      void buscarCampo(campo.nombre);
-                    }
-                  }}
-                  required={campo.requerido}
-                  multiline={campo.tipo === "multiline"}
-                  rows={campo.tipo === "multiline" ? 3 : undefined}
-                  error={Boolean(errorDeCampo(campo.nombre))}
-                  disabled={
-                    guardando ||
-                    (buscandoCampo !== null && buscandoCampo !== campo.nombre)
-                  }
-                  slotProps={{
-                    htmlInput: {
-                      maxLength: campo.maxLength,
-                      min: campo.min,
-                      max: campo.max,
-                      step: campo.step,
-                      readOnly: campo.soloLectura,
-                    },
-                    input: {
-                      endAdornment:
-                        buscandoCampo === campo.nombre ? (
-                          <CircularProgress size={18} />
-                        ) : undefined,
-                    },
-                  }}
-                  helperText={
-                    buscandoCampo === campo.nombre
-                      ? "Buscando información en LDAP..."
-                      : (errorDeCampo(campo.nombre) ?? campo.ayuda)
-                  }
-                />
-              </Grid>
-            );
-          })}
-        </Grid>
+            })}
+          </Grid>
+        </LocalizationProvider>
       </Box>
     </FormModal>
   );

@@ -247,8 +247,8 @@ export function TablaArancelesDetalle() {
         sortable: false,
         valueGetter: (_valor, fila) =>
           fila.grupo === GrupoArancelDetalle.REQUISITOS
-            ? "Requisitos"
-            : "Valores",
+            ? "REQUISITOS"
+            : "VALORES",
       },
       {
         field: "monto_variable",

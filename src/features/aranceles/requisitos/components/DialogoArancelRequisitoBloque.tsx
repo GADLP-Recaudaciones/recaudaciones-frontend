@@ -20,7 +20,6 @@ import type { ArancelRequisitoBulkDto } from "../tipos";
 
 type Fila = {
   requisito_id: string;
-  orden: number;
 };
 
 type Props = {
@@ -38,7 +37,7 @@ type Props = {
   onGuardar: (payload: ArancelRequisitoBulkDto) => Promise<void>;
 };
 
-const FILA_INICIAL: Fila[] = [{ requisito_id: "", orden: 1 }];
+const FILA_INICIAL: Fila[] = [{ requisito_id: "" }];
 
 export function DialogoArancelRequisitoBloque({
   abierto,
@@ -65,25 +64,12 @@ export function DialogoArancelRequisitoBloque({
   };
 
   const agregarFila = () => {
-    setFilas((prev) => [
-      ...prev,
-      {
-        requisito_id: "",
-        orden: prev.length + 1,
-      },
-    ]);
+    setFilas((prev) => [...prev, { requisito_id: "" }]);
     setErrorLocal(null);
   };
 
   const quitarFila = (index: number) => {
-    setFilas((prev) =>
-      prev
-        .filter((_, i) => i !== index)
-        .map((fila, i) => ({
-          ...fila,
-          orden: i + 1,
-        })),
-    );
+    setFilas((prev) => prev.filter((_, i) => i !== index));
     setErrorLocal(null);
   };
 
@@ -96,7 +82,7 @@ export function DialogoArancelRequisitoBloque({
 
   const reiniciarFormulario = () => {
     setArancelDetalleId("");
-    setFilas([{ requisito_id: "", orden: 1 }]);
+    setFilas([{ requisito_id: "" }]);
     setErrorLocal(null);
   };
 
@@ -131,13 +117,12 @@ export function DialogoArancelRequisitoBloque({
     try {
       await onGuardar({
         arancel_detalle_id: arancelDetalleId,
-        requisitos: filas.map((fila, index) => ({
+        requisitos: filas.map((fila) => ({
           requisito_id: fila.requisito_id,
-          orden: index + 1,
+          // 👇 sin orden: lo calcula el backend
         })),
       });
 
-      // Limpiar formulario después del registro exitoso
       reiniciarFormulario();
       onCerrar();
     } catch {
@@ -191,8 +176,7 @@ export function DialogoArancelRequisitoBloque({
               key={index}
               sx={{
                 display: "flex",
-                flexDirection: { xs: "column", sm: "row" },
-                alignItems: { xs: "stretch", sm: "center" },
+                alignItems: "center",
                 gap: 1,
                 width: "100%",
               }}
@@ -241,30 +225,12 @@ export function DialogoArancelRequisitoBloque({
                 )}
               />
 
-              <TextField
-                label="Orden"
-                type="number"
-                value={fila.orden === 0 ? "" : fila.orden}
-                onChange={(e) =>
-                  actualizarFila(index, {
-                    orden: e.target.value === "" ? 0 : Number(e.target.value),
-                  })
-                }
-                sx={{ width: { xs: "100%", sm: 130 }, flexShrink: 0 }}
-                required
-                error={Boolean(erroresCampo[`requisitos.${index}.orden`])}
-                helperText={erroresCampo[`requisitos.${index}.orden`]}
-              />
-
               <IconButton
                 color="error"
                 aria-label={`Eliminar requisito ${index + 1}`}
                 onClick={() => quitarFila(index)}
                 disabled={filas.length === 1 || guardando}
-                sx={{
-                  alignSelf: { xs: "flex-end", sm: "center" },
-                  fontSize: 22,
-                }}
+                sx={{ fontSize: 22 }}
               >
                 ×
               </IconButton>

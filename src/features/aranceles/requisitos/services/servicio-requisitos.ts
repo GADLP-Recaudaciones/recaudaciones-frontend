@@ -10,6 +10,7 @@ import type {
   ArancelRequisito,
   ArancelRequisitoDto,
   ArancelRequisitoBulkDto,
+  ArancelRequisitoUpdateDto,
 } from "../tipos";
 
 async function listar<T>(
@@ -96,7 +97,7 @@ export function crearArancelRequisitoEnBloque(
 export function actualizarArancelRequisito(
   token: string,
   id: string,
-  datos: Partial<ArancelRequisitoDto>,
+  datos: Partial<ArancelRequisitoUpdateDto>,
 ) {
   return actualizar(
     token,

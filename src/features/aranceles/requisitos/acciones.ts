@@ -3,6 +3,7 @@
 import { validarFormulario } from "@/features/shared/schemas/zod";
 import {
   arancelRequisitoBulkSchema,
+  arancelRequisitoCrearSchema,
   arancelRequisitoSchema,
 } from "./schemas/arancel-requisito.schema";
 
@@ -21,7 +22,7 @@ import {
 
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 
-import { texto, numero } from "@/features/shared/schemas/campos";
+import { texto } from "@/features/shared/schemas/campos";
 
 import type { ArancelRequisito, ArancelRequisitoBulkDto } from "./tipos";
 
@@ -52,7 +53,7 @@ export async function listarArancelesRequisitoAction(
 export async function crearArancelRequisitoAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
-  const validacion = validarFormulario(arancelRequisitoSchema, valores);
+  const validacion = validarFormulario(arancelRequisitoCrearSchema, valores);
 
   if (!validacion.ok) {
     return {
@@ -65,7 +66,6 @@ export async function crearArancelRequisitoAction(
   const datos = {
     arancel_detalle_id: texto(valores.arancel_detalle_id),
     requisito_id: texto(valores.requisito_id),
-    orden: Math.trunc(numero(valores.orden)),
   };
 
   return ejecutarAccion(
@@ -133,11 +133,13 @@ export async function actualizarArancelRequisitoAction(
       errores: validacion.errores,
     };
   }
-
+  console.log("VALORES ORIGINALES:", valores);
+  console.log("ORDEN:", valores.orden);
+  console.log("TIPO:", typeof valores.orden);
   const datos = {
     arancel_detalle_id: texto(valores.arancel_detalle_id),
     requisito_id: texto(valores.requisito_id),
-    orden: Math.trunc(numero(valores.orden)),
+    orden: Number(valores.orden),
   };
 
   return ejecutarAccion(

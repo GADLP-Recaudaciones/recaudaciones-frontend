@@ -22,6 +22,7 @@ async function listar<T>(
   parametros: ParametrosListado,
   sortBy = "_created_at",
   sortOrder: "ASC" | "DESC" = "ASC",
+  grupo?: string,
 ): Promise<Pagina<T>> {
   return solicitar<Pagina<T>>(ruta, {
     token,
@@ -30,6 +31,7 @@ async function listar<T>(
       limit: parametros.limit ?? 10,
       search: parametros.search,
       status: parametros.status ?? "TODOS",
+      ...(grupo ? { grupo } : {}),
       sortBy:
         parametros.sortBy === "createdAt"
           ? "_created_at"
@@ -103,8 +105,16 @@ async function opciones<T>(
 export function listarArancelesDetalle(
   token: string,
   parametros: ParametrosListado,
+  grupo?: string,
 ) {
-  return listar<ArancelDetalle>(token, "/arancel-detalle", parametros);
+  return listar<ArancelDetalle>(
+    token,
+    "/arancel-detalle",
+    parametros,
+    "_created_at",
+    "ASC",
+    grupo,
+  );
 }
 
 export function crearArancelDetalle(token: string, datos: ArancelDetalleDto) {

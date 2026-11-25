@@ -43,17 +43,17 @@ function obtenerMonto(valor: ValorFormulario): number | null {
 
 export async function listarArancelesDetalleAction(
   parametros: ParametrosListado,
+  grupo?: string,
 ): Promise<ResultadoListado<ArancelDetalle>> {
   const resultado = await ejecutarLectura(
     PERMISOS.arancelDetalleVer,
-    ({ token }) => listarArancelesDetalle(token, parametros),
+    ({ token }) => listarArancelesDetalle(token, parametros, grupo),
   );
 
   return resultado.ok
     ? { ok: true, pagina: resultado.datos }
     : { ok: false, mensaje: resultado.mensaje };
 }
-
 /* -----------------------------------------------------------
    Crear
 ----------------------------------------------------------- */

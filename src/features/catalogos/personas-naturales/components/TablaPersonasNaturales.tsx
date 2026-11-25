@@ -10,7 +10,10 @@ import { personaNaturalSchema } from "../schemas/persona-natural.schema";
 
 import type { GridColDef } from "@mui/x-data-grid";
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
-import type { CampoFormulario } from "@/features/shared/crud/tipos";
+import type {
+  CampoFormulario,
+  OpcionSelect,
+} from "@/features/shared/crud/tipos";
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import type { PersonaNatural } from "../tipos";
@@ -21,6 +24,18 @@ import {
   listarPersonasNaturalesAction,
 } from "../acciones";
 import { SelectorEstado } from "@/features/seguridad/comun/components/SelectorEstado";
+
+const opcionesExpedido: OpcionSelect[] = [
+  { valor: "LP", etiqueta: "La Paz" },
+  { valor: "OR", etiqueta: "Oruro" },
+  { valor: "PT", etiqueta: "Potosí" },
+  { valor: "CB", etiqueta: "Cochabamba" },
+  { valor: "SC", etiqueta: "Santa Cruz" },
+  { valor: "CH", etiqueta: "Chuquisaca" },
+  { valor: "TJ", etiqueta: "Tarija" },
+  { valor: "BE", etiqueta: "Beni" },
+  { valor: "PD", etiqueta: "Pando" },
+];
 
 export function TablaPersonasNaturales() {
   const columnas: GridColDef<PersonaNatural>[] = [
@@ -102,7 +117,12 @@ export function TablaPersonasNaturales() {
       maxLength: 30,
     },
     { nombre: "complemento", etiqueta: "Complemento", maxLength: 10 },
-    { nombre: "expedido", etiqueta: "Expedido", maxLength: 10 },
+    {
+      nombre: "expedido",
+      etiqueta: "Expedido (Departamento)",
+      tipo: "select",
+      opciones: opcionesExpedido,
+    },
     { nombre: "nombres", etiqueta: "Nombres", requerido: true, maxLength: 150 },
     {
       nombre: "apellido_paterno",

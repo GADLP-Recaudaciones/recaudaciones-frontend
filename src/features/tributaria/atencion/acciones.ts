@@ -10,11 +10,11 @@ import {
 
 export async function listarTiposTramiteAtencionAction(): Promise<ResultadoOpciones<TipoTramiteAtencion>> {
   const resultado = await ejecutarLectura(
-    PERMISOS.tipoTramiteTributarioVer,
+    PERMISOS.tipoTramiteVer,
     ({ token }) => listarTiposTramiteAtencion(token),
   );
   return resultado.ok
-    ? { ok: true, opciones: resultado.datos.items }
+    ? { ok: true, opciones: resultado.datos }
     : { ok: false, mensaje: resultado.mensaje };
 }
 
@@ -25,7 +25,7 @@ export async function listarSubtiposTramiteAtencionAction(
     return { ok: false, mensaje: "Seleccione un tipo de trámite." };
   }
   const resultado = await ejecutarLectura(
-    PERMISOS.tipoTramiteTributarioVer,
+    PERMISOS.tipoTramiteVer,
     ({ token }) => listarSubtiposTramiteAtencion(token, tipoTramiteId),
   );
   return resultado.ok

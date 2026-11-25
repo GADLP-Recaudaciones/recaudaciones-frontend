@@ -5,7 +5,7 @@ export interface Transmision {
   subtipo_tramite_nombre: string | null;
   inmueble_id: string | null;
   mueble_id: string | null;
-  fecha_hecho_generador: string;
+  fecha_hecho_generador: string | null;
   fecha_liquidacion: string | null;
   superficie_trans: string | null;
   base_imponible_doc: string | null;
@@ -18,6 +18,13 @@ export interface Transmision {
   estado: string;
   responsable_creacion: string | null;
   responsable_actualizacion: string | null;
+  tipo_tramite_id?: string | null;
+  nro_tramite?: string | null;
+  fecha_ingreso?: string | null;
+  persona_natural_id?: string | null;
+  persona_juridica_id?: string | null;
+  persona_nombre?: string | null;
+  persona_documento?: string | null;
 }
 
 export interface PaginaTransmisiones {

@@ -7,7 +7,7 @@ import { Alert, Button, Chip } from '@mui/material';
 import { DataTable } from '@/common/components/DataTable';
 import { useListadoSeguridad } from '@/features/seguridad/comun/hooks/useListadoSeguridad';
 import type { ParametrosListado } from '@/features/seguridad/comun/tipos';
-import { listarTramitesAction } from '../acciones';
+import { listarTramitesVutAction } from '../acciones';
 import type { Tramite } from '../tipos';
 
 function pasoTramite(estado: string) {
@@ -34,7 +34,7 @@ function rutaContinuar(tramite: Tramite) {
 }
 
 export function TablaTramites() {
-  const cargar = useCallback((params: ParametrosListado) => listarTramitesAction(params), []);
+  const cargar = useCallback((params: ParametrosListado) => listarTramitesVutAction(params), []);
   const listado = useListadoSeguridad<Tramite>(cargar, { limit: 10, sortBy: 'fecha_ingreso', sortOrder: 'DESC' });
   const columnas = useMemo<GridColDef<Tramite>[]>(() => [
     { field: 'nro_tramite', headerName: 'N.º trámite', minWidth: 170, flex: 0.8 },

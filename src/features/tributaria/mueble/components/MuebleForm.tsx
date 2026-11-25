@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   Box,
@@ -34,7 +34,12 @@ const VACIO = {
   anio: "",
   placa: "",
   valor: "",
-  codigo_catastral: "",
+  detalle: "",
+  eslora: "",
+  material_construccion: "",
+  potencia_motor: "",
+  cilindrada: "",
+  procedencia: "",
 };
 
 export function MuebleForm({
@@ -54,37 +59,28 @@ export function MuebleForm({
   onCerrar: () => void;
   onGuardar: (valores: Record<string, string | boolean>) => Promise<void>;
 }) {
-  const [valores, setValores] = useState<Record<string, string | boolean>>(VACIO);
+  const [valores, setValores] = useState<Record<string, string | boolean>>(() =>
+    fila
+      ? {
+          tipo_bien: fila.tipo_bien,
+          descripcion: fila.descripcion,
+          matricula: fila.matricula ?? "",
+          marca: fila.marca ?? "",
+          modelo: fila.modelo ?? "",
+          anio: fila.anio != null ? String(fila.anio) : "",
+          placa: fila.placa ?? "",
+          valor: fila.valor ?? "",
+            detalle: fila.detalle ? JSON.stringify(fila.detalle, null, 2) : "",
+          eslora: fila.eslora ?? "",
+          material_construccion: fila.material_construccion ?? "",
+          potencia_motor: fila.potencia_motor ?? "",
+          cilindrada: fila.cilindrada ?? "",
+          procedencia: fila.procedencia ?? "",
+        }
+      : VACIO,
+  );
   const [errores, setErrores] = useState<Record<string, string>>({});
   const formId = "form-mueble";
-
-  useEffect(() => {
-    if (!abierto) return;
-
-    setValores(
-      fila
-        ? {
-            tipo_bien: fila.tipo_bien,
-            descripcion: fila.descripcion,
-            matricula: fila.matricula ?? "",
-            marca: fila.marca ?? "",
-            modelo: fila.modelo ?? "",
-            anio: fila.anio != null ? String(fila.anio) : "",
-            placa: fila.placa ?? "",
-            valor: fila.valor ?? "",
-            codigo_catastral: fila.codigo_catastral ?? "",
-          }
-        : VACIO,
-    );
-
-    setErrores({});
-  }, [abierto, fila]);
-
-  useEffect(() => {
-    if (erroresServidor && Object.keys(erroresServidor).length > 0) {
-      setErrores((p) => ({ ...p, ...erroresServidor }));
-    }
-  }, [erroresServidor]);
 
   const cambiar = (nombre: string, valor: string | boolean) => {
     setValores((p) => ({ ...p, [nombre]: valor }));
@@ -157,8 +153,8 @@ export function MuebleForm({
               required
               value={valores.tipo_bien as string}
               onChange={(e) => cambiar("tipo_bien", e.target.value)}
-              error={Boolean(errores.tipo_bien)}
-              helperText={errores.tipo_bien}
+              error={Boolean(errores.tipo_bien ?? erroresServidor?.tipo_bien)}
+              helperText={errores.tipo_bien ?? erroresServidor?.tipo_bien}
             >
               {TIPOS_BIEN.map((t) => (
                 <MenuItem key={t} value={t}>
@@ -168,16 +164,16 @@ export function MuebleForm({
             </TextField>
           </Grid>
 
-          {/* Código catastral */}
+          {/* Eslora */}
           <Grid size={{ xs: 12, sm: 6 }}>
             <TextField
               fullWidth
               size="small"
-              label="Código catastral"
-              value={valores.codigo_catastral as string}
-              onChange={(e) => cambiar("codigo_catastral", e.target.value)}
-              error={Boolean(errores.codigo_catastral)}
-              helperText={errores.codigo_catastral}
+              label="Eslora"
+              value={valores.eslora as string}
+              onChange={(e) => cambiar("eslora", e.target.value)}
+              error={Boolean(errores.eslora)}
+              helperText={errores.eslora ?? "Hasta 2 decimales"}
               slotProps={{
                 htmlInput: { maxLength: 50 },
               }}
@@ -218,6 +214,58 @@ export function MuebleForm({
               slotProps={{
                 htmlInput: { maxLength: 50 },
               }}
+            />
+          </Grid>
+
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              fullWidth
+              size="small"
+              label="Material de construcción"
+              value={valores.material_construccion as string}
+              onChange={(e) => cambiar("material_construccion", e.target.value)}
+              error={Boolean(errores.material_construccion)}
+              helperText={errores.material_construccion}
+              slotProps={{ htmlInput: { maxLength: 120 } }}
+            />
+          </Grid>
+
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              fullWidth
+              size="small"
+              label="Potencia del motor"
+              value={valores.potencia_motor as string}
+              onChange={(e) => cambiar("potencia_motor", e.target.value)}
+              error={Boolean(errores.potencia_motor)}
+              helperText={errores.potencia_motor ?? "Hasta 2 decimales"}
+              slotProps={{ htmlInput: { inputMode: "decimal" } }}
+            />
+          </Grid>
+
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              fullWidth
+              size="small"
+              label="Cilindrada"
+              value={valores.cilindrada as string}
+              onChange={(e) => cambiar("cilindrada", e.target.value)}
+              error={Boolean(errores.cilindrada)}
+              helperText={errores.cilindrada ?? "Hasta 2 decimales"}
+              slotProps={{ htmlInput: { inputMode: "decimal" } }}
+            />
+          </Grid>
+
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              fullWidth
+              size="small"
+              label="Procedencia"
+              value={valores.procedencia as string}
+              onChange={(e) => cambiar("procedencia", e.target.value)}
+              error={Boolean(errores.procedencia)}
+              helperText={errores.procedencia}
+              slotProps={{ htmlInput: { maxLength: 120 } }}
             />
           </Grid>
 
@@ -299,6 +347,20 @@ export function MuebleForm({
               slotProps={{
                 htmlInput: { inputMode: "decimal" },
               }}
+            />
+          </Grid>
+
+          <Grid size={{ xs: 12 }}>
+            <TextField
+              fullWidth
+              size="small"
+              label="Detalle complementario (JSON)"
+              multiline
+              minRows={2}
+              value={valores.detalle as string}
+              onChange={(e) => cambiar("detalle", e.target.value)}
+              error={Boolean(errores.detalle)}
+              helperText={errores.detalle ?? 'Ejemplo: {"color":"ROJO","puertas":4}'}
             />
           </Grid>
         </Grid>

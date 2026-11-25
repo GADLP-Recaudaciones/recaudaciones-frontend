@@ -10,5 +10,18 @@ export const muebleSchema = z.object({
   anio: numeroOpcional("El año", { min: 1900, entero: true }),
   placa: textoOpcional("La placa", 20),
   valor: textoOpcional("El valor"),
-  codigo_catastral: textoOpcional("El código catastral", 50),
+  detalle: z.string().optional().refine((value) => {
+    if (!value?.trim()) return true;
+    try {
+      const parsed: unknown = JSON.parse(value);
+      return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed);
+    } catch {
+      return false;
+    }
+  }, "El detalle debe ser un objeto JSON válido"),
+  eslora: textoOpcional("La eslora"),
+  material_construccion: textoOpcional("El material de construcción", 120),
+  potencia_motor: textoOpcional("La potencia del motor"),
+  cilindrada: textoOpcional("La cilindrada"),
+  procedencia: textoOpcional("La procedencia", 120),
 });

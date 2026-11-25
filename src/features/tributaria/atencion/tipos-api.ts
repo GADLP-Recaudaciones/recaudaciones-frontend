@@ -1,7 +1,7 @@
 export interface TipoTramiteAtencion {
   id: string;
-  codigo: string;
   nombre: string;
+  grupo: "TRIBUTARIO";
   estado: string;
 }
 
@@ -9,7 +9,6 @@ export interface SubtipoTramiteAtencion {
   id: string;
   tipo_tramite_id: string;
   nombre: string;
-  codigo: string;
   estado: string;
 }
 

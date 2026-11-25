@@ -6,7 +6,7 @@ import { SolicitudTramiteVut } from '@/features/tramite-vut/components/Solicitud
 export const instant = false;
 
 export default async function SolicitudVutPage() {
-  await exigirModulo(MODULOS.tramites);
+  await exigirModulo(MODULOS.tramitesVutCodigos);
   return <>
     <PageHeader title="Iniciar atención VUT" subtitle="Complete la solicitud para registrar el trámite y comenzar la atención." />
     <SolicitudTramiteVut />

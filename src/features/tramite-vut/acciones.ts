@@ -3,15 +3,15 @@
 import { PERMISOS, RUTAS } from '@/features/seguridad/comun/constantes';
 import type { ParametrosListado, ResultadoListado } from '@/features/seguridad/comun/tipos';
 import { ejecutarAccionConDato, ejecutarAccion, ejecutarLectura } from '@/features/seguridad/auth/services/accion-protegida';
-import type { AdjuntoVut, ConceptoLiquidacionVut, LiquidacionVut, LineaLiquidacionVut, RespuestaCrearTramite, ResultadoAtencionVut, ResultadoConceptosLiquidacionVut, ResultadoLiquidacionVut, ResultadoTiposTramite, Tramite } from './tipos';
-import { actualizarRequisitoEntregado, avanzarTramiteVut, crearTipoTramite, crearTramite, generarLiquidacionVut, listarConceptosLiquidacionVut, listarTiposTramite, listarTramites, obtenerAtencionVut, obtenerLiquidacionVut, subirAdjunto } from './services/servicio-tramites';
+import type { AdjuntoVut, ConceptoLiquidacionVut, LiquidacionVut, LineaLiquidacionVut, RespuestaCrearTramite, ResultadoAtencionVut, ResultadoConceptosLiquidacionVut, ResultadoLiquidacionVut, Tramite } from './tipos';
+import { actualizarRequisitoEntregado, avanzarTramiteVut, crearTramite, generarLiquidacionVut, listarConceptosLiquidacionVut, listarTramitesVut, obtenerAtencionVut, obtenerLiquidacionVut, subirAdjunto } from './services/servicio-tramites';
 import { listarArancelesGeneralesAction as listarArancelesGeneralesCatalogo, obtenerArancelGeneralPorIdAction as obtenerArancelGeneralCatalogo } from '@/features/aranceles/arancel-general/acciones';
 import { listarArancelesDetalleAction as listarDetallesCatalogo } from '@/features/aranceles/detalles/acciones';
 import type { ResultadoAranceles, ResultadoArancelSeleccionado, ResultadoDetallesArancel } from './tipos';
 import { listarPagoVut, registrarPagoVut, simularConfirmacionPagoVut, type CrearPagoVut, type PagoVut } from './services/servicio-pago-vut';
 
-export async function listarTramitesAction(params: ParametrosListado): Promise<ResultadoListado<Tramite>> {
-  const r = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) => listarTramites(token, params));
+export async function listarTramitesVutAction(params: ParametrosListado): Promise<ResultadoListado<Tramite>> {
+  const r = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) => listarTramitesVut(token, params));
   return r.ok ? { ok: true, pagina: r.datos } : { ok: false, mensaje: r.mensaje };
 }
 
@@ -117,11 +117,6 @@ export async function subirAdjuntoAction(formData: FormData): Promise<
   return r.ok ? { ok: true, adjunto: r.dato, mensaje: r.mensaje } : { ok: false, mensaje: r.mensaje };
 }
 
-export async function listarTiposTramiteAction(): Promise<ResultadoTiposTramite> {
-  const r = await ejecutarLectura(PERMISOS.tipoTramiteVer, ({ token }) => listarTiposTramite(token));
-  return r.ok ? { ok: true, tipos: r.datos } : { ok: false, mensaje: r.mensaje };
-}
-
 export async function listarArancelesVutAction(): Promise<ResultadoAranceles> {
   const resultado = await listarArancelesGeneralesCatalogo({ page: 1, limit: 100, status: 'ACTIVO', sortOrder: 'ASC' });
   return resultado.ok ? { ok: true, opciones: resultado.pagina.items } : { ok: false, mensaje: resultado.mensaje };
@@ -135,15 +130,6 @@ export async function obtenerArancelVutAction(id: string): Promise<ResultadoAran
 export async function listarDetallesArancelVutAction(): Promise<ResultadoDetallesArancel> {
   const resultado = await listarDetallesCatalogo({ page: 1, limit: 100, status: 'ACTIVO', sortOrder: 'ASC' });
   return resultado.ok ? { ok: true, opciones: resultado.pagina.items } : { ok: false, mensaje: resultado.mensaje };
-}
-
-export async function crearTipoTramiteAction(data: { nombre: string; descripcion?: string }) {
-  const nombre = data.nombre.trim();
-  if (!nombre) return { ok: false as const, mensaje: 'El nombre del tipo de trámite es obligatorio.' };
-  return ejecutarAccion(PERMISOS.tipoTramiteCrear, async ({ token }) => {
-    const tipo = await crearTipoTramite(token, { nombre, descripcion: data.descripcion?.trim() || undefined });
-    return `Tipo de trámite ${tipo.nombre} registrado correctamente.`;
-  }, [RUTAS.tramiteVutTipos]);
 }
 
 export async function crearTramiteAction(data: {

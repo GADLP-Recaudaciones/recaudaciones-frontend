@@ -39,14 +39,19 @@ export const RUTAS = {
   catalogoUfv: "/catalogos/ufv",
 
   unidadesOrganizacionales: "/seguridad/unidades-organizacionales",
-  tramites: "/tramite-vut",
+  tramites: "/tramites",
+  tramitesVut: "/tramite-vut",
   tramiteVutAtencion: "/tramite-vut/atencion",
+  tramiteVutIngresos: "/tramite-vut/ingresos",
   tramiteVutExpedientes: "/tramite-vut/expedientes",
-  tramiteVutTipos: "/tramite-vut/tipos",
+  tramiteTipos: "/tramites/tipos",
   tributaria: "/tributaria",
   tributariaInmueble: "/tributaria/inmueble",
   tributariaMueble: "/tributaria/mueble",
   tributariaTipoTramite: "/tributaria/tipo-tramite",
+  tributariaSubtipoTramite: "/tributaria/subtipo-tramite",
+  tributariaRequisitos: "/tributaria/requisito-tributario",
+  tributariaAlicuota: "/tributaria/alicuota",
   // Aranceles
   arancel: "/arancel",
   arancelTipos: "/arancel/tipos",
@@ -74,6 +79,8 @@ export const MODULOS = {
   unidadesEjecutoras: "UNIDADES_EJECUTORAS",
   unidadesOrganizacionales: "UNIDADES_ORGANIZACIONALES",
   tramites: "TRAMITES",
+  tramitesVut: "TRAMITES_VUT",
+  tramitesVutCodigos: ["TRAMITES_VUT", "TRAMITESVUT"],
 } as const;
 
 /**

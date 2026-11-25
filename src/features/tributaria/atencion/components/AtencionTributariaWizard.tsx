@@ -13,9 +13,16 @@ import { DocumentosStep } from "./steps/DocumentosStep";
 import { PagoStep } from "./steps/PagoStep";
 import { ParticipantesStep, type GrupoRol, type ParticipanteAtencion } from "./steps/ParticipantesStep";
 import { PasoPendiente } from "./steps/PasoPendiente";
+import { FinalizacionStep } from "./steps/FinalizacionStep";
 import { SolicitudPersonaStep } from "./steps/SolicitudPersonaStep";
 import { ValoracionStep } from "./steps/ValoracionStep";
 import { guardarPasoTransmisionAction, obtenerTransmisionAction } from "../../transmision/acciones";
+import { iniciarAtencionTributariaAction } from "../acciones-wizard";
+
+function fechaHoyLocal(): string {
+  const ahora = new Date();
+  return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
+}
 
 function contenidoDelPaso(
   idPaso: string,
@@ -29,6 +36,11 @@ function contenidoDelPaso(
   onSubtiposTramiteChange: (opciones: SubtipoTramiteAtencion[]) => void,
   participantes: Record<GrupoRol, ParticipanteAtencion[]>,
   onParticipantesChange: (personas: Record<GrupoRol, ParticipanteAtencion[]>) => void,
+  transmisionId: string,
+  fechaIngreso: string,
+  onFechaIngresoChange: (fecha: string) => void,
+  observaciones: string,
+  onObservacionesChange: (valor: string) => void,
 ) {
   switch (idPaso) {
     case "solicitud": return (
@@ -41,13 +53,18 @@ function contenidoDelPaso(
         onSubtipoTramiteChange={onSubtipoTramiteChange}
         subtiposTramite={subtiposTramite}
         onSubtiposTramiteChange={onSubtiposTramiteChange}
+        fechaIngreso={fechaIngreso}
+        onFechaIngresoChange={onFechaIngresoChange}
+        observaciones={observaciones}
+        onObservacionesChange={onObservacionesChange}
       />
     );
-    case "bien": return <BienTransmisionStep />;
-    case "participantes": return <ParticipantesStep participantes={participantes} onChange={onParticipantesChange} />;
-    case "documentos": return <DocumentosStep />;
-    case "valoracion": return <ValoracionStep />;
+    case "documentos": return <DocumentosStep transmisionId={transmisionId} />;
+    case "participantes": return <ParticipantesStep participantes={participantes} onChange={onParticipantesChange} transmisionId={transmisionId} />;
+    case "bien_servicios": return <BienTransmisionStep />;
+    case "liquidacion": return <ValoracionStep />;
     case "pago": return <PagoStep />;
+    case "finalizacion": return <FinalizacionStep />;
     default:
       return <PasoPendiente titulo={PASOS_ATENCION.find((item) => item.id === idPaso)?.titulo ?? "Paso pendiente"} />;
   }
@@ -60,13 +77,16 @@ export function AtencionTributariaWizard({
   transmisionIdInicial?: string;
 }) {
   const wizard = useAtencionTributariaWizard();
-  const [transmisionId] = useState(transmisionIdInicial ?? "");
+  const [transmisionId, setTransmisionId] = useState(transmisionIdInicial ?? "");
   const [cargandoTransmision, setCargandoTransmision] = useState(Boolean(transmisionIdInicial));
   const [guardandoProgreso, setGuardandoProgreso] = useState(false);
   const [errorProgreso, setErrorProgreso] = useState("");
   const [solicitante, setSolicitante] = useState<PersonaSeleccionada | null>(null);
   const [tipoTramiteId, setTipoTramiteId] = useState("");
   const [subtipoTramiteId, setSubtipoTramiteId] = useState("");
+  const [fechaIngreso, setFechaIngreso] = useState(fechaHoyLocal);
+  const [observaciones, setObservaciones] = useState("");
+  const [guardandoSolicitud, setGuardandoSolicitud] = useState(false);
   const [subtiposTramite, setSubtiposTramite] = useState<SubtipoTramiteAtencion[]>([]);
   const [participantes, setParticipantes] = useState<Record<GrupoRol, ParticipanteAtencion[]>>({
     ENAJENANTE: [],
@@ -75,7 +95,7 @@ export function AtencionTributariaWizard({
   const { indice, paso, pasos, irA } = wizard;
 
   useEffect(() => {
-    if (!transmisionId) return;
+    if (!transmisionId || !transmisionIdInicial) return;
 
     let vigente = true;
     void obtenerTransmisionAction(transmisionId).then((resultado) => {
@@ -84,6 +104,19 @@ export function AtencionTributariaWizard({
         setErrorProgreso(resultado.mensaje);
         setCargandoTransmision(false);
         return;
+      }
+      const actual = resultado.transmision;
+      if (actual.tipo_tramite_id) setTipoTramiteId(actual.tipo_tramite_id);
+      setSubtipoTramiteId(actual.subtipo_tramite_id);
+      if (actual.fecha_ingreso) setFechaIngreso(actual.fecha_ingreso.slice(0, 10));
+      setObservaciones(actual.observaciones ?? "");
+      if (actual.persona_natural_id || actual.persona_juridica_id) {
+        setSolicitante({
+          id: actual.persona_natural_id ?? actual.persona_juridica_id ?? "",
+          tipo: actual.persona_natural_id ? "NATURAL" : "JURIDICA",
+          documento: actual.persona_documento ?? "",
+          nombre: actual.persona_nombre ?? "Persona seleccionada",
+        });
       }
       const pasoGuardado = pasos.findIndex(
         (item) => item.id.toUpperCase() === resultado.transmision.paso_actual,
@@ -97,15 +130,38 @@ export function AtencionTributariaWizard({
       setCargandoTransmision(false);
     });
     return () => { vigente = false; };
-  }, [irA, pasos, transmisionId]);
+  }, [irA, pasos, transmisionId, transmisionIdInicial]);
 
   async function navegarA(indiceDestino: number) {
     if (indiceDestino < 0 || indiceDestino >= pasos.length || indiceDestino === indice) return;
-    if (transmisionId) {
+    let idAtencion = transmisionId;
+    if (indice === 0 && indiceDestino === 1 && !idAtencion) {
+      if (!tipoTramiteId || !subtipoTramiteId || !solicitante || !fechaIngreso) {
+        setErrorProgreso("Seleccione el tipo y subtipo, registre la fecha y elija una persona para iniciar la atención.");
+        return;
+      }
+      setGuardandoSolicitud(true);
+      setErrorProgreso("");
+      const inicio = await iniciarAtencionTributariaAction({
+        tipo_tramite_id: tipoTramiteId,
+        subtipo_tramite_id: subtipoTramiteId,
+        ...(solicitante.tipo === "NATURAL" ? { persona_natural_id: solicitante.id } : { persona_juridica_id: solicitante.id }),
+        fecha_ingreso: fechaIngreso,
+        observaciones: observaciones.trim() || undefined,
+      });
+      setGuardandoSolicitud(false);
+      if (!inicio.ok) {
+        setErrorProgreso(inicio.mensaje);
+        return;
+      }
+      idAtencion = inicio.atencion.transmision_id;
+      setTransmisionId(idAtencion);
+    }
+    if (idAtencion) {
       setGuardandoProgreso(true);
       setErrorProgreso("");
       const resultado = await guardarPasoTransmisionAction(
-        transmisionId,
+        idAtencion,
         pasos[indiceDestino].id.toUpperCase(),
       );
       setGuardandoProgreso(false);
@@ -167,15 +223,20 @@ export function AtencionTributariaWizard({
           setSubtiposTramite,
           participantes,
           setParticipantes,
+          transmisionId,
+          fechaIngreso,
+          setFechaIngreso,
+          observaciones,
+          setObservaciones,
         )}
 
         <Paper variant="outlined" sx={{ mt: 1.5, p: 1, borderRadius: 2 }}>
           <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}>
               <Button size="small" disabled={wizard.esPrimero || guardandoProgreso || cargandoTransmision} onClick={() => void navegarA(indice - 1)}>← Paso anterior</Button>
             <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
-              {indice < 2 ? "Complete los datos para continuar." : "Paso aún no disponible"}
+              {indice === 0 ? "Complete la solicitud para continuar." : "Guarde o complete este paso para avanzar."}
             </Typography>
-              <Button size="small" variant="contained" disabled={wizard.esUltimo || guardandoProgreso || cargandoTransmision} onClick={() => void navegarA(indice + 1)}>{guardandoProgreso ? "Guardando…" : "Siguiente paso →"}</Button>
+              <Button size="small" variant="contained" disabled={wizard.esUltimo || guardandoProgreso || guardandoSolicitud || cargandoTransmision} onClick={() => void navegarA(indice + 1)}>{guardandoSolicitud ? "Registrando…" : guardandoProgreso ? "Guardando…" : "Siguiente paso →"}</Button>
           </Stack>
         </Paper>
       </Box>

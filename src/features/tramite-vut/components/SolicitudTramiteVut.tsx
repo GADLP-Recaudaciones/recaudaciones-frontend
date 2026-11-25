@@ -9,7 +9,8 @@ import { useToast } from '@/common/components/ToastProvider';
 import { PersonaCatalogoPicker, type PersonaSeleccionada } from '@/features/tributaria/atencion/components/PersonaCatalogoPicker';
 import type { ArancelGeneral } from '@/features/aranceles/arancel-general/tipos';
 import type { ArancelDetalle } from '@/features/aranceles/detalles/tipos';
-import { crearTramiteAction, listarArancelesVutAction, listarDetallesArancelVutAction, listarTiposTramiteAction } from '../acciones';
+import { listarTiposTramiteAction } from '@/features/tramites/acciones';
+import { crearTramiteAction, listarArancelesVutAction, listarDetallesArancelVutAction } from '../acciones';
 import type { TipoTramite } from '../tipos';
 
 function fechaLocalActual(): string {
@@ -37,14 +38,15 @@ export function SolicitudTramiteVut() {
 
   useEffect(() => {
     let vigente = true;
-    void Promise.all([listarTiposTramiteAction(), listarArancelesVutAction(), listarDetallesArancelVutAction()]).then(([resultadoTipos, resultadoAranceles, resultadoDetalles]) => {
+    void Promise.all([listarTiposTramiteAction('VUT'), listarArancelesVutAction(), listarDetallesArancelVutAction()]).then(([resultadoTipos, resultadoAranceles, resultadoDetalles]) => {
       if (!vigente) return;
       const errorCarga = [resultadoTipos, resultadoAranceles, resultadoDetalles].find((resultado) => !resultado.ok);
       if (errorCarga && !errorCarga.ok) setError(errorCarga.mensaje);
       else {
         if (resultadoTipos.ok) {
-          setTipos(resultadoTipos.tipos);
-          if (resultadoTipos.tipos.length === 1) setTipoId(resultadoTipos.tipos[0].id);
+          const tiposVut = resultadoTipos.tipos.filter((tipo) => tipo.grupo === 'VUT');
+          setTipos(tiposVut);
+          if (tiposVut.length === 1) setTipoId(tiposVut[0].id);
         }
         if (resultadoAranceles.ok) setAranceles(resultadoAranceles.opciones);
         if (resultadoDetalles.ok) setDetalles(resultadoDetalles.opciones);

@@ -4,7 +4,6 @@ import { exigirModulo } from '@/features/seguridad/auth/services/guardias';
 import { MODULOS, RUTAS } from '@/features/seguridad/comun/constantes';
 import AssignmentTurnedInOutlinedIcon from '@mui/icons-material/AssignmentTurnedInOutlined';
 import FolderOpenOutlinedIcon from '@mui/icons-material/FolderOpenOutlined';
-import CategoryOutlinedIcon from '@mui/icons-material/CategoryOutlined';
 
 export const instant = false;
 
@@ -21,18 +20,12 @@ const SECCIONES = [
     description: 'Consulte solicitudes y continúe con la revisión de documentos.',
     icon: <FolderOpenOutlinedIcon fontSize="large" />,
   },
-  {
-    href: RUTAS.tramiteVutTipos,
-    title: 'Tipos de atención',
-    description: 'Consulte y administre los tipos disponibles para las atenciones VUT.',
-    icon: <CategoryOutlinedIcon fontSize="large" />,
-  },
 ];
 
 export default async function TramiteVutPage() {
-  await exigirModulo(MODULOS.tramites);
+  await exigirModulo(MODULOS.tramitesVutCodigos);
   return <>
-    <PageHeader title="Trámite VUT" subtitle="Seleccione una opción para registrar y dar seguimiento a las atenciones." />
+    <PageHeader title="Trámites VUT" subtitle="Esquema tramite_vut: registre atenciones y consulte su seguimiento." />
     <DashboardCardGrid items={SECCIONES} />
   </>;
 }

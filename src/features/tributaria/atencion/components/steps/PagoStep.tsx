@@ -27,7 +27,7 @@ export function PagoStep() {
       </Paper>
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>Comprobantes y comparación SIGEP</Typography>
-        <Alert severity="info">El backend aún no expone el flujo de comprobante, contraste SIGEP y aplicación de pago para este expediente.</Alert>
+        <Alert severity="info">El backend aún no expone el flujo de comprobante, contraste SIGEP y aplicación de pago para este trámite.</Alert>
       </Paper>
     </Stack>
   );

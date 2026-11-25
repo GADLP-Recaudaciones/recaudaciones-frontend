@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Box, Button, Paper, Stack, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import { Alert, Box, Button, CircularProgress, Paper, Stack, Typography } from "@mui/material";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import { useAtencionTributariaWizard } from "../hooks/useAtencionTributariaWizard";
 import type { SubtipoTramiteAtencion } from "../tipos-api";
@@ -15,6 +15,7 @@ import { ParticipantesStep, type GrupoRol, type ParticipanteAtencion } from "./s
 import { PasoPendiente } from "./steps/PasoPendiente";
 import { SolicitudPersonaStep } from "./steps/SolicitudPersonaStep";
 import { ValoracionStep } from "./steps/ValoracionStep";
+import { guardarPasoTransmisionAction, obtenerTransmisionAction } from "../../transmision/acciones";
 
 function contenidoDelPaso(
   idPaso: string,
@@ -53,8 +54,16 @@ function contenidoDelPaso(
 }
 
 /** Orquesta navegación y presentación de los pasos de atención tributaria. */
-export function AtencionTributariaWizard() {
+export function AtencionTributariaWizard({
+  transmisionIdInicial,
+}: {
+  transmisionIdInicial?: string;
+}) {
   const wizard = useAtencionTributariaWizard();
+  const [transmisionId] = useState(transmisionIdInicial ?? "");
+  const [cargandoTransmision, setCargandoTransmision] = useState(Boolean(transmisionIdInicial));
+  const [guardandoProgreso, setGuardandoProgreso] = useState(false);
+  const [errorProgreso, setErrorProgreso] = useState("");
   const [solicitante, setSolicitante] = useState<PersonaSeleccionada | null>(null);
   const [tipoTramiteId, setTipoTramiteId] = useState("");
   const [subtipoTramiteId, setSubtipoTramiteId] = useState("");
@@ -63,7 +72,50 @@ export function AtencionTributariaWizard() {
     ENAJENANTE: [],
     ADQUIRIENTE: [],
   });
-  const { indice, paso, pasos } = wizard;
+  const { indice, paso, pasos, irA } = wizard;
+
+  useEffect(() => {
+    if (!transmisionId) return;
+
+    let vigente = true;
+    void obtenerTransmisionAction(transmisionId).then((resultado) => {
+      if (!vigente) return;
+      if (!resultado.ok) {
+        setErrorProgreso(resultado.mensaje);
+        setCargandoTransmision(false);
+        return;
+      }
+      const pasoGuardado = pasos.findIndex(
+        (item) => item.id.toUpperCase() === resultado.transmision.paso_actual,
+      );
+      if (pasoGuardado >= 0) irA(pasoGuardado);
+      setErrorProgreso("");
+      setCargandoTransmision(false);
+    }).catch(() => {
+      if (!vigente) return;
+      setErrorProgreso("No se pudo recuperar el avance de la transmisión.");
+      setCargandoTransmision(false);
+    });
+    return () => { vigente = false; };
+  }, [irA, pasos, transmisionId]);
+
+  async function navegarA(indiceDestino: number) {
+    if (indiceDestino < 0 || indiceDestino >= pasos.length || indiceDestino === indice) return;
+    if (transmisionId) {
+      setGuardandoProgreso(true);
+      setErrorProgreso("");
+      const resultado = await guardarPasoTransmisionAction(
+        transmisionId,
+        pasos[indiceDestino].id.toUpperCase(),
+      );
+      setGuardandoProgreso(false);
+      if (!resultado.ok) {
+        setErrorProgreso(resultado.mensaje);
+        return;
+      }
+    }
+    irA(indiceDestino);
+  }
 
   return (
     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "230px minmax(0, 1fr)" }, gap: 2 }}>
@@ -73,7 +125,8 @@ export function AtencionTributariaWizard() {
           {pasos.map((item, itemIndex) => (
             <Button
               key={item.id}
-              onClick={() => wizard.irA(itemIndex)}
+              onClick={() => void navegarA(itemIndex)}
+              disabled={itemIndex > indice || cargandoTransmision || guardandoProgreso}
               startIcon={itemIndex < indice ? <CheckCircleOutlineIcon color="success" /> : undefined}
               variant={itemIndex === indice ? "contained" : "text"}
               color={itemIndex === indice ? "primary" : "inherit"}
@@ -88,6 +141,16 @@ export function AtencionTributariaWizard() {
       </Paper>
 
       <Box sx={{ minWidth: 0 }}>
+        {!transmisionId && !cargandoTransmision ? (
+          <Alert severity="info" sx={{ mb: 1.5 }}>
+            Para reanudar un avance guardado, abra una transmisión desde el listado y seleccione «Continuar».
+            <Button component={Link} href="/tributaria/transmision" size="small" sx={{ ml: 1 }}>
+              Ver transmisiones
+            </Button>
+          </Alert>
+        ) : null}
+        {cargandoTransmision ? <Alert icon={<CircularProgress size={18} />} severity="info" sx={{ mb: 1.5 }}>Recuperando el paso guardado…</Alert> : null}
+        {errorProgreso ? <Alert severity="error" sx={{ mb: 1.5 }}>{errorProgreso}</Alert> : null}
         <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800 }}>PASO {indice + 1} DE {pasos.length}</Typography>
         <Typography variant="h5" sx={{ mb: 0.25, fontWeight: 750 }}>{paso.titulo}</Typography>
         <Typography color="text.secondary" sx={{ mb: 1.5 }}>{paso.descripcion}</Typography>
@@ -108,11 +171,11 @@ export function AtencionTributariaWizard() {
 
         <Paper variant="outlined" sx={{ mt: 1.5, p: 1, borderRadius: 2 }}>
           <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}>
-              <Button size="small" disabled={wizard.esPrimero} onClick={wizard.anterior}>← Paso anterior</Button>
+              <Button size="small" disabled={wizard.esPrimero || guardandoProgreso || cargandoTransmision} onClick={() => void navegarA(indice - 1)}>← Paso anterior</Button>
             <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
               {indice < 2 ? "Complete los datos para continuar." : "Paso aún no disponible"}
             </Typography>
-              <Button size="small" variant="contained" disabled={wizard.esUltimo} onClick={wizard.siguiente}>Siguiente paso →</Button>
+              <Button size="small" variant="contained" disabled={wizard.esUltimo || guardandoProgreso || cargandoTransmision} onClick={() => void navegarA(indice + 1)}>{guardandoProgreso ? "Guardando…" : "Siguiente paso →"}</Button>
           </Stack>
         </Paper>
       </Box>

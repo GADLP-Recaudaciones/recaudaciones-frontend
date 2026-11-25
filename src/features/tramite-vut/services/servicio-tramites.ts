@@ -1,0 +1,90 @@
+import 'server-only';
+import { solicitar } from '@/lib/http/cliente-seguridad';
+import type { Pagina, ParametrosListado } from '@/features/seguridad/comun/tipos';
+import type { AdjuntoVut, AtencionVut, ConceptoLiquidacionVut, LiquidacionVut, LineaLiquidacionVut, TipoTramite, Tramite } from '../tipos';
+
+export function listarTramites(token: string, params: ParametrosListado) {
+  return solicitar<Pagina<Tramite>>('/tramites', {
+    token,
+    query: {
+      page: params.page ?? 1,
+      limit: params.limit ?? 10,
+      search: params.search,
+      status: params.status ?? 'TODOS',
+      sortBy: params.sortBy ?? 'fecha_ingreso',
+      sortOrder: params.sortOrder ?? 'DESC',
+    },
+  });
+}
+
+export function listarTiposTramite(token: string) {
+  return solicitar<TipoTramite[]>('/tipos-tramite', { token });
+}
+
+export function crearTipoTramite(token: string, data: { nombre: string; descripcion?: string }) {
+  return solicitar<TipoTramite>('/tipos-tramite', { method: 'POST', token, body: data });
+}
+
+export function crearTramite(
+  token: string,
+  data: {
+    tipo_tramite_id: string;
+    arancel_detalle_id: string;
+    persona_natural_id?: string;
+    persona_juridica_id?: string;
+    fecha_ingreso: string;
+    observaciones?: string;
+  },
+) {
+  return solicitar<Tramite>('/tramites', { method: 'POST', token, body: data });
+}
+
+export function avanzarTramiteVut(
+  token: string,
+  tramiteId: string,
+  estado_tramite: 'LIQUIDACION' | 'CONCLUIDO',
+) {
+  return solicitar<Tramite>(
+    `/tramites/${encodeURIComponent(tramiteId)}/progreso`,
+    { method: 'PATCH', token, body: { estado_tramite } },
+  );
+}
+
+export function obtenerAtencionVut(token: string, id: string) {
+  return solicitar<AtencionVut>(`/tramites/${encodeURIComponent(id)}/atencion`, { token });
+}
+
+export function actualizarRequisitoEntregado(
+  token: string,
+  id: string,
+  datos: { estado_revision?: string; observacion?: string | null },
+) {
+  return solicitar<{ message: string }>(`/requisitos-entregados/${encodeURIComponent(id)}`, {
+    method: 'PATCH', token, body: datos,
+  });
+}
+
+export function subirAdjunto(token: string, formData: FormData) {
+  return solicitar<AdjuntoVut>('/tramite-vut/adjuntos', {
+    method: 'POST',
+    token,
+    body: formData,
+    timeoutMs: 60_000,
+  });
+}
+
+export function obtenerLiquidacionVut(token: string, ingresoId: string) {
+  return solicitar<LiquidacionVut | null>(`/ingresos-tramite/${encodeURIComponent(ingresoId)}/liquidacion`, { token });
+}
+
+export function listarConceptosLiquidacionVut(token: string, ingresoId: string) {
+  return solicitar<ConceptoLiquidacionVut[]>(`/ingresos-tramite/${encodeURIComponent(ingresoId)}/liquidacion/conceptos`, { token });
+}
+
+export function generarLiquidacionVut(token: string, ingresoId: string, conceptos: Pick<LineaLiquidacionVut, 'arancel_detalle_id' | 'cantidad'>[]) {
+  return solicitar<LiquidacionVut>(`/ingresos-tramite/${encodeURIComponent(ingresoId)}/liquidacion`, {
+    method: 'POST',
+    token,
+    body: { conceptos },
+  });
+}

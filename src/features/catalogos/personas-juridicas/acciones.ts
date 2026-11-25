@@ -42,14 +42,29 @@ export async function buscarPersonaJuridicaParaAtencionAction(nit: string) {
 export async function registrarPersonaJuridicaParaAtencionAction(
   datos: PersonaJuridicaDto,
 ) {
-  const validacion = personaJuridicaSchema.safeParse(datos);
+  const datosParaValidar = {
+    ...datos,
+    telefono: datos.telefono ?? "",
+    email: datos.email ?? "",
+    domicilio: datos.domicilio ?? "",
+  };
+  const validacion = personaJuridicaSchema.safeParse(datosParaValidar);
   if (!validacion.success) {
-    return { ok: false as const, mensaje: "Revise los datos obligatorios de la persona jurídica." };
+    return {
+      ok: false as const,
+      mensaje: validacion.error.issues[0]?.message ?? "Revise los datos obligatorios de la persona jurídica.",
+    };
   }
+  const datosApi: PersonaJuridicaDto = {
+    ...validacion.data,
+    telefono: validacion.data.telefono || null,
+    email: validacion.data.email || null,
+    domicilio: validacion.data.domicilio || null,
+  };
   const resultado = await ejecutarAccionConDato(
     PERMISOS.personaJuridicaGestionar,
     async ({ token }) => {
-      const creada = await crearPersonaJuridica(token, validacion.data);
+      const creada = await crearPersonaJuridica(token, datosApi);
       return { dato: creada.id, mensaje: creada.message };
     },
     [RUTAS.catalogoPersonasJuridicas],

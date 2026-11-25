@@ -25,7 +25,7 @@ export function DocumentosStep() {
           </Box>
         ))}
         <Stack direction="row" spacing={1} sx={{ mt: 2, justifyContent: "flex-end" }}>
-          <Button disabled>Observar expediente</Button><Button variant="contained" disabled>Ver qué falta</Button>
+          <Button disabled>Observar trámite</Button><Button variant="contained" disabled>Ver qué falta</Button>
         </Stack>
       </Paper>
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>

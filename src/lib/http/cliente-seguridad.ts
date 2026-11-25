@@ -36,6 +36,8 @@ export interface OpcionesSolicitud {
   token?: string;
   body?: unknown;
   query?: Record<string, ValorConsulta>;
+  /** Timeout configurable para cargas de archivos o solicitudes lentas. */
+  timeoutMs?: number;
   /**
    * En el login un 401 significa "credenciales inválidas", no "sesión
    * expirada"; esta bandera cambia esa interpretación.
@@ -167,12 +169,14 @@ export async function solicitar<T>(
     body,
     query,
     credencialesInvalidasEn401 = false,
+    timeoutMs = 8_000,
   } = opciones;
 
   const url = `${urlBase()}${ruta.startsWith("/") ? ruta : `/${ruta}`}${construirConsulta(query)}`;
 
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const esFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !esFormData) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
@@ -180,9 +184,9 @@ export async function solicitar<T>(
     response = await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : esFormData ? body : JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(8_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new ErrorServicioSeguridad();

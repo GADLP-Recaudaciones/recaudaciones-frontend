@@ -93,7 +93,7 @@ const SUBMODULOS: Submodulo[] = [
   {
     href: "/tributaria/tributario-adjunto",
     titulo: "Adjuntos tributarios",
-    descripcion: "Documentos adjuntos al expediente tributario.",
+    descripcion: "Documentos adjuntos al trámite tributario.",
     icono: <AttachFileOutlinedIcon fontSize="large" />,
   },
 ];

@@ -1,0 +1,554 @@
+'use client';
+
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Divider,
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  MenuItem,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from '@mui/material';
+import AddOutlinedIcon from '@mui/icons-material/AddOutlined';
+import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
+import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
+import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+import { ConfirmDialog } from '@/common/components/ConfirmDialog';
+import { useToast } from '@/common/components/ToastProvider';
+import { generarLiquidacionVutAction } from '../acciones';
+import type {
+  AtencionVut,
+  ConceptoLiquidacionVut,
+  LiquidacionVut,
+  LineaLiquidacionVut,
+} from '../tipos';
+
+const PASOS = [
+  'Solicitud y persona',
+  'Documentos',
+  'Liquidación',
+  'Pago',
+  'Finalización',
+];
+
+interface LineaEdicion extends LineaLiquidacionVut {
+  clave: string;
+}
+
+function moneda(valor: number | string) {
+  return new Intl.NumberFormat('es-BO', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(valor) || 0);
+}
+
+function fechaVisible(valor: string) {
+  const fecha = new Date(`${valor.slice(0, 10)}T12:00:00`);
+  return Number.isNaN(fecha.getTime())
+    ? valor
+    : fecha.toLocaleDateString('es-BO');
+}
+
+function crearLineasIniciales(
+  liquidacion: LiquidacionVut | null,
+  atencion: AtencionVut,
+  conceptos: ConceptoLiquidacionVut[],
+): LineaEdicion[] {
+  if (liquidacion) {
+    return liquidacion.detalles.map((detalle, indice) => ({
+      ...detalle,
+      clave: detalle.id ?? `guardada-${indice}`,
+    }));
+  }
+  return [
+    {
+      clave: `servicio-${atencion.servicio.id}`,
+      arancel_detalle_id: atencion.servicio.id,
+      nro_arancel: atencion.servicio.nro_arancel,
+      descripcion: atencion.servicio.descripcion,
+      cantidad: 1,
+      precio_unitario:
+        Number(
+          conceptos.find(
+            (concepto) => concepto.arancel_detalle_id === atencion.servicio.id,
+          )?.monto ?? atencion.servicio.monto,
+        ) || 0,
+    },
+  ];
+}
+
+export function LiquidacionAtencionVut({
+  atencion,
+  liquidacionInicial,
+  conceptos,
+}: {
+  atencion: AtencionVut;
+  liquidacionInicial: LiquidacionVut | null;
+  conceptos: ConceptoLiquidacionVut[];
+}) {
+  const toast = useToast();
+  const [liquidacion, setLiquidacion] = useState(liquidacionInicial);
+  const [lineas, setLineas] = useState(() =>
+    crearLineasIniciales(liquidacionInicial, atencion, conceptos),
+  );
+  const [arancelSeleccionado, setArancelSeleccionado] = useState('');
+  const [cantidadNueva, setCantidadNueva] = useState(1);
+  const [generando, setGenerando] = useState(false);
+  const [confirmacionAbierta, setConfirmacionAbierta] = useState(false);
+  const [impresionAbierta, setImpresionAbierta] = useState(false);
+  const [error, setError] = useState('');
+  const puedeGenerar = atencion.requisitos.every(
+    (requisito) => requisito.estado_revision === 'VERIFICADO',
+  );
+  const conceptoActual = conceptos.find(
+    (concepto) => concepto.arancel_detalle_id === atencion.servicio.id,
+  );
+  const total = useMemo(
+    () =>
+      lineas.reduce(
+        (suma, linea) =>
+          suma + Number(linea.precio_unitario) * (Number(linea.cantidad) || 0),
+        0,
+      ),
+    [lineas],
+  );
+
+  function agregarConcepto() {
+    const concepto = conceptos.find(
+      (item) => item.arancel_detalle_id === arancelSeleccionado,
+    );
+    if (!concepto) {
+      toast.error('Seleccione un arancel con tarifa vigente.');
+      return;
+    }
+    if (
+      lineas.some(
+        (linea) => linea.arancel_detalle_id === concepto.arancel_detalle_id,
+      )
+    ) {
+      toast.error(
+        'Ese arancel ya está en la liquidación. Aumente la cantidad de su fila.',
+      );
+      return;
+    }
+    if (!Number.isInteger(cantidadNueva) || cantidadNueva < 1) {
+      toast.error('La cantidad debe ser un número entero mayor a cero.');
+      return;
+    }
+    setLineas((actuales) => [
+      ...actuales,
+      {
+        clave: `nuevo-${Date.now()}-${actuales.length}`,
+        arancel_detalle_id: concepto.arancel_detalle_id,
+        nro_arancel: concepto.nro_arancel,
+        descripcion: concepto.descripcion,
+        cantidad: cantidadNueva,
+        precio_unitario: Number(concepto.monto),
+      },
+    ]);
+    setArancelSeleccionado('');
+    setCantidadNueva(1);
+  }
+
+  function cambiarCantidad(clave: string, cantidad: number) {
+    setLineas((actuales) =>
+      actuales.map((linea) =>
+        linea.clave === clave ? { ...linea, cantidad } : linea,
+      ),
+    );
+  }
+
+  async function generar() {
+    setGenerando(true);
+    setError('');
+    const resultado = await generarLiquidacionVutAction(
+      atencion.ingreso_tramite_id,
+      lineas.map(({ arancel_detalle_id, cantidad }) => ({
+        arancel_detalle_id,
+        cantidad: Number(cantidad),
+      })),
+    );
+    setGenerando(false);
+    setConfirmacionAbierta(false);
+    if (!resultado.ok) {
+      setError(resultado.mensaje);
+      toast.error(resultado.mensaje);
+      return;
+    }
+    setLiquidacion(resultado.liquidacion);
+    setLineas(
+      resultado.liquidacion.detalles.map((detalle, indice) => ({
+        ...detalle,
+        clave: detalle.id ?? `liquidada-${indice}`,
+      })),
+    );
+    toast.success(resultado.mensaje);
+  }
+
+  function solicitarGeneracion() {
+    if (!puedeGenerar) {
+      toast.error(
+        'Complete y verifique todos los requisitos antes de continuar.',
+      );
+      return;
+    }
+    if (
+      !lineas.length ||
+      lineas.some(
+        (linea) =>
+          !Number.isInteger(Number(linea.cantidad)) ||
+          Number(linea.cantidad) < 1,
+      )
+    ) {
+      toast.error('Agregue conceptos y verifique que cada cantidad sea válida.');
+      return;
+    }
+    setConfirmacionAbierta(true);
+  }
+
+  const fechaRecepcion = fechaVisible(atencion.tramite.fecha_ingreso);
+
+  return (
+    <>
+      <Box
+        className="vut-screen"
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', md: '220px minmax(0, 1fr)' },
+          gap: 2,
+        }}
+      >
+        <Paper variant="outlined" sx={{ p: 2, alignSelf: 'start', borderRadius: 2 }}>
+          <Typography sx={{ mb: 1.5, fontWeight: 700 }}>
+            Pasos de esta atención
+          </Typography>
+          <Stack spacing={0.5}>
+            {PASOS.map((paso, indice) => {
+              const numero = indice + 1;
+              const completado = numero < 3;
+              const activo = numero === 3;
+              const href = numero === 4 && liquidacion
+                ? `/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/pago`
+                : undefined;
+              return (
+                <Stack
+                  key={paso}
+                  component={href ? Link : 'div'}
+                  href={href}
+                  direction="row"
+                  spacing={1}
+                  sx={{
+                    alignItems: 'center',
+                    p: 1,
+                    borderRadius: 1,
+                    bgcolor: activo ? 'action.selected' : 'transparent',
+                    color: activo ? 'primary.main' : 'text.secondary',
+                    cursor: href ? 'pointer' : 'default',
+                    textDecoration: 'none',
+                  }}
+                >
+                  {completado ? (
+                    <CheckCircleOutlineOutlinedIcon fontSize="small" color="success" />
+                  ) : (
+                    <Chip
+                      size="small"
+                      label={numero}
+                      variant={activo ? 'filled' : 'outlined'}
+                      color={activo ? 'primary' : 'default'}
+                      sx={{
+                        width: 24,
+                        height: 24,
+                        '& .MuiChip-label': { px: 0 },
+                      }}
+                    />
+                  )}
+                  <Typography variant="body2" sx={{ fontWeight: activo ? 700 : 500 }}>
+                    {paso}
+                  </Typography>
+                </Stack>
+              );
+            })}
+          </Stack>
+          <Divider sx={{ my: 1.5 }} />
+          <Button
+            component={Link}
+            href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}`}
+            size="small"
+            startIcon={<ArrowBackOutlinedIcon />}
+          >
+            Ver documentos
+          </Button>
+        </Paper>
+
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800 }}>
+            PASO 3 DE 5
+          </Typography>
+          <Typography variant="h5" sx={{ fontWeight: 750, mb: 1.5 }}>
+            Liquidación
+          </Typography>
+
+          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 2 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', gap: 1 }}>
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                Arancel de la atención
+              </Typography>
+              <Chip
+                label={liquidacion ? liquidacion.estado_liquidacion : 'Por generar'}
+                color={liquidacion ? 'success' : 'warning'}
+              />
+            </Stack>
+            <Box
+              sx={{
+                mt: 2,
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: 'repeat(4, minmax(0, 1fr))' },
+                gap: 2,
+              }}
+            >
+              <Box>
+                <Typography variant="caption" color="text.secondary">ARANCEL GENERAL</Typography>
+                <Typography>{conceptoActual?.arancel_general || '—'}</Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">ARANCEL DETALLADO</Typography>
+                <Typography>{atencion.servicio.nro_arancel} · {atencion.servicio.descripcion}</Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">TARIFA POR UNIDAD</Typography>
+                <Typography>Bs {moneda(conceptoActual?.monto ?? atencion.servicio.monto ?? 0)} / Servicio</Typography>
+              </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary">FECHA DE RECEPCIÓN</Typography>
+                <Typography>{fechaRecepcion}</Typography>
+              </Box>
+            </Box>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+              La liquidación aplica las tarifas vigentes de cada arancel. El importe calculado no acredita el pago.
+            </Typography>
+          </Paper>
+
+          <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', gap: 1 }}>
+              <Box>
+                <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                  Conceptos de la liquidación
+                </Typography>
+                <Typography color="text.secondary">
+                  Agregue los aranceles que correspondan y revise cantidades y subtotales.
+                </Typography>
+              </Box>
+              <Chip label={liquidacion ? liquidacion.nro_liquidacion : 'Borrador'} color={liquidacion ? 'success' : 'warning'} />
+            </Stack>
+
+            {error ? <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert> : null}
+            {!puedeGenerar && !liquidacion ? (
+              <Alert severity="warning" sx={{ mt: 2 }}>
+                Antes de emitir la liquidación, todos los requisitos del trámite deben estar verificados.
+              </Alert>
+            ) : null}
+            {!conceptos.length && !liquidacion ? (
+              <Alert severity="warning" sx={{ mt: 2 }}>
+                No hay otros aranceles con tarifa vigente disponibles para agregar.
+              </Alert>
+            ) : null}
+
+            {!liquidacion ? (
+              <Box
+                sx={{
+                  mt: 2,
+                  display: 'grid',
+                  gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) minmax(140px, .5fr) auto' },
+                  gap: 1.5,
+                  alignItems: 'end',
+                }}
+              >
+                <TextField select fullWidth label="Concepto" value={arancelSeleccionado} onChange={(event) => setArancelSeleccionado(event.target.value)}>
+                  {conceptos.map((concepto) => (
+                    <MenuItem
+                      key={concepto.arancel_detalle_id}
+                      value={concepto.arancel_detalle_id}
+                      disabled={lineas.some((linea) => linea.arancel_detalle_id === concepto.arancel_detalle_id)}
+                    >
+                      {concepto.nro_arancel} · {concepto.descripcion} · Bs {moneda(concepto.monto)}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <TextField
+                  fullWidth
+                  label="Cantidad"
+                  type="number"
+                  slotProps={{ htmlInput: { min: 1, max: 100000, step: 1 } }}
+                  value={cantidadNueva}
+                  onChange={(event) => setCantidadNueva(Number(event.target.value))}
+                />
+                <Button variant="outlined" startIcon={<AddOutlinedIcon />} onClick={agregarConcepto} disabled={!conceptos.length}>
+                  Agregar concepto
+                </Button>
+              </Box>
+            ) : null}
+
+            {lineas.length ? (
+              <Box sx={{ width: '100%', overflowX: 'auto', mt: 2 }}>
+                <Table size="small" aria-label="Conceptos de la liquidación">
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Concepto</TableCell>
+                      <TableCell sx={{ minWidth: 130 }}>Cantidad</TableCell>
+                      <TableCell>Precio</TableCell>
+                      <TableCell>Subtotal</TableCell>
+                      {!liquidacion ? <TableCell align="right">Acciones</TableCell> : null}
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {lineas.map((linea) => (
+                      <TableRow key={linea.clave}>
+                        <TableCell>{linea.descripcion}</TableCell>
+                        <TableCell>
+                          {liquidacion ? linea.cantidad : (
+                            <TextField
+                              size="small"
+                              type="number"
+                              slotProps={{ htmlInput: { min: 1, max: 100000, step: 1 } }}
+                              value={linea.cantidad}
+                              onChange={(event) => cambiarCantidad(linea.clave, Number(event.target.value))}
+                            />
+                          )}
+                        </TableCell>
+                        <TableCell>Bs {moneda(linea.precio_unitario)}</TableCell>
+                        <TableCell>Bs {moneda(Number(linea.precio_unitario) * Number(linea.cantidad))}</TableCell>
+                        {!liquidacion ? (
+                          <TableCell align="right">
+                            <Button color="inherit" size="small" onClick={() => setLineas((actuales) => actuales.filter((item) => item.clave !== linea.clave))}>
+                              Quitar
+                            </Button>
+                          </TableCell>
+                        ) : null}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
+            ) : (
+              <Alert severity="info" sx={{ mt: 2 }}>Agregue al menos un arancel para preparar la liquidación.</Alert>
+            )}
+
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, borderTop: 1, borderColor: 'divider', mt: 2, pt: 2, gap: 1 }}
+            >
+              <Typography color="text.secondary">Total de la liquidación</Typography>
+              <Typography variant="h5" color="primary.main" sx={{ fontWeight: 800 }}>
+                Bs {moneda(liquidacion?.monto_total ?? total)}
+              </Typography>
+            </Stack>
+
+          </Paper>
+
+          <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 2 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+              <Button
+                component={Link}
+                href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}`}
+                startIcon={<ArrowBackOutlinedIcon />}
+              >
+                Volver a documentos
+              </Button>
+              <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
+                {liquidacion ? 'Liquidación registrada. Continúe al pago.' : 'Revise los conceptos antes de generar la liquidación.'}
+              </Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+                {liquidacion ? (
+                  <>
+                    <Button variant="outlined" onClick={() => setImpresionAbierta(true)} startIcon={<PrintOutlinedIcon />}>
+                      Imprimir liquidación
+                    </Button>
+                    <Button
+                      component={Link}
+                      href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/pago`}
+                      variant="contained"
+                    >
+                      Continuar al pago →
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    variant="contained"
+                    onClick={solicitarGeneracion}
+                    disabled={!puedeGenerar || generando || !lineas.length}
+                    startIcon={<ReceiptLongOutlinedIcon />}
+                  >
+                    Generar liquidación
+                  </Button>
+                )}
+              </Stack>
+            </Stack>
+          </Paper>
+        </Box>
+      </Box>
+
+      <Dialog
+        open={impresionAbierta}
+        onClose={() => setImpresionAbierta(false)}
+        fullWidth
+        maxWidth="lg"
+        slotProps={{ paper: { sx: { height: { xs: '92vh', md: '90vh' } } } }}
+      >
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          Vista previa de liquidación
+          <IconButton aria-label="Cerrar vista previa" onClick={() => setImpresionAbierta(false)}>
+            <CloseOutlinedIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 0, overflow: 'hidden' }}>
+          <Box
+            component="iframe"
+            title="Vista previa de liquidación"
+            src={`/api/tramite-vut/ingresos/${encodeURIComponent(atencion.ingreso_tramite_id)}/liquidacion/impresion`}
+            sx={{ width: '100%', height: '100%', minHeight: 500, border: 0, display: 'block' }}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={confirmacionAbierta}
+        title="Confirmar liquidación"
+        message={
+          <Stack spacing={1}>
+            <Typography variant="body2">
+              Se registrará la liquidación del trámite {atencion.tramite.nro_tramite} con {lineas.length} concepto(s).
+            </Typography>
+            <Typography sx={{ fontWeight: 800 }}>
+              Total: Bs {moneda(total)}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              Después de confirmar, los conceptos no podrán editarse desde este paso.
+            </Typography>
+          </Stack>
+        }
+        confirmLabel="Confirmar y generar"
+        confirmColor="primary"
+        maxWidth="sm"
+        loading={generando}
+        onCancel={() => setConfirmacionAbierta(false)}
+        onConfirm={() => void generar()}
+      />
+    </>
+  );
+}

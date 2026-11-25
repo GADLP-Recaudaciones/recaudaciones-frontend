@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type {
   CampoFormulario,
+  OpcionSelect,
   ValoresFormulario,
 } from "@/features/shared/crud/tipos";
 
@@ -22,6 +23,7 @@ import {
   actualizarPermisoAction,
   cambiarEstadoPermisoAction,
   crearPermisoAction,
+  listarModulosParaPermisoAction,
   listarPermisosAction,
 } from "../acciones";
 
@@ -30,9 +32,20 @@ import {
  * Archivo: TablaPermisos.tsx
  *
  * Catálogo de permisos funcionales que después se asignan a roles.
+ * Cada permiso pertenece a un módulo (`seguridad.permiso.modulo_id`).
  */
 
 const CAMPOS: CampoFormulario[] = [
+  {
+    nombre: "modulo_id",
+    etiqueta: "Módulo",
+    tipo: "select",
+    requerido: true,
+    buscarOpciones: true,
+    opcionesDinamicas: true,
+    placeholderBusqueda: "Buscar módulo por nombre o código…",
+    ayuda: "Módulo al que pertenece el permiso.",
+  },
   {
     nombre: "codigo",
     etiqueta: "Código",
@@ -51,14 +64,38 @@ const CAMPOS: CampoFormulario[] = [
 
 function valoresDe(permiso: PermisoSeguridad | null): Record<string, string> {
   return {
+    modulo_id: permiso?.modulo_id ?? "",
     codigo: permiso?.codigo ?? "",
     descripcion: permiso?.descripcion ?? "",
   };
 }
 
 export function TablaPermisos() {
+  const [opcionesModulos, setOpcionesModulos] = useState<OpcionSelect[]>([]);
+  const [cargandoModulos, setCargandoModulos] = useState(false);
+
+  const buscarModulos = async (busqueda: string = "") => {
+  setCargandoModulos(true);
+  try {
+    const opciones = await listarModulosParaPermisoAction(busqueda);
+    setOpcionesModulos(opciones);
+  } finally {
+    setCargandoModulos(false);
+  }
+};
+
   const columnas = useMemo<GridColDef<PermisoSeguridad>[]>(
     () => [
+      {
+        field: "modulo_nombre",
+        headerName: "Módulo",
+        minWidth: 200,
+        flex: 1,
+        valueGetter: (_valor, fila) =>
+          fila.modulo_nombre
+            ? `${fila.modulo_codigo} · ${fila.modulo_nombre}`
+            : "—",
+      },
       { field: "codigo", headerName: "Código", minWidth: 220, flex: 1 },
       {
         field: "descripcion",
@@ -121,12 +158,14 @@ export function TablaPermisos() {
 
   const crear = (valores: ValoresFormulario) =>
     crearPermisoAction({
+      modulo_id: texto(valores.modulo_id),
       codigo: texto(valores.codigo),
       descripcion: texto(valores.descripcion),
     });
 
   const actualizar = (id: string, valores: ValoresFormulario) =>
     actualizarPermisoAction(id, {
+      modulo_id: texto(valores.modulo_id),
       codigo: texto(valores.codigo),
       descripcion: texto(valores.descripcion),
     });
@@ -146,11 +185,16 @@ export function TablaPermisos() {
         editar: PERMISOS.permisoEditar,
         estado: PERMISOS.permisoEstado,
       }}
-           etiquetaCrear="Nuevo permiso"
+      etiquetaCrear="Nuevo permiso"
       etiquetaEntidad="permiso"
-      searchPlaceholder="Buscar por código o descripción…"
+      searchPlaceholder="Buscar por código, descripción o módulo…"
       mostrarRefrescar
       erroresServidorComoToast
+      formularioProps={{
+        opcionesDinamicas: { modulo_id: opcionesModulos },
+        cargandoOpciones: { modulo_id: cargandoModulos },
+        onBuscarOpciones: { modulo_id: buscarModulos },
+      }}
       filtrosDinamicos={(parametros, actualizarFiltro) => (
         <SelectorEstado
           valor={String(parametros.status ?? "TODOS")}

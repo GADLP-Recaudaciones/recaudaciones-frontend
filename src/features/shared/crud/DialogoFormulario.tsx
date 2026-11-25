@@ -1,8 +1,7 @@
-
 /* eslint-disable react-hooks/set-state-in-effect -- El formulario se reinicia al abrirse con otro registro. */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Autocomplete,
   Box,
@@ -99,15 +98,50 @@ export function DialogoFormulario({
   const formularioId = "formulario-recurso";
   const claveValores = JSON.stringify(valoresIniciales);
 
+  /**
+   * Marca los campos remotos que ya dispararon su carga inicial
+   * para no repetir la búsqueda cada vez que se re-renderiza el diálogo.
+   */
+  const inicializadosRef = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     if (abierto) {
       setTocados(new Set());
       setValores(aplicarDerivados(valoresIniciales, campos, new Set()));
       setErroresCampo({});
       setBuscandoCampo(null);
+      inicializadosRef.current = new Set();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto, claveValores]);
+
+  /**
+   * Carga inicial de opciones remotas: al abrir el diálogo se dispara
+   * una búsqueda vacía por cada campo `buscarOpciones` que aún no tenga
+   * opciones, para que el desplegable muestre datos sin exigir que el
+   * usuario escriba.
+   */
+  useEffect(() => {
+    if (!abierto) return;
+
+    for (const campo of campos) {
+      if (!campo.buscarOpciones) continue;
+      if (inicializadosRef.current.has(campo.nombre)) continue;
+
+      const cargador = onBuscarOpciones?.[campo.nombre];
+      if (!cargador) continue;
+
+      const yaCargado = (opcionesDinamicas?.[campo.nombre] ?? []).length > 0;
+      if (yaCargado) {
+        inicializadosRef.current.add(campo.nombre);
+        continue;
+      }
+
+      inicializadosRef.current.add(campo.nombre);
+      void cargador("");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierto, campos]);
 
   useEffect(() => {
     if (erroresServidor && Object.keys(erroresServidor).length > 0) {

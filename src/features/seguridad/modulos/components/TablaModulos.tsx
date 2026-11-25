@@ -9,8 +9,7 @@ import type {
   ValoresFormulario,
 } from "@/features/shared/crud/tipos";
 
-import { texto } from "@/features/shared/schemas/campos";
-import { normalizarCodigo } from "../../unidad-organizacional/utils/generar-codigo";
+
 
 import { moduloSchema } from "../schemas/modulo.schema";
 import type { ModuloSeguridad } from "../tipos";
@@ -26,6 +25,22 @@ import {
   crearModuloAction,
   listarModulosAction,
 } from "../acciones";
+import { texto } from "@/features/shared/schemas/campos";
+import {
+  normalizarTexto,
+} from "../../unidad-organizacional/utils/generar-codigo";
+
+/**
+ * Normaliza el código de un módulo a partir de su nombre.
+ *
+ * A diferencia de otros catálogos, aquí cada espacio se conserva como
+ * guion bajo, para que "Unidades organizacionales" quede como
+ * "UNIDADES_ORGANIZACIONALES". No se reutiliza `normalizarCodigo` porque
+ * esa utilidad elimina los espacios y otros módulos dependen de ello.
+ */
+function normalizarCodigoModulo(valor: string): string {
+  return normalizarTexto(valor).replace(/\s+/g, "_");
+}
 
 /**
  * Módulo: Seguridad / Módulos
@@ -48,10 +63,10 @@ const CAMPOS: CampoFormulario[] = [
     requerido: true,
     maxLength: 50,
     mayusculas: true,
-    derivar: (valores) => {
+        derivar: (valores) => {
       const nombre = typeof valores.nombre === "string" ? valores.nombre : "";
       if (!nombre.trim()) return "";
-      return normalizarCodigo(nombre);
+      return normalizarCodigoModulo(nombre);
     },
   },
   {
@@ -149,10 +164,10 @@ export function TablaModulos() {
     [],
   );
 
-  const crear = (valores: ValoresFormulario) =>
+    const crear = (valores: ValoresFormulario) =>
     crearModuloAction({
       nombre: texto(valores.nombre),
-      codigo: normalizarCodigo(texto(valores.codigo)),
+      codigo: normalizarCodigoModulo(texto(valores.codigo)),
       ruta: texto(valores.ruta),
       descripcion: texto(valores.descripcion),
     });
@@ -160,7 +175,7 @@ export function TablaModulos() {
   const actualizar = (id: string, valores: ValoresFormulario) =>
     actualizarModuloAction(id, {
       nombre: texto(valores.nombre),
-      codigo: normalizarCodigo(texto(valores.codigo)),
+      codigo: normalizarCodigoModulo(texto(valores.codigo)),
       ruta: texto(valores.ruta),
       descripcion: texto(valores.descripcion),
     });

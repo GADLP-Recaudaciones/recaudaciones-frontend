@@ -50,15 +50,18 @@ export interface PermisosDeRol {
   modulos: ModuloConPermisos[];
 }
 
-/** Catálogo completo de módulos y permisos activos. */
-export interface CatalogoPermisos {
-  modulos: Array<{
-    id: string;
-    nombre: string;
-    codigo: string;
-    ruta: string;
-  }>;
+/** Módulo con los permisos disponibles en el catálogo. */
+export interface ModuloConCatalogo {
+  id: string;
+  nombre: string;
+  codigo: string;
+  ruta: string;
   permisos: PermisoAsignado[];
+}
+
+/** Catálogo completo de módulos y permisos activos, agrupados por módulo. */
+export interface CatalogoPermisos {
+  modulos: ModuloConCatalogo[];
 }
 
 /**

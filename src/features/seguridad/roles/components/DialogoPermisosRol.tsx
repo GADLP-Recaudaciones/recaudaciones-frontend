@@ -35,6 +35,12 @@ import {
  *
  * Editor de la matriz rol–módulo–permiso. Por cada módulo se elige el
  * conjunto de permisos; al guardar solo se envían los módulos modificados.
+ *
+ * Cada módulo trae únicamente los permisos que le pertenecen
+ * (`seguridad.permiso.modulo_id`), evitando mostrar el catálogo global.
+ * Las burbujas seleccionadas incluyen una "x" para quitarlas sin abrir
+ * el desplegable. El primer `MenuItem` de cada módulo actúa como
+ * "Todos": marca o desmarca el conjunto completo.
  */
 
 /** Compara dos listas de IDs sin importar el orden. */
@@ -103,6 +109,36 @@ export function DialogoPermisosRol({
     setMatriz((previos) => ({ ...previos, [moduloId]: permisos }));
   };
 
+  const quitarPermiso = (moduloId: string, permisoId: string) => {
+    setMatriz((previos) => {
+      const actuales = previos[moduloId] ?? [];
+      return {
+        ...previos,
+        [moduloId]: actuales.filter((id) => id !== permisoId),
+      };
+    });
+  };
+
+  /**
+   * Alterna la selección completa de un módulo.
+   *
+   * Si todos los permisos del módulo ya están marcados, se limpian;
+   * en caso contrario, se marcan todos.
+   */
+  const alternarTodos = (moduloId: string, permisosDelModulo: string[]) => {
+    setMatriz((previos) => {
+      const actuales = previos[moduloId] ?? [];
+      const todosMarcados =
+        permisosDelModulo.length > 0 &&
+        permisosDelModulo.every((id) => actuales.includes(id));
+
+      return {
+        ...previos,
+        [moduloId]: todosMarcados ? [] : [...permisosDelModulo],
+      };
+    });
+  };
+
   const guardar = async () => {
     if (!rol || !catalogo) return;
 
@@ -132,7 +168,8 @@ export function DialogoPermisosRol({
   const sinDatos =
     !cargando &&
     catalogo !== null &&
-    (catalogo.modulos.length === 0 || catalogo.permisos.length === 0);
+    (catalogo.modulos.length === 0 ||
+      catalogo.modulos.every((modulo) => modulo.permisos.length === 0));
 
   return (
     <FormModal
@@ -178,69 +215,144 @@ export function DialogoPermisosRol({
         </Alert>
       ) : (
         <Stack divider={<Divider />} sx={{ gap: 2 }}>
-          {catalogo?.modulos.map((modulo) => (
-            <Box key={modulo.id}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                {modulo.nombre}{" "}
-                <Typography component="span" variant="caption" color="text.secondary">
-                  ({modulo.codigo} · {modulo.ruta})
-                </Typography>
-              </Typography>
+          {catalogo?.modulos.map((modulo) => {
+            const permisosDelModulo = modulo.permisos.map(
+              (permiso) => permiso.id,
+            );
+            const seleccionados = matriz[modulo.id] ?? [];
+            const todosMarcados =
+              permisosDelModulo.length > 0 &&
+              permisosDelModulo.every((id) => seleccionados.includes(id));
 
-              <FormControl fullWidth size="small" sx={{ mt: 1 }}>
-                <InputLabel id={`permisos-${modulo.id}`}>Permisos</InputLabel>
-                <Select
-                  multiple
-                  labelId={`permisos-${modulo.id}`}
-                  label="Permisos"
-                  value={matriz[modulo.id] ?? []}
-                  onChange={(evento) => {
-                    const valor = evento.target.value;
-                    cambiarModulo(
-                      modulo.id,
-                      typeof valor === "string" ? valor.split(",") : valor,
-                    );
+            return (
+              <Box key={modulo.id}>
+                                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 1,
+                    flexWrap: "wrap",
                   }}
-                  input={<OutlinedInput label="Permisos" />}
-                  renderValue={(seleccionados) => (
-                    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-                      {seleccionados.length === 0 ? (
-                        <Typography variant="body2" color="text.secondary">
-                          Sin permisos
-                        </Typography>
-                      ) : (
-                        seleccionados.map((permisoId) => {
-                          const permiso = catalogo?.permisos.find(
-                            (item) => item.id === permisoId,
-                          );
-                          return (
-                            <Chip
-                              key={permisoId}
-                              size="small"
-                              label={permiso?.codigo ?? permisoId}
-                            />
-                          );
-                        })
-                      )}
-                    </Box>
-                  )}
                 >
-                  {catalogo?.permisos.map((permiso) => (
-                    <MenuItem key={permiso.id} value={permiso.id}>
-                      <Checkbox
-                        size="small"
-                        checked={(matriz[modulo.id] ?? []).includes(permiso.id)}
-                      />
-                      <ListItemText
-                        primary={permiso.codigo}
-                        secondary={permiso.descripcion}
-                      />
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Box>
-          ))}
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    {modulo.nombre}{" "}
+                    <Typography
+                      component="span"
+                      variant="caption"
+                      color="text.secondary"
+                    >
+                      ({modulo.codigo} · {modulo.ruta})
+                    </Typography>
+                  </Typography>
+
+                  {modulo.permisos.length > 0 ? (
+                    <Button
+                      size="small"
+                      onClick={() =>
+                        alternarTodos(modulo.id, permisosDelModulo)
+                      }
+                      disabled={guardando}
+                    >
+                      {todosMarcados ? "Quitar todos" : "Seleccionar todos"}
+                    </Button>
+                  ) : null}
+                </Box>
+
+                {modulo.permisos.length === 0 ? (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mt: 1 }}
+                  >
+                    Este módulo no tiene permisos registrados.
+                  </Typography>
+                ) : (
+                  <FormControl fullWidth size="small" sx={{ mt: 1 }}>
+                    <InputLabel id={`permisos-${modulo.id}`}>
+                      Permisos
+                    </InputLabel>
+                    <Select
+                      multiple
+                      labelId={`permisos-${modulo.id}`}
+                      label="Permisos"
+                      value={seleccionados}
+                      onChange={(evento) => {
+                        const valor = evento.target.value;
+                        cambiarModulo(
+                          modulo.id,
+                          typeof valor === "string" ? valor.split(",") : valor,
+                        );
+                      }}
+                      input={<OutlinedInput label="Permisos" />}
+                      renderValue={(seleccionadosRender) => (
+                        <Box
+                          sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}
+                        >
+                          {seleccionadosRender.length === 0 ? (
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                            >
+                              Sin permisos
+                            </Typography>
+                          ) : (
+                            seleccionadosRender.map((permisoId) => {
+                              const permiso = modulo.permisos.find(
+                                (item) => item.id === permisoId,
+                              );
+                              return (
+                                <Chip
+                                  key={permisoId}
+                                  size="small"
+                                  label={permiso?.codigo ?? permisoId}
+                                  onDelete={() =>
+                                    quitarPermiso(modulo.id, permisoId)
+                                  }
+                                  onMouseDown={(evento) => {
+                                    // Evita que el Select se abra al pulsar la "x".
+                                    evento.stopPropagation();
+                                  }}
+                                />
+                              );
+                            })
+                          )}
+                        </Box>
+                      )}
+                    >
+                                            <MenuItem
+                        value=""
+                        onClick={(evento) => {
+                          // El toggle manual evita que MUI cierre el desplegable
+                          // y permite marcar/desmarcar todos los permisos del
+                          // módulo de una sola vez.
+                          evento.preventDefault();
+                          evento.stopPropagation();
+                          alternarTodos(modulo.id, permisosDelModulo);
+                        }}
+                      >
+                      
+                        
+                      </MenuItem>
+
+                      {modulo.permisos.map((permiso) => (
+                        <MenuItem key={permiso.id} value={permiso.id}>
+                          <Checkbox
+                            size="small"
+                            checked={seleccionados.includes(permiso.id)}
+                          />
+                          <ListItemText
+                            primary={permiso.codigo}
+                            secondary={permiso.descripcion}
+                          />
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                )}
+              </Box>
+            );
+          })}
         </Stack>
       )}
     </FormModal>

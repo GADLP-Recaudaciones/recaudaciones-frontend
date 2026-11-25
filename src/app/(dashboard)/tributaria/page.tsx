@@ -3,12 +3,10 @@ import { DashboardCardGrid } from "@/common/components/DashboardCardGrid";
 
 import HomeWorkOutlinedIcon from "@mui/icons-material/HomeWorkOutlined";
 import DirectionsCarOutlinedIcon from "@mui/icons-material/DirectionsCarOutlined";
-import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import AltRouteOutlinedIcon from "@mui/icons-material/AltRouteOutlined";
 import PercentOutlinedIcon from "@mui/icons-material/PercentOutlined";
 import SwapHorizOutlinedIcon from "@mui/icons-material/SwapHorizOutlined";
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
-import ChecklistOutlinedIcon from "@mui/icons-material/ChecklistOutlined";
 import RuleOutlinedIcon from "@mui/icons-material/RuleOutlined";
 import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
@@ -43,12 +41,6 @@ const SUBMODULOS: Submodulo[] = [
     icono: <DirectionsCarOutlinedIcon fontSize="large" />,
   },
   {
-    href: "/tributaria/tipo-tramite",
-    titulo: "Tipos de trámite",
-    descripcion: "Clasificación de los trámites tributarios del sistema.",
-    icono: <AssignmentOutlinedIcon fontSize="large" />,
-  },
-  {
     href: "/tributaria/subtipo-tramite",
     titulo: "Subtipos de trámite",
     descripcion: "Subtipos asociados a cada tipo de trámite tributario.",
@@ -57,31 +49,25 @@ const SUBMODULOS: Submodulo[] = [
   {
     href: "/tributaria/alicuota",
     titulo: "Alícuotas",
-    descripcion: "Porcentajes aplicables al cálculo tributario.",
+    descripcion: "Alícuotas por parentesco y tipo de trámite tributario.",
     icono: <PercentOutlinedIcon fontSize="large" />,
   },
   {
     href: "/tributaria/transmision",
-    titulo: "Transmisiones",
-    descripcion: "Transmisiones patrimoniales de bienes.",
+    titulo: "Liquidaciones",
+    descripcion: "Liquidaciones tributarias asociadas a un trámite y un bien.",
     icono: <SwapHorizOutlinedIcon fontSize="large" />,
   },
   {
     href: "/tributaria/sujeto-transmision",
-    titulo: "Sujetos de transmisión",
-    descripcion: "Personas intervinientes en una transmisión.",
+    titulo: "Actuantes de operación",
+    descripcion: "Personas que intervienen en una operación tributaria.",
     icono: <PeopleAltOutlinedIcon fontSize="large" />,
-  },
-  {
-    href: "/tributaria/requisito-transmision",
-    titulo: "Requisitos de transmisión",
-    descripcion: "Documentos exigidos por transmisión.",
-    icono: <ChecklistOutlinedIcon fontSize="large" />,
   },
   {
     href: "/tributaria/requisito-tributario",
     titulo: "Requisitos tributarios",
-    descripcion: "Requisitos documentales del área tributaria.",
+    descripcion: "Requisitos documentales configurados para cada tipo de trámite.",
     icono: <RuleOutlinedIcon fontSize="large" />,
   },
   {

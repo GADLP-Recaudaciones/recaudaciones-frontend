@@ -9,7 +9,7 @@ import { LiquidacionAtencionVut } from '@/features/tramite-vut/components/Liquid
 export const instant = false;
 
 export default async function LiquidacionVutPage({ params }: { params: Promise<{ id: string }> }) {
-  await exigirModulo(MODULOS.tramites);
+  await exigirModulo(MODULOS.tramitesVutCodigos);
   const { id } = await params;
   const atencionResult = await obtenerAtencionVutAction(id);
 

@@ -9,7 +9,7 @@ export function BienTransmisionStep() {
   return (
     <Stack spacing={2}>
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-        <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>¿Qué bien se transmite?</Typography>
+        <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>Bien y servicios</Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
           <TextField select label="Clase de bien" required value={claseBien} onChange={(e) => setClaseBien(e.target.value)}>
             <MenuItem value="INMUEBLE">Inmueble</MenuItem><MenuItem value="MUEBLE">Mueble u otro bien</MenuItem>

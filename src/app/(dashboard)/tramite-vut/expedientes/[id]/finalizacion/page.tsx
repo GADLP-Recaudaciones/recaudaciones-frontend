@@ -15,7 +15,7 @@ function moneda(valor: string) {
 }
 
 export default async function FinalizacionVutPage({ params }: { params: Promise<{ id: string }> }) {
-  await exigirModulo(MODULOS.tramites);
+  await exigirModulo(MODULOS.tramitesVutCodigos);
   const { id } = await params;
   const atencionResultado = await obtenerAtencionVutAction(id);
   if (!atencionResultado.ok) {

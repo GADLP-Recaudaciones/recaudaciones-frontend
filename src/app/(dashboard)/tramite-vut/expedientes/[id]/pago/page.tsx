@@ -10,7 +10,7 @@ import { PagoAtencionVut } from '@/features/tramite-vut/components/PagoAtencionV
 export const instant = false;
 
 export default async function PagoVutPage({ params }: { params: Promise<{ id: string }> }) {
-  await exigirModulo(MODULOS.tramites);
+  await exigirModulo(MODULOS.tramitesVutCodigos);
   const { id } = await params;
   const atencionResultado = await obtenerAtencionVutAction(id);
   if (!atencionResultado.ok) {

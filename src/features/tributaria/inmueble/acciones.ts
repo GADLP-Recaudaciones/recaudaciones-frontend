@@ -14,27 +14,27 @@ import {
 } from "@/features/seguridad/auth/services/accion-protegida";
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { numero, texto } from "@/features/shared/schemas/campos";
-import type { Inmueble, InmuebleDto, SubtipoTramiteOpcion } from "./tipos";
+import type { Inmueble, InmuebleDto } from "./tipos";
 import {
   actualizarInmueble,
   cambiarEstadoInmueble,
   crearInmueble,
   listarInmuebles,
-  opcionesSubtipos,
 } from "./services/servicio-inmuebles";
 
 function construirDto(valores: Record<string, ValorFormulario>): InmuebleDto {
   return {
-    subtipo_tramite_id: texto(valores.subtipo_tramite_id),
     codigo_catastral: texto(valores.codigo_catastral) || null,
     folio_real: texto(valores.folio_real) || null,
     direccion: texto(valores.direccion),
+    superficie_transferida: texto(valores.superficie_transferida) || null,
     localidad: texto(valores.localidad) || null,
-    urbano_rural: texto(valores.urbano_rural),
+    zona: texto(valores.zona) || null,
     superficie_total: texto(valores.superficie_total),
-    tipo_vivienda: texto(valores.tipo_vivienda) || null,
+    tipo_inmueble: texto(valores.tipo_inmueble) || null,
     valor_catastral: texto(valores.valor_catastral) || null,
-    gestion: numero(valores.gestion),
+    unidad_medida: texto(valores.unidad_medida) || null,
+    gestion_catastro: numero(valores.gestion_catastro),
   };
 }
 
@@ -95,9 +95,3 @@ export async function cambiarEstadoInmuebleAction(id: string): Promise<Resultado
   );
 }
 
-export async function opcionesSubtiposAction(): Promise<SubtipoTramiteOpcion[]> {
-  const resultado = await ejecutarLectura(PERMISOS.inmuebleVer, ({ token }) =>
-    opcionesSubtipos(token),
-  );
-  return resultado.ok ? resultado.datos : [];
-}

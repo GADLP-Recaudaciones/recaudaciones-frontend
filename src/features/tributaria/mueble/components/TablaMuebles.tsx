@@ -65,6 +65,8 @@ export function TablaMuebles() {
       { field: "marca", headerName: "Marca", minWidth: 100 },
       { field: "modelo", headerName: "Modelo", minWidth: 100 },
       { field: "placa", headerName: "Placa", minWidth: 100 },
+      { field: "procedencia", headerName: "Procedencia", minWidth: 130 },
+      { field: "material_construccion", headerName: "Material", minWidth: 130 },
       { field: "anio", headerName: "Año", minWidth: 80, type: "number" },
       { field: "valor", headerName: "Valor (Bs.)", minWidth: 120, type: "number" },
       {
@@ -213,6 +215,7 @@ export function TablaMuebles() {
       />
 
       <MuebleForm
+        key={form.abierto ? form.fila?.id ?? "nuevo" : "cerrado"}
         abierto={form.abierto}
         fila={form.fila}
         guardando={guardando}

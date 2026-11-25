@@ -59,17 +59,18 @@ export function TablaInmuebles() {
       { field: "folio_real", headerName: "Folio real", minWidth: 120 },
       { field: "direccion", headerName: "Dirección", minWidth: 220, flex: 1.5 },
       { field: "localidad", headerName: "Localidad", minWidth: 140, flex: 1 },
-      {
-        field: "subtipo_tramite_nombre",
-        headerName: "Subtipo",
-        minWidth: 160,
-        flex: 1,
-      },
-      { field: "urbano_rural", headerName: "Área", minWidth: 90 },
+      { field: "zona", headerName: "Zona", minWidth: 120 },
+      { field: "tipo_inmueble", headerName: "Tipo", minWidth: 120 },
       {
         field: "superficie_total",
         headerName: "Superficie (m²)",
         minWidth: 120,
+        type: "number",
+      },
+      {
+        field: "superficie_transferida",
+        headerName: "Superficie transferida (m²)",
+        minWidth: 170,
         type: "number",
       },
       {
@@ -78,7 +79,7 @@ export function TablaInmuebles() {
         minWidth: 120,
         type: "number",
       },
-      { field: "gestion", headerName: "Gestión", minWidth: 90, type: "number" },
+      { field: "gestion_catastro", headerName: "Gestión", minWidth: 90, type: "number" },
       {
         field: "estado",
         headerName: "Estado",
@@ -141,7 +142,7 @@ export function TablaInmuebles() {
       onChange={(e) => {
         const valor = e.target.value;
         setFiltroGestion(valor);
-        listado.actualizarFiltro("gestion", valor || undefined);
+        listado.actualizarFiltro("gestion_catastro", valor || undefined);
       }}
       sx={{ minWidth: 130 }}
     >
@@ -225,6 +226,7 @@ export function TablaInmuebles() {
       />
 
       <InmuebleForm
+        key={form.abierto ? form.fila?.id ?? "nuevo" : "cerrado"}
         abierto={form.abierto}
         fila={form.fila}
         guardando={guardando}

@@ -15,6 +15,10 @@ export function SolicitudPersonaStep({
   onSubtipoTramiteChange,
   subtiposTramite,
   onSubtiposTramiteChange,
+  fechaIngreso,
+  onFechaIngresoChange,
+  observaciones,
+  onObservacionesChange,
 }: {
   solicitante: PersonaSeleccionada | null;
   onSolicitanteChange: (persona: PersonaSeleccionada | null) => void;
@@ -24,6 +28,10 @@ export function SolicitudPersonaStep({
   onSubtipoTramiteChange: (id: string) => void;
   subtiposTramite: SubtipoTramiteAtencion[];
   onSubtiposTramiteChange: (subtipos: SubtipoTramiteAtencion[]) => void;
+  fechaIngreso: string;
+  onFechaIngresoChange: (fecha: string) => void;
+  observaciones: string;
+  onObservacionesChange: (observaciones: string) => void;
 }) {
   const [cambiarSolicitante, setCambiarSolicitante] = useState(false);
   const [tiposTramite, setTiposTramite] = useState<TipoTramiteAtencion[]>([]);
@@ -33,6 +41,7 @@ export function SolicitudPersonaStep({
   const [errorSubtipos, setErrorSubtipos] = useState("");
   const [recargaTipos, setRecargaTipos] = useState(0);
   const solicitudSubtipos = useRef(0);
+  const tipoCargadoEnSubtipos = useRef("");
 
   useEffect(() => {
     let vigente = true;
@@ -53,9 +62,18 @@ export function SolicitudPersonaStep({
     return () => { vigente = false; };
   }, [recargaTipos]);
 
-  async function cambiarTipoTramite(id: string) {
+  useEffect(() => {
+    if (!tipoTramiteId || tipoCargadoEnSubtipos.current === tipoTramiteId) return;
+    tipoCargadoEnSubtipos.current = tipoTramiteId;
+    void cambiarTipoTramite(tipoTramiteId, true);
+  // La carga inicial también debe restaurar los subtipos al reanudar un borrador.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tipoTramiteId]);
+
+  async function cambiarTipoTramite(id: string, restaurar = false) {
+    tipoCargadoEnSubtipos.current = id;
     onTipoTramiteChange(id);
-    onSubtipoTramiteChange("");
+    if (!restaurar) onSubtipoTramiteChange("");
     onSubtiposTramiteChange([]);
     const solicitud = ++solicitudSubtipos.current;
     if (!id) {
@@ -100,7 +118,7 @@ export function SolicitudPersonaStep({
           error={Boolean(errorTipos)}
         >
           <MenuItem value=""><em>{cargandoTipos ? "Cargando tipos…" : "Seleccione un tipo"}</em></MenuItem>
-          {tiposTramite.map((tipo) => <MenuItem key={tipo.id} value={tipo.id}>{tipo.codigo} · {tipo.nombre}</MenuItem>)}
+          {tiposTramite.map((tipo) => <MenuItem key={tipo.id} value={tipo.id}>{tipo.nombre}</MenuItem>)}
         </TextField>
         <TextField
           select
@@ -113,10 +131,9 @@ export function SolicitudPersonaStep({
           error={Boolean(errorSubtipos)}
         >
           <MenuItem value=""><em>{cargandoSubtipos ? "Cargando subtipos…" : "Seleccione un subtipo"}</em></MenuItem>
-          {subtiposTramite.map((subtipo) => <MenuItem key={subtipo.id} value={subtipo.id}>{subtipo.codigo} · {subtipo.nombre}</MenuItem>)}
+          {subtiposTramite.map((subtipo) => <MenuItem key={subtipo.id} value={subtipo.id}>{subtipo.nombre}</MenuItem>)}
         </TextField>
-        <TextField label="Fecha de recepción" type="date" slotProps={{ inputLabel: { shrink: true } }} />
-        <TextField label="Asunto o referencia" helperText="Opcional. Si se omite, se usará el nombre del servicio." />
+        <TextField label="Fecha de recepción" type="date" required value={fechaIngreso} onChange={(event) => onFechaIngresoChange(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
       </Box>
       {errorTipos ? <Alert severity="error" sx={{ mt: 1 }}>No se pudieron cargar los tipos de trámite. <Button size="small" onClick={() => setRecargaTipos((actual) => actual + 1)}>Reintentar</Button></Alert> : null}
       {errorSubtipos ? (
@@ -143,7 +160,7 @@ export function SolicitudPersonaStep({
           </>
         )}
       </Paper>
-      <TextField fullWidth multiline minRows={3} label="Observaciones" sx={{ mt: 2.5 }} />
+      <TextField fullWidth multiline minRows={3} label="Observaciones" value={observaciones} onChange={(event) => onObservacionesChange(event.target.value)} sx={{ mt: 2.5 }} />
     </Paper>
   );
 }

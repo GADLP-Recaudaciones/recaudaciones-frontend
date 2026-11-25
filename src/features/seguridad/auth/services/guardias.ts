@@ -65,13 +65,15 @@ export async function exigirAlgunPermiso(
 
 /** Exige acceso a un módulo (por código) para renderizar una página. */
 export async function exigirModulo(
-  codigoModulo: string,
+  codigoModulo: string | readonly string[],
 ): Promise<SesionServidor> {
   const sesion = await exigirSesion();
+  const codigos = typeof codigoModulo === "string" ? [codigoModulo] : codigoModulo;
+  const codigosNormalizados = new Set(codigos.map((codigo) => codigo.trim().toUpperCase()));
   const tieneAcceso = sesion.contexto.modulos.some(
-    (modulo) => modulo.codigo === codigoModulo,
+    (modulo) => codigosNormalizados.has(modulo.codigo.trim().toUpperCase()),
   );
-  if (!tieneAcceso) denegar(codigoModulo);
+  if (!tieneAcceso) denegar(codigos[0] ?? "GENERAL");
   return sesion;
 }
 

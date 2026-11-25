@@ -1,20 +1,20 @@
 import { z } from "zod";
 import {
-  idRequerido,
   numeroRequerido,
   textoOpcional,
   textoRequerido,
 } from "@/features/shared/schemas/zod";
 
 export const inmuebleSchema = z.object({
-  subtipo_tramite_id: idRequerido("el subtipo de trámite"),
   codigo_catastral: textoOpcional("El código catastral", 50),
   folio_real: textoOpcional("El folio real", 80),
   direccion: textoRequerido("La dirección", 250),
+  superficie_transferida: textoOpcional("La superficie transferida"),
   localidad: textoOpcional("La localidad", 150),
-  urbano_rural: textoRequerido("El área (urbano/rural)", 10),
+  zona: textoOpcional("La zona", 120),
   superficie_total: numeroRequerido("La superficie total", { min: 0 }),
-  tipo_vivienda: textoOpcional("El tipo de vivienda", 50),
+  tipo_inmueble: textoOpcional("El tipo de inmueble", 80),
   valor_catastral: textoOpcional("El valor catastral"),
-  gestion: numeroRequerido("La gestión", { min: 1900, entero: true }),
+  unidad_medida: textoOpcional("La unidad de medida", 30),
+  gestion_catastro: numeroRequerido("La gestión catastral", { min: 1900, entero: true }),
 });

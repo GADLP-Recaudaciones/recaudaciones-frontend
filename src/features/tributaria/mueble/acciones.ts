@@ -24,6 +24,14 @@ import {
 
 function construirDto(valores: Record<string, ValorFormulario>): MuebleDto {
   const anioTexto = texto(valores.anio);
+  const detalleTexto = texto(valores.detalle);
+  let detalle: Record<string, unknown> | null = null;
+  if (detalleTexto) {
+    const parseado: unknown = JSON.parse(detalleTexto);
+    if (typeof parseado === "object" && parseado !== null && !Array.isArray(parseado)) {
+      detalle = parseado as Record<string, unknown>;
+    }
+  }
   return {
     tipo_bien: texto(valores.tipo_bien),
     descripcion: texto(valores.descripcion),
@@ -33,7 +41,12 @@ function construirDto(valores: Record<string, ValorFormulario>): MuebleDto {
     anio: anioTexto ? numero(anioTexto) : null,
     placa: texto(valores.placa) || null,
     valor: texto(valores.valor) || null,
-    codigo_catastral: texto(valores.codigo_catastral) || null,
+    detalle,
+    eslora: texto(valores.eslora) || null,
+    material_construccion: texto(valores.material_construccion) || null,
+    potencia_motor: texto(valores.potencia_motor) || null,
+    cilindrada: texto(valores.cilindrada) || null,
+    procedencia: texto(valores.procedencia) || null,
   };
 }
 

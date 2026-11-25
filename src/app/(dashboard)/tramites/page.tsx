@@ -1,5 +1,29 @@
-import { redirect } from 'next/navigation';
+import { DashboardCardGrid } from '@/common/components/DashboardCardGrid';
+import { PageHeader } from '@/common/components/PageHeader';
+import { exigirModulo } from '@/features/seguridad/auth/services/guardias';
+import { MODULOS } from '@/features/seguridad/comun/constantes';
+import ListAltOutlinedIcon from '@mui/icons-material/ListAltOutlined';
+import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 
-export default function TramitesLegacyPage() {
-  redirect('/tramite-vut');
+export const instant = false;
+
+export default async function TramitesPage() {
+  await exigirModulo(MODULOS.tramites);
+  return <>
+    <PageHeader title="Trámites" subtitle="Esquema tramite: tipos de trámite y registro principal generado automáticamente." />
+    <DashboardCardGrid items={[
+      {
+        href: '/tramites/tipos',
+        title: 'Tipos de trámite',
+        description: 'Administre los tipos registrados en tramite.tipo_tramite.',
+        icon: <ListAltOutlinedIcon fontSize="large" />,
+      },
+      {
+        href: '/tramites/registro',
+        title: 'Trámites registrados',
+        description: 'Consulte los registros principales de tramite.tramite. Se crean desde sus flujos de atención.',
+        icon: <AssignmentOutlinedIcon fontSize="large" />,
+      },
+    ]} />
+  </>;
 }

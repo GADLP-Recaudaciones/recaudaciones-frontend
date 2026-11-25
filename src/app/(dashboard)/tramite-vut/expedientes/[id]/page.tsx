@@ -8,7 +8,7 @@ import { DetalleAtencionVut } from '@/features/tramite-vut/components/DetalleAte
 export const instant = false;
 
 export default async function AtencionVutPage({ params }: { params: Promise<{ id: string }> }) {
-  await exigirModulo(MODULOS.tramites);
+  await exigirModulo(MODULOS.tramitesVutCodigos);
   const { id } = await params;
   const resultado = await obtenerAtencionVutAction(id);
 

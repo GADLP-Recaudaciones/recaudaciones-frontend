@@ -1,10 +1,11 @@
 import 'server-only';
 import { solicitar } from '@/lib/http/cliente-seguridad';
 import type { Pagina, ParametrosListado } from '@/features/seguridad/comun/tipos';
-import type { AdjuntoVut, AtencionVut, ConceptoLiquidacionVut, LiquidacionVut, LineaLiquidacionVut, TipoTramite, Tramite } from '../tipos';
+import type { Tramite } from '@/features/tramites/tipos';
+import type { AdjuntoVut, AtencionVut, ConceptoLiquidacionVut, LiquidacionVut, LineaLiquidacionVut } from '../tipos';
 
-export function listarTramites(token: string, params: ParametrosListado) {
-  return solicitar<Pagina<Tramite>>('/tramites', {
+export function listarTramitesVut(token: string, params: ParametrosListado) {
+  return solicitar<Pagina<Tramite>>('/tramite-vut/ingresos', {
     token,
     query: {
       page: params.page ?? 1,
@@ -15,14 +16,6 @@ export function listarTramites(token: string, params: ParametrosListado) {
       sortOrder: params.sortOrder ?? 'DESC',
     },
   });
-}
-
-export function listarTiposTramite(token: string) {
-  return solicitar<TipoTramite[]>('/tipos-tramite', { token });
-}
-
-export function crearTipoTramite(token: string, data: { nombre: string; descripcion?: string }) {
-  return solicitar<TipoTramite>('/tipos-tramite', { method: 'POST', token, body: data });
 }
 
 export function crearTramite(

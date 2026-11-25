@@ -20,6 +20,7 @@ import {
   crearRequisitoCatalogoAction,
   listarRequisitosCatalogoAction,
 } from "../acciones";
+import { SelectorEstado } from "@/features/seguridad/comun/components/SelectorEstado";
 
 function generarCodigoRequisito(nombre: string): string {
   return nombre
@@ -67,7 +68,35 @@ export function TablaRequisitos() {
       minWidth: 110,
       flex: 0.5,
       sortable: false,
-      renderCell: (parametros) => <EtiquetaEstado estado={parametros.row.estado} />,
+      renderCell: (parametros) => (
+        <EtiquetaEstado estado={parametros.row.estado} />
+      ),
+    },
+    {
+      field: "_user_created",
+      headerName: "Creado por",
+      minWidth: 150,
+      flex: 0.7,
+      sortable: false,
+      valueFormatter: (value) => value || "—",
+    },
+    {
+      field: "_created_at",
+      headerName: "Fecha de creación",
+      minWidth: 180,
+      flex: 0.8,
+      sortable: false,
+      valueFormatter: (value) =>
+        value ? new Date(value).toLocaleString("es-BO") : "—",
+    },
+    {
+      field: "_updated_at",
+      headerName: "Última actualización",
+      minWidth: 220,
+      flex: 1,
+      sortable: false,
+      valueFormatter: (value) =>
+        value ? new Date(value).toLocaleString("es-BO") : "—",
     },
   ];
 
@@ -90,6 +119,12 @@ export function TablaRequisitos() {
         editar: PERMISOS.requisitoGestionar,
         estado: PERMISOS.requisitoGestionar,
       }}
+      filtrosDinamicos={(parametros, actualizarFiltro) => (
+        <SelectorEstado
+          valor={String(parametros.status ?? "TODOS")}
+          onChange={(valor) => actualizarFiltro("status", valor)}
+        />
+      )}
       etiquetaCrear="Nuevo requisito"
       etiquetaEntidad="requisito"
       searchPlaceholder="Buscar por nombre, código o descripción…"

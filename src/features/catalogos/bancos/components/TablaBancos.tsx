@@ -20,6 +20,7 @@ import {
   crearBancoAction,
   listarBancosAction,
 } from "../acciones";
+import { SelectorEstado } from "@/features/seguridad/comun/components/SelectorEstado";
 
 const CAMPOS_BANCO: CampoFormulario[] = [
   { nombre: "nombre", etiqueta: "Nombre", requerido: true, maxLength: 100 },
@@ -36,7 +37,15 @@ const CAMPOS_BANCO: CampoFormulario[] = [
 ];
 
 function generarCodigoBanco(nombre: string): string {
-  const palabrasIgnoradas = new Set(["DE", "DEL", "LA", "EL", "LOS", "LAS", "Y"]);
+  const palabrasIgnoradas = new Set([
+    "DE",
+    "DEL",
+    "LA",
+    "EL",
+    "LOS",
+    "LAS",
+    "Y",
+  ]);
   const palabras = nombre
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -44,7 +53,10 @@ function generarCodigoBanco(nombre: string): string {
     .split(/[^A-Z0-9]+/)
     .filter((palabra) => palabra && !palabrasIgnoradas.has(palabra));
 
-  return palabras.map((palabra) => palabra[0]).join("").slice(0, 10);
+  return palabras
+    .map((palabra) => palabra[0])
+    .join("")
+    .slice(0, 10);
 }
 
 export function TablaBancos() {
@@ -57,7 +69,35 @@ export function TablaBancos() {
       minWidth: 110,
       flex: 0.5,
       sortable: false,
-      renderCell: (parametros) => <EtiquetaEstado estado={parametros.row.estado} />,
+      renderCell: (parametros) => (
+        <EtiquetaEstado estado={parametros.row.estado} />
+      ),
+    },
+    {
+      field: "_user_created",
+      headerName: "Creado por",
+      minWidth: 150,
+      flex: 0.7,
+      sortable: false,
+      valueFormatter: (value) => value || "—",
+    },
+    {
+      field: "_created_at",
+      headerName: "Fecha de creación",
+      minWidth: 180,
+      flex: 0.8,
+      sortable: false,
+      valueFormatter: (value) =>
+        value ? new Date(value).toLocaleString("es-BO") : "—",
+    },
+    {
+      field: "_updated_at",
+      headerName: "Última actualización",
+      minWidth: 220,
+      flex: 1,
+      sortable: false,
+      valueFormatter: (value) =>
+        value ? new Date(value).toLocaleString("es-BO") : "—",
     },
   ];
 
@@ -84,6 +124,12 @@ export function TablaBancos() {
       searchPlaceholder="Buscar banco por nombre…"
       mostrarRefrescar
       erroresServidorComoToast
+      filtrosDinamicos={(parametros, actualizarFiltro) => (
+        <SelectorEstado
+          valor={String(parametros.status ?? "TODOS")}
+          onChange={(valor) => actualizarFiltro("status", valor)}
+        />
+      )}
     />
   );
 }

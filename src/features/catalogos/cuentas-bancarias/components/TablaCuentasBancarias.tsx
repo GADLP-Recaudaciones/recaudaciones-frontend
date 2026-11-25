@@ -35,7 +35,13 @@ export function TablaCuentasBancarias() {
 
   const campos = useMemo<CampoFormulario[]>(
     () => [
-      { nombre: "banco_id", etiqueta: "Banco", tipo: "select", opciones: bancos, requerido: true },
+      {
+        nombre: "banco_id",
+        etiqueta: "Banco",
+        tipo: "select",
+        opciones: bancos,
+        requerido: true,
+      },
       {
         nombre: "unidad_organizacional_id",
         etiqueta: "Unidad organizacional",
@@ -44,8 +50,22 @@ export function TablaCuentasBancarias() {
         opciones: unidadesOrganizacionales,
         buscarOpciones: true,
       },
-      { nombre: "nro_cuenta", etiqueta: "Número de cuenta", tipo: "number", requerido: true, min: 0, step: 1, maxLength: 50 },
-      { nombre: "nombre_cuenta", etiqueta: "Nombre de la cuenta", requerido: true, maxLength: 150, ancho: 12 },
+      {
+        nombre: "nro_cuenta",
+        etiqueta: "Número de cuenta",
+        tipo: "number",
+        requerido: true,
+        min: 0,
+        step: 1,
+        maxLength: 50,
+      },
+      {
+        nombre: "nombre_cuenta",
+        etiqueta: "Nombre de la cuenta",
+        requerido: true,
+        maxLength: 150,
+        ancho: 12,
+      },
       { nombre: "tipo", etiqueta: "Tipo", requerido: true, maxLength: 30 },
     ],
     [bancos, unidadesOrganizacionales],
@@ -77,7 +97,35 @@ export function TablaCuentasBancarias() {
       minWidth: 110,
       flex: 0.5,
       sortable: false,
-      renderCell: (parametros) => <EtiquetaEstado estado={parametros.row.estado} />,
+      renderCell: (parametros) => (
+        <EtiquetaEstado estado={parametros.row.estado} />
+      ),
+    },
+    {
+      field: "_user_created",
+      headerName: "Creado por",
+      minWidth: 150,
+      flex: 0.7,
+      sortable: false,
+      valueFormatter: (value) => value || "—",
+    },
+    {
+      field: "_created_at",
+      headerName: "Fecha de creación",
+      minWidth: 180,
+      flex: 0.8,
+      sortable: false,
+      valueFormatter: (value) =>
+        value ? new Date(value).toLocaleString("es-BO") : "—",
+    },
+    {
+      field: "_updated_at",
+      headerName: "Última actualización",
+      minWidth: 220,
+      flex: 1,
+      sortable: false,
+      valueFormatter: (value) =>
+        value ? new Date(value).toLocaleString("es-BO") : "—",
     },
   ];
 

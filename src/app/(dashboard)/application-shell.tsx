@@ -64,6 +64,9 @@ function iconoDeModulo(codigo: string): React.ReactNode {
       return <ReceiptLongOutlined fontSize="small" />;
     case "TESORERIA":
       return <AccountBalanceOutlined fontSize="small" />;
+    case "TRAMITES":
+    case "TRAMITE_VUT":
+      return <ReceiptLongOutlined fontSize="small" />;
     default:
       return <DashboardOutlined fontSize="small" />;
   }

@@ -39,6 +39,10 @@ export const RUTAS = {
   catalogoUfv: "/catalogos/ufv",
 
   unidadesOrganizacionales: "/seguridad/unidades-organizacionales",
+  tramites: "/tramite-vut",
+  tramiteVutAtencion: "/tramite-vut/atencion",
+  tramiteVutExpedientes: "/tramite-vut/expedientes",
+  tramiteVutTipos: "/tramite-vut/tipos",
   tributaria: "/tributaria",
   tributariaInmueble: "/tributaria/inmueble",
   tributariaMueble: "/tributaria/mueble",
@@ -69,6 +73,7 @@ export const MODULOS = {
   arancelRequisitos: "ARANCEL_REQUISITOS",
   unidadesEjecutoras: "UNIDADES_EJECUTORAS",
   unidadesOrganizacionales: "UNIDADES_ORGANIZACIONALES",
+  tramites: "TRAMITES",
 } as const;
 
 /**
@@ -179,6 +184,13 @@ export const PERMISOS = {
   tipoTramiteTributarioEditar: "TIPO_TRAMITE_TRIBUTARIO_EDITAR",
   tipoTramiteTributarioEstado: "TIPO_TRAMITE_TRIBUTARIO_ESTADO",
   transmisionVer: "TRANSMISION_VER",
+  tramiteVer: "TRAMITE_VER",
+  tramiteCrear: "TRAMITE_CREAR",
+  tramiteEditar: "TRAMITE_EDITAR",
+  tipoTramiteVer: "TIPO_TRAMITE_VER",
+  tipoTramiteCrear: "TIPO_TRAMITE_CREAR",
+  pagoVer: "PAGO_VER",
+  pagoGestionar: "PAGO_GESTIONAR",
 } as const;
 
 /**

@@ -47,14 +47,43 @@ export async function buscarPersonaNaturalParaAtencionAction(criterio: {
 export async function registrarPersonaNaturalParaAtencionAction(
   datos: PersonaNaturalDto,
 ) {
-  const validacion = personaNaturalAtencionSchema.safeParse(datos);
+  // El picker envía null para los opcionales vacíos, mientras que el schema de
+  // formulario valida strings. Normalizamos antes de validar para que esos
+  // opcionales no bloqueen un registro con todos los campos requeridos.
+  const datosParaValidar = {
+    ...datos,
+    complemento: datos.complemento ?? "",
+    expedido: datos.expedido ?? "",
+    apellido_paterno: datos.apellido_paterno ?? "",
+    apellido_materno: datos.apellido_materno ?? "",
+    apellido_casada: datos.apellido_casada ?? "",
+    fecha_nacimiento: datos.fecha_nacimiento ?? "",
+    telefono: datos.telefono ?? "",
+    email: datos.email ?? "",
+    domicilio: datos.domicilio ?? "",
+  };
+  const validacion = personaNaturalAtencionSchema.safeParse(datosParaValidar);
   if (!validacion.success) {
-    return { ok: false as const, mensaje: "Revise los datos obligatorios de la persona." };
+    return {
+      ok: false as const,
+      mensaje: validacion.error.issues[0]?.message ?? "Revise los datos obligatorios de la persona.",
+    };
   }
+  const datosApi: PersonaNaturalDto = {
+    ...validacion.data,
+    complemento: validacion.data.complemento || "",
+    expedido: validacion.data.expedido || "",
+    apellido_materno: validacion.data.apellido_materno || null,
+    apellido_casada: validacion.data.apellido_casada || null,
+    fecha_nacimiento: validacion.data.fecha_nacimiento || null,
+    telefono: validacion.data.telefono || null,
+    email: validacion.data.email || null,
+    domicilio: validacion.data.domicilio || null,
+  };
   const resultado = await ejecutarAccionConDato(
     PERMISOS.personaNaturalGestionar,
     async ({ token }) => {
-      const creada = await crearPersonaNatural(token, validacion.data);
+      const creada = await crearPersonaNatural(token, datosApi);
       return { dato: creada.id, mensaje: creada.message };
     },
     [RUTAS.catalogoPersonasNaturales],

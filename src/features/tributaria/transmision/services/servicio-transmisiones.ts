@@ -34,4 +34,16 @@ export function listarTransmisiones(
   });
 }
 
+export function obtenerTransmision(token: string, id: string) {
+  return solicitar<Transmision>(`/tributaria/transmision/${encodeURIComponent(id)}`, { token });
+}
+
+export function guardarPasoTransmision(token: string, id: string, paso_actual: string) {
+  return solicitar<Transmision>(`/tributaria/transmision/${encodeURIComponent(id)}/progreso`, {
+    method: "PATCH",
+    token,
+    body: { paso_actual },
+  });
+}
+
 export type { Transmision };

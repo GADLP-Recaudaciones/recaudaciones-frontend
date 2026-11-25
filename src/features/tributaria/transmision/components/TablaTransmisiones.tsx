@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert, MenuItem, TextField } from "@mui/material";
+import Link from "next/link";
+import { Alert, Button, Chip, MenuItem, TextField } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
 import { DataTable } from "@/common/components/DataTable";
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
@@ -39,6 +40,35 @@ export function TablaTransmisiones() {
         headerName: "Estado de transmisión",
         minWidth: 190,
         renderCell: ({ value }) => <EtiquetaEstado estado={String(value ?? "")} />,
+      },
+      {
+        field: "paso_actual",
+        headerName: "Paso actual",
+        minWidth: 150,
+        valueGetter: (_value, row) =>
+          row.paso_actual
+            ? row.paso_actual.charAt(0) + row.paso_actual.slice(1).toLowerCase()
+            : "Solicitud",
+        renderCell: ({ value }) => (
+          <Chip size="small" variant="outlined" label={String(value ?? "Solicitud")} />
+        ),
+      },
+      {
+        field: "acciones",
+        headerName: "Atención",
+        minWidth: 145,
+        sortable: false,
+        filterable: false,
+        renderCell: ({ row }) => (
+          <Button
+            component={Link}
+            href={`/tributaria/atencion?transmisionId=${encodeURIComponent(row.id)}`}
+            size="small"
+            variant="outlined"
+          >
+            Continuar
+          </Button>
+        ),
       },
     ],
     [],

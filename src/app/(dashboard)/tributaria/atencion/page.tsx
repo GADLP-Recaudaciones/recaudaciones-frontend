@@ -3,14 +3,19 @@ import { AtencionTributariaWizard } from "@/features/tributaria/atencion/compone
 
 export const instant = false;
 
-export default function AtencionTributariaPage() {
+export default async function AtencionTributariaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ transmisionId?: string }>;
+}) {
+  const { transmisionId } = await searchParams;
   return (
     <>
       <PageHeader
         title="Atender en Tributaria"
         subtitle="Recorra la atención paso a paso y consulte qué falta para continuar."
       />
-      <AtencionTributariaWizard />
+      <AtencionTributariaWizard transmisionIdInicial={transmisionId} />
     </>
   );
 }

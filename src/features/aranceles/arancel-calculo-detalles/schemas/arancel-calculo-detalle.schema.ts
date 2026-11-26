@@ -86,17 +86,6 @@ export const arancelCalculoDetalleItemSchema = z
     path: ["hasta"],
   });
 
-/** Validación para registrar varios rangos. */
-export const arancelCalculoDetalleVariosSchema = z.object({
-  arancel_calculo_id: z
-    .string()
-    .uuid("Debe seleccionar una configuración de cálculo válida"),
-
-  detalles: z
-    .array(arancelCalculoDetalleItemSchema)
-    .min(1, "Debe registrar al menos un rango de cálculo"),
-});
-
 export type ArancelCalculoDetalleVariosForm = z.input<
   typeof arancelCalculoDetalleVariosSchema
 >;
@@ -104,3 +93,20 @@ export type ArancelCalculoDetalleVariosForm = z.input<
 export type ArancelCalculoDetalleVariosValidado = z.output<
   typeof arancelCalculoDetalleVariosSchema
 >;
+
+export const arancelCalculoDetalleVariosSchema = z.object({
+  arancel_calculo_id: z.string().uuid(),
+
+  detalles: z
+    .array(
+      z.object({
+        arancel_calculo_id: z.string().uuid(),
+        desde: z.number().min(0),
+        hasta: z.number().nullable(),
+        porcentaje_base: z.number().min(0),
+        monto_base: z.number().min(0),
+        porcentaje_excedente: z.number().min(0),
+      }),
+    )
+    .min(1),
+});

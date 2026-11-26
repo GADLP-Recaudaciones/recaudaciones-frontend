@@ -140,3 +140,13 @@ export function tieneConfiguracionArancel(
     { token },
   );
 }
+
+export function obtenerArancelCalculoPorArancelDetalle(
+  token: string,
+  arancelDetalleId: string,
+): Promise<ArancelCalculo> {
+  return solicitar<ArancelCalculo>(
+    `/arancel-calculo/por-arancel-detalle/${encodeURIComponent(arancelDetalleId)}`,
+    { token },
+  );
+}

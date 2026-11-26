@@ -17,7 +17,7 @@ import type { ArancelGeneral } from "../../arancel-general/tipos";
 import type { UnidadEjecutora } from "../../unidad-ejecutora/tipos";
 import { useRouter } from "next/navigation";
 import { arancelDetalleSchema } from "../schemas/arancel-detalle.schema";
-
+import { DialogoConfigurarCalculo } from "../../arancel-calculo/components/DialogoConfigurarCalculo";
 import {
   actualizarArancelDetalleAction,
   cambiarEstadoArancelDetalleAction,
@@ -362,6 +362,18 @@ export function TablaArancelesDetalle() {
       erroresServidorComoToast
       onVer={(fila) => {
         router.push(`${RUTAS.arancelDetalles}/${fila.id}`);
+      }}
+      accionesExtra={(fila) => {
+        if (fila.estado !== "ACTIVO") {
+          return [];
+        }
+
+        return [
+          <DialogoConfigurarCalculo
+            key={`configurar-${fila.id}`}
+            arancelDetalleId={fila.id}
+          />,
+        ];
       }}
     />
   );

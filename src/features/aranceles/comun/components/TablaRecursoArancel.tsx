@@ -177,7 +177,8 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
         field: "acciones",
         type: "actions",
         headerName: "Acciones",
-        width: 100,
+        width: 240,
+        minWidth: 240,
         sortable: false,
         filterable: false,
         getActions: (parametros) => {

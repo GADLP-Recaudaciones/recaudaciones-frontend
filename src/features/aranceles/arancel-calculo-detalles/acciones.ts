@@ -26,6 +26,7 @@ import {
   crearArancelCalculoDetalle,
   crearVariosArancelCalculoDetalle,
   listarArancelesCalculoDetalle,
+  listarArancelesCalculoDetallePorConfiguracion,
   obtenerArancelCalculoDetallePorId,
 } from "./services/servicio-aranceles-calculo-detalles";
 import {
@@ -33,7 +34,6 @@ import {
   arancelCalculoDetalleVariosSchema,
 } from "./schemas/arancel-calculo-detalle.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
-import z from "zod";
 
 /**
  * Convierte un valor del formulario a número.
@@ -116,46 +116,14 @@ export async function crearArancelCalculoDetalleAction(
 -------------------------------------------------------- */
 
 export async function crearVariosArancelCalculoDetalleAction(
-  valores: Record<string, ValorFormulario>,
+  datos: ArancelCalculoDetalleVariosDto,
 ): Promise<ResultadoAccion> {
-  // Validar el identificador principal con el esquema compartido.
-  const validacionId = z
-    .string()
-    .uuid("Debe seleccionar una configuración de cálculo válida")
-    .safeParse(valores.arancel_calculo_id);
+  const validacion = arancelCalculoDetalleVariosSchema.safeParse(datos);
 
-  if (!validacionId.success) {
-    return {
-      ok: false,
-      mensaje: "Seleccione una configuración de cálculo válida",
-      errores: {
-        arancel_calculo_id: validacionId.error.issues[0].message,
-      },
-    };
-  }
-
-  // El arreglo se valida localmente con Zod.
-  const detalles = valores.detalles;
-
-  if (!Array.isArray(detalles)) {
-    return {
-      ok: false,
-      mensaje: "Debe registrar al menos un rango de cálculo",
-      errores: {
-        detalles: "Debe registrar al menos un rango de cálculo",
-      },
-    };
-  }
-
-  const resultado = arancelCalculoDetalleVariosSchema.safeParse({
-    arancel_calculo_id: valores.arancel_calculo_id,
-    detalles,
-  });
-
-  if (!resultado.success) {
+  if (!validacion.success) {
     const errores: Record<string, string> = {};
 
-    resultado.error.issues.forEach((error) => {
+    validacion.error.issues.forEach((error) => {
       errores[error.path.join(".")] = error.message;
     });
 
@@ -166,22 +134,13 @@ export async function crearVariosArancelCalculoDetalleAction(
     };
   }
 
-  const datos: ArancelCalculoDetalleVariosDto = {
-    arancel_calculo_id: resultado.data.arancel_calculo_id,
-
-    detalles: resultado.data.detalles.map((detalle) => ({
-      desde: detalle.desde,
-      hasta: detalle.hasta,
-      porcentaje_base: detalle.porcentaje_base,
-      monto_base: detalle.monto_base,
-      porcentaje_excedente: detalle.porcentaje_excedente,
-    })),
-  };
-
   return ejecutarAccion(
     PERMISOS.arancelCalculoDetalleGestionar,
     async ({ token }) => {
-      const respuesta = await crearVariosArancelCalculoDetalle(token, datos);
+      const respuesta = await crearVariosArancelCalculoDetalle(
+        token,
+        validacion.data,
+      );
 
       return (
         respuesta.message || "Detalles de cálculo registrados correctamente."
@@ -270,4 +229,20 @@ export async function obtenerArancelCalculoDetallePorIdAction(id: string) {
         ok: false as const,
         mensaje: resultado.mensaje,
       };
+}
+
+export async function listarArancelesCalculoDetallePorConfiguracionAction(
+  arancelCalculoId: string,
+): Promise<
+  { ok: true; datos: ArancelCalculoDetalle[] } | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.arancelCalculoDetalleVer,
+    ({ token }) =>
+      listarArancelesCalculoDetallePorConfiguracion(token, arancelCalculoId),
+  );
+
+  return resultado.ok
+    ? { ok: true, datos: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
 }

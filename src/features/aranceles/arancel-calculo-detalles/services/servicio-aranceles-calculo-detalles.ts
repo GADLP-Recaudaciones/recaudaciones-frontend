@@ -116,3 +116,15 @@ export function cambiarEstadoArancelCalculoDetalle(
     },
   );
 }
+
+export function listarArancelesCalculoDetallePorConfiguracion(
+  token: string,
+  arancelCalculoId: string,
+): Promise<ArancelCalculoDetalle[]> {
+  return solicitar<ArancelCalculoDetalle[]>(
+    `/arancel-calculo-detalle/por-configuracion/${encodeURIComponent(arancelCalculoId)}`,
+    {
+      token,
+    },
+  );
+}

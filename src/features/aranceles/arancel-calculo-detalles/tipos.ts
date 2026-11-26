@@ -43,6 +43,7 @@ export interface ArancelCalculoDetalleVariosDto {
 }
 
 export interface ArancelCalculoDetalleVariosItemDto {
+  arancel_calculo_id: string;
   desde: number;
   hasta: number | null;
   porcentaje_base: number;
@@ -52,7 +53,14 @@ export interface ArancelCalculoDetalleVariosItemDto {
 
 export interface ArancelCalculoDetalleVariosDto {
   arancel_calculo_id: string;
-  detalles: ArancelCalculoDetalleVariosItemDto[];
+  detalles: {
+    arancel_calculo_id: string;
+    desde: number;
+    hasta: number | null;
+    porcentaje_base: number;
+    monto_base: number;
+    porcentaje_excedente: number;
+  }[];
 }
 
 /** DTO para actualizar un rango. */

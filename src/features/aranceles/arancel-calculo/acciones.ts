@@ -31,6 +31,7 @@ import {
   cambiarEstadoArancelCalculo,
   crearArancelCalculo,
   listarArancelesCalculo,
+  obtenerArancelCalculoPorArancelDetalle,
   obtenerArancelCalculoPorId,
   tieneConfiguracionArancel,
 } from "./services/servicio-aranceles-calculo";
@@ -207,4 +208,23 @@ export async function tieneConfiguracionArancelAction(
   return resultado.ok
     ? { ok: true, datos: resultado.datos }
     : { ok: false, mensaje: resultado.mensaje };
+}
+export async function obtenerArancelCalculoPorArancelDetalleAction(
+  arancelDetalleId: string,
+) {
+  const resultado = await ejecutarLectura(
+    PERMISOS.arancelCalculoVer,
+    ({ token }) =>
+      obtenerArancelCalculoPorArancelDetalle(token, arancelDetalleId),
+  );
+
+  return resultado.ok
+    ? {
+        ok: true as const,
+        datos: resultado.datos,
+      }
+    : {
+        ok: false as const,
+        mensaje: resultado.mensaje,
+      };
 }

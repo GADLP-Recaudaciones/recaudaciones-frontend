@@ -43,14 +43,14 @@ const CAMPOS: CampoFormulario[] = [
   },
   {
     nombre: "porcentaje",
-    etiqueta: "Porcentaje (0.015 = 1,5 %)",
+    etiqueta: "Porcentaje",
     tipo: "number",
     requerido: true,
     min: 0,
     max: 99.9999,
     step: 0.0001,
     ancho: 6,
-    ayuda: "Use hasta cuatro decimales; se guarda como proporción.",
+    ayuda: "Ingrese el porcentaje directamente. El valor se guardará sin conversiones.",
   },
   {
     nombre: "vigente_desde",
@@ -75,7 +75,7 @@ function fechaLegible(fecha: string | null): string {
 }
 
 function porcentajeLegible(valor: string): string {
-  const porcentaje = Number(valor) * 100;
+  const porcentaje = Number(valor);
   return `${porcentaje.toLocaleString("es-BO", { maximumFractionDigits: 4 })} %`;
 }
 

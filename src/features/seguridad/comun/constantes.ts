@@ -196,6 +196,8 @@ export const PERMISOS = {
   tramiteEditar: "TRAMITE_EDITAR",
   tipoTramiteVer: "TIPO_TRAMITE_VER",
   tipoTramiteCrear: "TIPO_TRAMITE_CREAR",
+  tipoTramiteEditar: "TIPO_TRAMITE_EDITAR",
+  tipoTramiteEstado: "TIPO_TRAMITE_ESTADO",
   pagoVer: "PAGO_VER",
   pagoGestionar: "PAGO_GESTIONAR",
 } as const;

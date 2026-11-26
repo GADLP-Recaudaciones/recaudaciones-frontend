@@ -1,26 +1,62 @@
 'use server';
 
 import { PERMISOS, RUTAS } from '@/features/seguridad/comun/constantes';
-import type { ParametrosListado, ResultadoListado } from '@/features/seguridad/comun/tipos';
+import type { ParametrosListado, ResultadoAccion, ResultadoListado } from '@/features/seguridad/comun/tipos';
 import { ejecutarAccion, ejecutarLectura } from '@/features/seguridad/auth/services/accion-protegida';
-import { crearTipoTramite, listarTiposTramite, listarTramites } from './services/servicio-tramites';
-import type { ResultadoTiposTramite, TipoTramite, Tramite } from './tipos';
+import { actualizarTipoTramite, cambiarEstadoTipoTramite, crearTipoTramite, listarTiposTramite, listarTramites } from './services/servicio-tramites';
+import type { ResultadoTiposTramite, TipoTramite, TipoTramiteDto, Tramite } from './tipos';
+import { validarFormulario } from '@/features/shared/schemas/zod';
+import { tipoTramiteSchema } from './schemas/tipo-tramite.schema';
+import type { ValorFormulario } from '@/features/shared/crud/tipos';
+import { opcional, texto } from '@/features/shared/schemas/campos';
 
 export async function listarTramitesAction(params: ParametrosListado): Promise<ResultadoListado<Tramite>> {
   const result = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) => listarTramites(token, params));
   return result.ok ? { ok: true, pagina: result.datos } : { ok: false, mensaje: result.mensaje };
 }
 
-export async function listarTiposTramiteAction(grupo?: TipoTramite['grupo']): Promise<ResultadoTiposTramite> {
-  const result = await ejecutarLectura(PERMISOS.tipoTramiteVer, ({ token }) => listarTiposTramite(token, grupo));
+export async function listarTiposTramiteAction(
+  filtros: TipoTramite['grupo'] | { grupo?: TipoTramite['grupo']; status?: string; search?: string } = {},
+): Promise<ResultadoTiposTramite> {
+  const parametros = typeof filtros === 'string' ? { grupo: filtros } : filtros;
+  const result = await ejecutarLectura(PERMISOS.tipoTramiteVer, ({ token }) => listarTiposTramite(token, parametros));
   return result.ok ? { ok: true, tipos: result.datos } : { ok: false, mensaje: result.mensaje };
 }
 
-export async function crearTipoTramiteAction(data: { nombre: string; grupo: TipoTramite['grupo']; descripcion?: string }) {
-  const nombre = data.nombre.trim();
-  if (!nombre) return { ok: false as const, mensaje: 'El nombre del tipo de trámite es obligatorio.' };
+function construirDto(valores: Record<string, ValorFormulario>): TipoTramiteDto {
+  return {
+    nombre: texto(valores.nombre),
+    grupo: texto(valores.grupo) as TipoTramite['grupo'],
+    descripcion: opcional(valores.descripcion),
+  };
+}
+
+export async function crearTipoTramiteAction(
+  valores: Record<string, ValorFormulario>,
+): Promise<ResultadoAccion> {
+  const validacion = validarFormulario(tipoTramiteSchema, valores);
+  if (!validacion.ok) return { ok: false, mensaje: validacion.mensaje, errores: validacion.errores };
   return ejecutarAccion(PERMISOS.tipoTramiteCrear, async ({ token }) => {
-    const tipo = await crearTipoTramite(token, { nombre, grupo: data.grupo, descripcion: data.descripcion?.trim() || undefined });
+    const tipo = await crearTipoTramite(token, construirDto(valores));
     return `Tipo de trámite ${tipo.nombre} registrado correctamente.`;
+  }, [RUTAS.tramiteTipos]);
+}
+
+export async function actualizarTipoTramiteAction(
+  id: string,
+  valores: Record<string, ValorFormulario>,
+): Promise<ResultadoAccion> {
+  const validacion = validarFormulario(tipoTramiteSchema, valores);
+  if (!validacion.ok) return { ok: false, mensaje: validacion.mensaje, errores: validacion.errores };
+  return ejecutarAccion(PERMISOS.tipoTramiteEditar, async ({ token }) => {
+    const tipo = await actualizarTipoTramite(token, id, construirDto(valores));
+    return `Tipo de trámite ${tipo.nombre} actualizado correctamente.`;
+  }, [RUTAS.tramiteTipos]);
+}
+
+export async function cambiarEstadoTipoTramiteAction(id: string): Promise<ResultadoAccion> {
+  return ejecutarAccion(PERMISOS.tipoTramiteEstado, async ({ token }) => {
+    const resultado = await cambiarEstadoTipoTramite(token, id);
+    return resultado.message || 'Estado del tipo de trámite actualizado correctamente.';
   }, [RUTAS.tramiteTipos]);
 }

@@ -60,6 +60,7 @@ export function TablaMuebles() {
 
   const columnas = useMemo<GridColDef<Mueble>[]>(
     () => [
+      { field: "numero_mueble", headerName: "N.º de mueble", minWidth: 140 },
       { field: "tipo_bien", headerName: "Tipo", minWidth: 130 },
       { field: "descripcion", headerName: "Descripción", minWidth: 220, flex: 1.5 },
       { field: "marca", headerName: "Marca", minWidth: 100 },

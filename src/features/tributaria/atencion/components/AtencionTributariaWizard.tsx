@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Box, Button, CircularProgress, Paper, Stack, Typography } from "@mui/material";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import { useAtencionTributariaWizard } from "../hooks/useAtencionTributariaWizard";
+import { useToastError } from "../hooks/useToastError";
 import type { SubtipoTramiteAtencion } from "../tipos-api";
 import type { PersonaSeleccionada } from "./PersonaCatalogoPicker";
 import { PASOS_ATENCION } from "../tipos";
@@ -17,7 +19,11 @@ import { FinalizacionStep } from "./steps/FinalizacionStep";
 import { SolicitudPersonaStep } from "./steps/SolicitudPersonaStep";
 import { ValoracionStep } from "./steps/ValoracionStep";
 import { guardarPasoTransmisionAction, obtenerTransmisionAction } from "../../transmision/acciones";
-import { iniciarAtencionTributariaAction } from "../acciones-wizard";
+import {
+  iniciarAtencionTributariaAction,
+  listarRequisitosAtencionAction,
+  obtenerCalculoVigenteTributarioAction,
+} from "../acciones-wizard";
 
 function fechaHoyLocal(): string {
   const ahora = new Date();
@@ -41,6 +47,9 @@ function contenidoDelPaso(
   onFechaIngresoChange: (fecha: string) => void,
   observaciones: string,
   onObservacionesChange: (valor: string) => void,
+  onBienGuardadoChange: (guardado: boolean) => void,
+  onPagoConfirmado: (confirmado: boolean) => void,
+  onVolverDesdePago: () => void,
 ) {
   switch (idPaso) {
     case "solicitud": return (
@@ -61,9 +70,9 @@ function contenidoDelPaso(
     );
     case "documentos": return <DocumentosStep transmisionId={transmisionId} />;
     case "participantes": return <ParticipantesStep participantes={participantes} onChange={onParticipantesChange} transmisionId={transmisionId} />;
-    case "bien_servicios": return <BienTransmisionStep />;
-    case "liquidacion": return <ValoracionStep />;
-    case "pago": return <PagoStep />;
+    case "bien_servicios": return <BienTransmisionStep transmisionId={transmisionId} onGuardadoChange={onBienGuardadoChange} />;
+    case "liquidacion": return <ValoracionStep transmisionId={transmisionId} />;
+    case "pago": return <PagoStep transmisionId={transmisionId} onPagoConfirmado={onPagoConfirmado} onVolver={onVolverDesdePago} />;
     case "finalizacion": return <FinalizacionStep />;
     default:
       return <PasoPendiente titulo={PASOS_ATENCION.find((item) => item.id === idPaso)?.titulo ?? "Paso pendiente"} />;
@@ -73,38 +82,76 @@ function contenidoDelPaso(
 /** Orquesta navegación y presentación de los pasos de atención tributaria. */
 export function AtencionTributariaWizard({
   transmisionIdInicial,
+  iniciarNuevo = false,
 }: {
   transmisionIdInicial?: string;
+  iniciarNuevo?: boolean;
 }) {
   const wizard = useAtencionTributariaWizard();
-  const [transmisionId, setTransmisionId] = useState(transmisionIdInicial ?? "");
-  const [cargandoTransmision, setCargandoTransmision] = useState(Boolean(transmisionIdInicial));
+  const searchParams = useSearchParams();
+  const modoNuevo = iniciarNuevo || searchParams.get("nuevo") === "1";
+  const idDesdeUrl = searchParams.get("transmisionId")?.trim() ?? "";
+  const idSolicitado = modoNuevo ? "" : idDesdeUrl || transmisionIdInicial?.trim() || "";
+  const [transmisionId, setTransmisionId] = useState(idSolicitado);
+  const [cargandoTransmision, setCargandoTransmision] = useState(Boolean(idSolicitado));
+  const [transmisionCargada, setTransmisionCargada] = useState(false);
   const [guardandoProgreso, setGuardandoProgreso] = useState(false);
+  const [validandoDocumentos, setValidandoDocumentos] = useState(false);
   const [errorProgreso, setErrorProgreso] = useState("");
+  useToastError(errorProgreso);
   const [solicitante, setSolicitante] = useState<PersonaSeleccionada | null>(null);
   const [tipoTramiteId, setTipoTramiteId] = useState("");
   const [subtipoTramiteId, setSubtipoTramiteId] = useState("");
   const [fechaIngreso, setFechaIngreso] = useState(fechaHoyLocal);
   const [observaciones, setObservaciones] = useState("");
   const [guardandoSolicitud, setGuardandoSolicitud] = useState(false);
+  const [bienServiciosGuardado, setBienServiciosGuardado] = useState(false);
+  const [pagoConfirmado, setPagoConfirmado] = useState(false);
   const [subtiposTramite, setSubtiposTramite] = useState<SubtipoTramiteAtencion[]>([]);
   const [participantes, setParticipantes] = useState<Record<GrupoRol, ParticipanteAtencion[]>>({
     ENAJENANTE: [],
     ADQUIRIENTE: [],
   });
   const { indice, paso, pasos, irA } = wizard;
+  const actualizarPagoConfirmado = useCallback((confirmado: boolean) => {
+    setPagoConfirmado(confirmado);
+  }, []);
 
   useEffect(() => {
-    if (!transmisionId || !transmisionIdInicial) return;
+    const id = idSolicitado;
+    if (!id) {
+      setTransmisionId("");
+      setCargandoTransmision(false);
+      setTransmisionCargada(false);
+      setGuardandoProgreso(false);
+      setValidandoDocumentos(false);
+      setGuardandoSolicitud(false);
+      setErrorProgreso("");
+      setSolicitante(null);
+      setTipoTramiteId("");
+      setSubtipoTramiteId("");
+      setSubtiposTramite([]);
+      setFechaIngreso(fechaHoyLocal());
+      setObservaciones("");
+      setBienServiciosGuardado(false);
+      setPagoConfirmado(false);
+      setParticipantes({ ENAJENANTE: [], ADQUIRIENTE: [] });
+      irA(0);
+      return;
+    }
 
     let vigente = true;
-    void obtenerTransmisionAction(transmisionId).then((resultado) => {
+    setCargandoTransmision(true);
+    setTransmisionCargada(false);
+    setPagoConfirmado(false);
+    void obtenerTransmisionAction(id).then((resultado) => {
       if (!vigente) return;
       if (!resultado.ok) {
         setErrorProgreso(resultado.mensaje);
         setCargandoTransmision(false);
         return;
       }
+      setTransmisionId(id);
       const actual = resultado.transmision;
       if (actual.tipo_tramite_id) setTipoTramiteId(actual.tipo_tramite_id);
       setSubtipoTramiteId(actual.subtipo_tramite_id);
@@ -118,11 +165,17 @@ export function AtencionTributariaWizard({
           nombre: actual.persona_nombre ?? "Persona seleccionada",
         });
       }
-      const pasoGuardado = pasos.findIndex(
-        (item) => item.id.toUpperCase() === resultado.transmision.paso_actual,
-      );
-      if (pasoGuardado >= 0) irA(pasoGuardado);
-      setErrorProgreso("");
+      const normalizarPaso = (valor: string | null | undefined) =>
+        valor?.trim().toUpperCase().replace(/[\s-]+/g, "_") ?? "";
+      const estadoGuardado = normalizarPaso(actual.estado_tramite);
+      const pasoGuardado = pasos.findIndex((item) => item.id.toUpperCase() === estadoGuardado);
+      if (pasoGuardado >= 0) {
+        irA(pasoGuardado);
+        setErrorProgreso("");
+      } else {
+        setErrorProgreso("No se reconoce el paso guardado de esta transmisión. Se abrió desde el primer paso para evitar perder información.");
+      }
+      setTransmisionCargada(true);
       setCargandoTransmision(false);
     }).catch(() => {
       if (!vigente) return;
@@ -130,7 +183,7 @@ export function AtencionTributariaWizard({
       setCargandoTransmision(false);
     });
     return () => { vigente = false; };
-  }, [irA, pasos, transmisionId, transmisionIdInicial]);
+  }, [idSolicitado, irA, pasos]);
 
   async function navegarA(indiceDestino: number) {
     if (indiceDestino < 0 || indiceDestino >= pasos.length || indiceDestino === indice) return;
@@ -157,6 +210,53 @@ export function AtencionTributariaWizard({
       idAtencion = inicio.atencion.transmision_id;
       setTransmisionId(idAtencion);
     }
+    if (indice === 1 && indiceDestino > indice && idAtencion) {
+      setErrorProgreso("");
+      setValidandoDocumentos(true);
+      let resultadoDocumentos: Awaited<
+        ReturnType<typeof listarRequisitosAtencionAction>
+      >;
+      try {
+        resultadoDocumentos = await listarRequisitosAtencionAction(idAtencion);
+      } catch {
+        setValidandoDocumentos(false);
+        setErrorProgreso("No se pudieron verificar los documentos. Intente nuevamente.");
+        return;
+      }
+      setValidandoDocumentos(false);
+      if (!resultadoDocumentos.ok) {
+        setErrorProgreso(resultadoDocumentos.mensaje);
+        return;
+      }
+      const pendientes = resultadoDocumentos.requisitos.filter(
+        (requisito) => requisito.estado_revision !== "VERIFICADO",
+      );
+      if (pendientes.length > 0) {
+        setErrorProgreso(
+          `Verifique todos los requisitos antes de continuar. Faltan ${pendientes.length}.`,
+        );
+        return;
+      }
+    }
+    if (indice === 3 && indiceDestino > indice && !bienServiciosGuardado) {
+      setErrorProgreso("Guarde el bien y los datos de la transmisión antes de continuar.");
+      return;
+    }
+    if (indice === 4 && indiceDestino > indice && idAtencion) {
+      const resultadoCalculo = await obtenerCalculoVigenteTributarioAction(idAtencion);
+      if (!resultadoCalculo.ok || !resultadoCalculo.calculo) {
+        setErrorProgreso(resultadoCalculo.ok ? "Calcule la liquidación antes de continuar al pago." : resultadoCalculo.mensaje);
+        return;
+      }
+      if (resultadoCalculo.calculo.puede_pagar === false || !resultadoCalculo.calculo.vigente) {
+        setErrorProgreso("El plazo venció y los recargos están pendientes. El pago no se habilitará hasta completar esos importes.");
+        return;
+      }
+    }
+    if (indice === 5 && indiceDestino > indice && !pagoConfirmado) {
+      setErrorProgreso("Registre y confirme el pago antes de continuar a la finalización.");
+      return;
+    }
     if (idAtencion) {
       setGuardandoProgreso(true);
       setErrorProgreso("");
@@ -182,7 +282,7 @@ export function AtencionTributariaWizard({
             <Button
               key={item.id}
               onClick={() => void navegarA(itemIndex)}
-              disabled={itemIndex > indice || cargandoTransmision || guardandoProgreso}
+              disabled={itemIndex > indice || cargandoTransmision || guardandoProgreso || validandoDocumentos}
               startIcon={itemIndex < indice ? <CheckCircleOutlineIcon color="success" /> : undefined}
               variant={itemIndex === indice ? "contained" : "text"}
               color={itemIndex === indice ? "primary" : "inherit"}
@@ -206,7 +306,7 @@ export function AtencionTributariaWizard({
           </Alert>
         ) : null}
         {cargandoTransmision ? <Alert icon={<CircularProgress size={18} />} severity="info" sx={{ mb: 1.5 }}>Recuperando el paso guardado…</Alert> : null}
-        {errorProgreso ? <Alert severity="error" sx={{ mb: 1.5 }}>{errorProgreso}</Alert> : null}
+        {!cargandoTransmision && (!idSolicitado || transmisionCargada) ? <>
         <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800 }}>PASO {indice + 1} DE {pasos.length}</Typography>
         <Typography variant="h5" sx={{ mb: 0.25, fontWeight: 750 }}>{paso.titulo}</Typography>
         <Typography color="text.secondary" sx={{ mb: 1.5 }}>{paso.descripcion}</Typography>
@@ -228,17 +328,21 @@ export function AtencionTributariaWizard({
           setFechaIngreso,
           observaciones,
           setObservaciones,
+          setBienServiciosGuardado,
+          actualizarPagoConfirmado,
+          () => void navegarA(indice - 1),
         )}
 
         <Paper variant="outlined" sx={{ mt: 1.5, p: 1, borderRadius: 2 }}>
           <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}>
-              <Button size="small" disabled={wizard.esPrimero || guardandoProgreso || cargandoTransmision} onClick={() => void navegarA(indice - 1)}>← Paso anterior</Button>
+              <Button size="small" disabled={wizard.esPrimero || guardandoProgreso || cargandoTransmision || validandoDocumentos} onClick={() => void navegarA(indice - 1)}>← Paso anterior</Button>
             <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
               {indice === 0 ? "Complete la solicitud para continuar." : "Guarde o complete este paso para avanzar."}
             </Typography>
-              <Button size="small" variant="contained" disabled={wizard.esUltimo || guardandoProgreso || guardandoSolicitud || cargandoTransmision} onClick={() => void navegarA(indice + 1)}>{guardandoSolicitud ? "Registrando…" : guardandoProgreso ? "Guardando…" : "Siguiente paso →"}</Button>
+              <Button size="small" variant="contained" disabled={wizard.esUltimo || guardandoProgreso || guardandoSolicitud || cargandoTransmision || validandoDocumentos} onClick={() => void navegarA(indice + 1)}>{guardandoSolicitud ? "Registrando…" : validandoDocumentos ? "Verificando documentos…" : guardandoProgreso ? "Guardando…" : "Siguiente paso →"}</Button>
           </Stack>
         </Paper>
+        </> : null}
       </Box>
     </Box>
   );

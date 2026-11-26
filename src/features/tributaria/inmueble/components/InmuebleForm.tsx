@@ -19,6 +19,7 @@ export interface InmuebleFormProps {
 }
 
 const VACIO = {
+  numero_inmueble: "",
   codigo_catastral: "",
   folio_real: "",
   direccion: "",
@@ -44,6 +45,7 @@ export function InmuebleForm({
   const [valores, setValores] = useState<Record<string, string | boolean>>(() =>
     fila
       ? {
+          numero_inmueble: fila.numero_inmueble,
           codigo_catastral: fila.codigo_catastral ?? "",
           folio_real: fila.folio_real ?? "",
           direccion: fila.direccion,
@@ -79,6 +81,7 @@ export function InmuebleForm({
     maxLength?: number;
     ayuda?: string;
   }> = [
+    { nombre: "numero_inmueble", etiqueta: "Número de inmueble", requerido: true, maxLength: 50 },
     { nombre: "gestion_catastro", etiqueta: "Gestión de catastro", requerido: true, tipo: "number" },
     { nombre: "codigo_catastral", etiqueta: "Código catastral", maxLength: 50 },
     { nombre: "folio_real", etiqueta: "Folio real", maxLength: 80 },

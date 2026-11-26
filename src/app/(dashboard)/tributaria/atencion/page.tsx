@@ -6,16 +6,20 @@ export const instant = false;
 export default async function AtencionTributariaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ transmisionId?: string }>;
+  searchParams: Promise<{ transmisionId?: string; nuevo?: string }>;
 }) {
-  const { transmisionId } = await searchParams;
+  const { transmisionId, nuevo } = await searchParams;
   return (
     <>
       <PageHeader
         title="Atender en Tributaria"
         subtitle="Recorra la atención paso a paso y consulte qué falta para continuar."
       />
-      <AtencionTributariaWizard transmisionIdInicial={transmisionId} />
+      <AtencionTributariaWizard
+        key={nuevo === "1" ? "atencion-nueva" : `atencion-${transmisionId ?? "nueva"}`}
+        transmisionIdInicial={nuevo === "1" ? undefined : transmisionId}
+        iniciarNuevo={nuevo === "1"}
+      />
     </>
   );
 }

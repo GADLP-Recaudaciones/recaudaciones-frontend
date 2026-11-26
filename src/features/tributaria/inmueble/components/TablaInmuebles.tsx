@@ -55,6 +55,7 @@ export function TablaInmuebles() {
 
   const columnasConAcciones = useMemo<GridColDef<Inmueble>[]>(
     () => [
+      { field: "numero_inmueble", headerName: "N.º de inmueble", minWidth: 140 },
       { field: "codigo_catastral", headerName: "Cód. catastral", minWidth: 130 },
       { field: "folio_real", headerName: "Folio real", minWidth: 120 },
       { field: "direccion", headerName: "Dirección", minWidth: 220, flex: 1.5 },

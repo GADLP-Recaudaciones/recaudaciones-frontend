@@ -9,7 +9,7 @@
  */
 
 /** Valor admitido por el formulario genérico. */
-export type ValorFormulario = string | boolean | null | number;
+export type ValorFormulario = string | string[] | boolean | null | number;
 
 /** Mapa de valores del formulario indexado por nombre de campo. */
 export type ValoresFormulario = Record<string, ValorFormulario>;
@@ -63,6 +63,15 @@ export interface CampoFormulario {
 
   /** Permite buscar opciones mediante texto. */
   buscarOpciones?: boolean;
+
+  /** Permite seleccionar varias opciones en un Autocomplete. */
+  seleccionMultiple?: boolean;
+
+  /** Muestra este campo únicamente al crear un registro. */
+  soloCreacion?: boolean;
+
+  /** Muestra este campo únicamente al editar un registro. */
+  soloEdicion?: boolean;
 
   /** Texto mostrado mientras se buscan opciones. */
   placeholderBusqueda?: string;

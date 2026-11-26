@@ -23,7 +23,7 @@ type Submodulo = {
 
 const SUBMODULOS: Submodulo[] = [
   {
-    href: "/tributaria/atencion",
+    href: "/tributaria/atencion?nuevo=1",
     titulo: "Atender en Tributaria",
     descripcion: "Recorrido guiado para registrar el bien y la transmisión.",
     icono: <PlaylistAddCheckOutlinedIcon fontSize="large" />,
@@ -54,8 +54,8 @@ const SUBMODULOS: Submodulo[] = [
   },
   {
     href: "/tributaria/transmision",
-    titulo: "Liquidaciones",
-    descripcion: "Liquidaciones tributarias asociadas a un trámite y un bien.",
+    titulo: "Transmisiones",
+    descripcion: "Consulte y continúe las transmisiones tributarias registradas.",
     icono: <SwapHorizOutlinedIcon fontSize="large" />,
   },
   {

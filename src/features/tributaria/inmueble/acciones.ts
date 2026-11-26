@@ -10,6 +10,7 @@ import type {
 } from "@/features/seguridad/comun/tipos";
 import {
   ejecutarAccion,
+  ejecutarAccionConDato,
   ejecutarLectura,
 } from "@/features/seguridad/auth/services/accion-protegida";
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
@@ -25,6 +26,7 @@ import {
 function construirDto(valores: Record<string, ValorFormulario>): InmuebleDto {
   return {
     codigo_catastral: texto(valores.codigo_catastral) || null,
+    numero_inmueble: texto(valores.numero_inmueble),
     folio_real: texto(valores.folio_real) || null,
     direccion: texto(valores.direccion),
     superficie_transferida: texto(valores.superficie_transferida) || null,
@@ -49,21 +51,38 @@ export async function listarInmueblesAction(
     : { ok: false, mensaje: resultado.mensaje };
 }
 
+export async function buscarInmueblePorNumeroAction(numeroInmueble: string) {
+  const resultado = await ejecutarLectura(PERMISOS.inmuebleVer, ({ token }) =>
+    listarInmuebles(token, {
+      page: 1,
+      limit: 1,
+      status: "ACTIVO",
+      numero_inmueble: numeroInmueble.trim(),
+    }),
+  );
+  return resultado.ok
+    ? { ok: true as const, inmueble: resultado.datos.items[0] ?? null }
+    : { ok: false as const, mensaje: resultado.mensaje };
+}
+
 export async function crearInmuebleAction(
   valores: Record<string, ValorFormulario>,
-): Promise<ResultadoAccion> {
+): Promise<{ ok: true; mensaje: string; id: string } | { ok: false; mensaje: string; errores?: Record<string, string> }> {
   const validacion = validarFormulario(inmuebleSchema, valores);
   if (!validacion.ok) {
     return { ok: false, mensaje: validacion.mensaje, errores: validacion.errores };
   }
-  return ejecutarAccion(
+  const resultado = await ejecutarAccionConDato(
     PERMISOS.inmuebleCrear,
     async ({ token }) => {
       const r = await crearInmueble(token, construirDto(valores));
-      return r.message || "Inmueble registrado correctamente.";
+      return { dato: r.id, mensaje: r.message || "Inmueble registrado correctamente." };
     },
     [RUTAS.tributariaInmueble],
   );
+  return resultado.ok
+    ? { ok: true, mensaje: resultado.mensaje, id: resultado.dato }
+    : { ok: false, mensaje: resultado.mensaje };
 }
 
 export async function actualizarInmuebleAction(

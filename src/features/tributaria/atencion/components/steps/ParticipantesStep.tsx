@@ -18,6 +18,7 @@ import {
   CircularProgress,
 } from "@mui/material";
 import { useToast } from "@/common/components/ToastProvider";
+import { useToastError } from "../../hooks/useToastError";
 import { PersonaCatalogoPicker, type PersonaSeleccionada } from "../PersonaCatalogoPicker";
 import { agregarParticipanteAtencionAction, listarParticipantesAtencionAction, quitarParticipanteAtencionAction } from "../../acciones-wizard";
 
@@ -52,6 +53,7 @@ export function ParticipantesStep({
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  useToastError(error);
 
   const cargar = useCallback(async () => {
     if (!transmisionId) { setCargando(false); return; }
@@ -133,7 +135,6 @@ export function ParticipantesStep({
     });
     setGuardando(false);
     if (!result.ok) {
-      toast.error(result.mensaje);
       setError(result.mensaje);
       return;
     }
@@ -157,7 +158,7 @@ export function ParticipantesStep({
         <Typography color="text.secondary" variant="body2" sx={{ mb: 2 }}>Busque a cada persona por CI o NIT en los catálogos. Si no existe, podrá registrarla antes de agregarla.</Typography>
         {!transmisionId ? <Alert severity="info" sx={{ mb: 2 }}>Registre primero la solicitud para guardar participantes.</Alert> : null}
         {cargando ? <Stack direction="row" spacing={1} sx={{ py: 3, justifyContent: "center" }}><CircularProgress size={20} /><Typography>Cargando participantes…</Typography></Stack> : null}
-        {error && !dialogoAbierto ? <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => void cargar()}>Reintentar</Button>} sx={{ mb: 1 }}>{error}</Alert> : null}
+        {error && !dialogoAbierto ? <Button size="small" onClick={() => void cargar()}>Reintentar</Button> : null}
         {GRUPOS.map((grupo, index) => (
           <Box key={grupo.rol} sx={{ py: 1.5 }}>
             {index ? <Divider sx={{ mb: 2 }} /> : null}
@@ -205,7 +206,6 @@ export function ParticipantesStep({
               </Box>
             </Paper>
           ) : null}
-          {error ? <Alert severity="error" sx={{ mt: 1.5 }}>{error}</Alert> : null}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={cerrarDialogo}>Cancelar</Button>

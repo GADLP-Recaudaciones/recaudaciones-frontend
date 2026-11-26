@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useToast } from "@/common/components/ToastProvider";
+import { useToastError } from "../hooks/useToastError";
 import {
-  Alert,
   Box,
   Button,
   CircularProgress,
@@ -77,6 +77,7 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+  useToastError(error);
   const [nombre, setNombre] = useState("");
   const [apellidoPaterno, setApellidoPaterno] = useState("");
   const [apellidoMaterno, setApellidoMaterno] = useState("");
@@ -133,10 +134,12 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
         });
         if (!resultado.ok) throw new Error(resultado.mensaje);
         setNaturales(resultado.personas);
+        if (resultado.personas.length === 0) toast.info("Persona no encontrada", "Regístrela para continuar.");
       } else {
         const resultado = await buscarPersonaJuridicaParaAtencionAction(documento.trim());
         if (!resultado.ok) throw new Error(resultado.mensaje);
         setJuridica(resultado.persona);
+        if (!resultado.persona) toast.info("Persona jurídica no encontrada", "Regístrela para continuar.");
       }
       setBusquedaRealizada(true);
     } catch (e) {
@@ -219,8 +222,7 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
         onSeleccionar({ id: resultado.id, tipo: "JURIDICA", documento: `NIT ${documento.trim()}`, nombre: nombre.trim() });
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "No se pudo registrar la persona.");
-      setError("");
+      setError(e instanceof Error ? e.message : "No se pudo registrar la persona.");
     } finally {
       setGuardando(false);
     }
@@ -266,8 +268,6 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
         </Button>
       </Box>
 
-      {error ? <Alert severity="error">{error}</Alert> : null}
-
       {tipo === "NATURAL" && naturales.map((persona) => (
         <Paper key={persona.id} variant="outlined" sx={{ p: 1.5 }}>
           <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1 }}>
@@ -294,7 +294,6 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
 
       {busquedaRealizada && !hayCoincidencia ? (
         <Paper variant="outlined" sx={{ p: 2 }}>
-          <Alert severity="info" sx={{ mb: 2 }}>No se encontró una persona con ese {tipo === "NATURAL" ? "documento" : "NIT"}. Regístrela para continuar.</Alert>
           <Typography variant="subtitle1" sx={{ mb: 1.5, fontWeight: 700 }}>Registrar {tipo === "NATURAL" ? "persona natural" : "persona jurídica"}</Typography>
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
             {tipo === "NATURAL" ? <>

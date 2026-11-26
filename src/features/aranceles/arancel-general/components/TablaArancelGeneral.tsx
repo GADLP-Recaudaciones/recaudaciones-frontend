@@ -19,7 +19,7 @@ import {
   crearArancelGeneralAction,
   listarArancelesGeneralesAction,
 } from "../acciones";
-import { Box, MenuItem, TextField } from "@mui/material";
+import { MenuItem, TextField } from "@mui/material";
 import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 
 export function TablaArancelGeneral() {

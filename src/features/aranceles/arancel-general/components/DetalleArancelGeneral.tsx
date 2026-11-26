@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Box,
   Button,
@@ -25,22 +26,23 @@ import {
   AcordeonRecurso,
   AcordeonRecursoItem,
 } from "../../comun/components/AcordeonRecursoArancel";
-import { DialogoFormularioArancel } from "../../comun/components/DialogoFormularioArancel";
-import type {
-  CampoFormulario,
-  OpcionSelect,
-  ValoresFormulario,
-} from "../../comun/components/tipos";
+import type { OpcionSelect } from "../../comun/components/tipos";
 
-import { arancelRequisitoCrearSchema } from "../../requisitos/schemas/arancel-requisito.schema";
-import { crearArancelRequisitoAction } from "../../requisitos/acciones";
+import { crearArancelRequisitoEnBloqueAction } from "../../requisitos/acciones";
+import type { ArancelRequisitoBulkDto } from "../../requisitos/tipos";
 import { listarRequisitosCatalogoAction } from "@/features/catalogos/requisitos/acciones";
 import type { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
+
+import { listarUnidadesEjecutorasAction } from "../../unidad-ejecutora/acciones";
+import type { UnidadEjecutora } from "../../unidad-ejecutora/tipos";
 
 import type {
   ArancelGeneralCompletoResponse,
   ArancelGeneralDetalleResponse,
 } from "../tipos";
+import { DialogoNuevoDetalleArancel } from "./DialogoNuevoDetalleArancel";
+import { DialogoAgregarRequisitosBloque } from "./DialogoAgregarRequisitosBloque";
+import { GrupoArancelDetalle } from "../../detalles/tipos";
 
 interface Props {
   datos: ArancelGeneralCompletoResponse;
@@ -48,12 +50,70 @@ interface Props {
 
 type Item = AcordeonRecursoItem & { detalle: ArancelGeneralDetalleResponse };
 
+/* ---------- Helpers locales de presentación ---------- */
+
+function Campo({
+  etiqueta,
+  valor,
+}: {
+  etiqueta: string;
+  valor: React.ReactNode;
+}) {
+  return (
+    <Box>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ fontWeight: 600 }}
+      >
+        {etiqueta}
+      </Typography>
+      <Typography variant="body2">{valor || "—"}</Typography>
+    </Box>
+  );
+}
+
+function GrillaCampos({ children }: { children: React.ReactNode }) {
+  return (
+    <Box
+      sx={{
+        display: "grid",
+        gridTemplateColumns: {
+          xs: "1fr",
+          sm: "repeat(2, minmax(0,1fr))",
+          md: "repeat(3, minmax(0,1fr))",
+        },
+        gap: 2,
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
+
+function EstadoChip({ estado }: { estado: string }) {
+  return (
+    <Chip
+      label={estado}
+      size="small"
+      variant="outlined"
+      color={estado === "ACTIVO" ? "success" : "default"}
+    />
+  );
+}
+
+/* ---------- Componente principal ---------- */
+
 export function DetalleArancelGeneral({ datos }: Props) {
   const toast = useToast();
+  const router = useRouter();
   const { puede } = useSession();
 
-  const [detalleParaRequisito, setDetalleParaRequisito] =
+  // ---- Detalle seleccionado para agregar requisitos (bulk) ----
+  const [detalleParaRequisitos, setDetalleParaRequisitos] =
     useState<ArancelGeneralDetalleResponse | null>(null);
+  const [bloqueRequisitosAbierto, setBloqueRequisitosAbierto] = useState(false);
+  const [guardandoBloque, setGuardandoBloque] = useState(false);
 
   // Opciones dinámicas de requisitos
   const [opcionesRequisitos, setOpcionesRequisitos] = useState<OpcionSelect[]>(
@@ -61,6 +121,12 @@ export function DetalleArancelGeneral({ datos }: Props) {
   );
   const [cargandoRequisitos, setCargandoRequisitos] = useState(false);
 
+  // Diálogo "Nuevo detalle"
+  const [dialogoDetalleAbierto, setDialogoDetalleAbierto] = useState(false);
+  const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
+  const [cargandoUnidades, setCargandoUnidades] = useState(false);
+
+  // ---- Carga de requisitos (al abrir el bloque) ----
   const cargarRequisitos = useCallback(
     async (search = "") => {
       setCargandoRequisitos(true);
@@ -77,9 +143,8 @@ export function DetalleArancelGeneral({ datos }: Props) {
           return;
         }
 
-        // IDs ya asociados al detalle activo (si hay uno seleccionado)
         const yaAsociados = new Set(
-          detalleParaRequisito?.requisitos.map((r) => r.requisito_id) ?? [],
+          detalleParaRequisitos?.requisitos.map((r) => r.requisito_id) ?? [],
         );
 
         setOpcionesRequisitos(
@@ -96,69 +161,119 @@ export function DetalleArancelGeneral({ datos }: Props) {
         setCargandoRequisitos(false);
       }
     },
-    [toast, detalleParaRequisito],
+    [toast, detalleParaRequisitos],
+  );
+
+  // ---- Carga de unidades ejecutoras (al hacer clic en "Nuevo detalle") ----
+  const cargarUnidades = useCallback(
+    async (search = "") => {
+      setCargandoUnidades(true);
+      try {
+        const resultado = await listarUnidadesEjecutorasAction({
+          page: 1,
+          limit: 100,
+          search,
+          status: "ACTIVO",
+        });
+
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          return;
+        }
+
+        setOpcionesUnidades(
+          resultado.pagina.items
+            .filter((u: UnidadEjecutora) => u.estado === "ACTIVO")
+            .map((u: UnidadEjecutora) => ({
+              valor: u.id,
+              etiqueta: `${u.codigo} - ${u.nombre}`,
+            })),
+        );
+      } catch {
+        toast.error("No fue posible cargar las unidades ejecutoras.");
+      } finally {
+        setCargandoUnidades(false);
+      }
+    },
+    [toast],
   );
 
   // ---- Items del acordeón ----
   const items: Item[] = useMemo(
     () =>
-      datos.detalles.map((d) => ({
-        id: d.id,
-        titulo: `Arancel ${d.nro_arancel} — ${d.grupo}`,
-        subtitulo: d.descripcion || "Sin descripción",
-        estado: d.estado,
-        chipExtra: (
-          <Chip
-            label={`${d.requisitos.length} requisitos`}
-            size="small"
-            variant="outlined"
-          />
-        ),
-        acciones: puede(PERMISOS.arancelRequisitoGestionar) ? (
-          <Button
-            component="span"
-            role="button"
-            size="small"
-            startIcon={<AddIcon />}
-            onClick={(e) => {
-              e.stopPropagation();
-              setDetalleParaRequisito(d);
-              void cargarRequisitos("");
-            }}
-          >
-            Requisito
-          </Button>
-        ) : null,
-        detalle: d,
-      })),
+      datos.detalles.map((d) => {
+        const esGrupoRequisitos = d.grupo === GrupoArancelDetalle.REQUISITOS;
+        const puedeGestionar = puede(PERMISOS.arancelRequisitoGestionar);
+
+        return {
+          id: d.id,
+          titulo: `ARANCEL ${d.nro_arancel} — ${d.grupo}`,
+          subtitulo: d.descripcion || "Sin descripción",
+          estado: d.estado,
+          chipExtra: (
+            <Chip
+              label={`${d.requisitos.length} requisitos`}
+              size="small"
+              variant="outlined"
+            />
+          ),
+          acciones:
+            puedeGestionar && esGrupoRequisitos ? (
+              <Button
+                component="span"
+                role="button"
+                size="small"
+                startIcon={<AddIcon />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDetalleParaRequisitos(d);
+                  setBloqueRequisitosAbierto(true);
+                  void cargarRequisitos("");
+                }}
+              >
+                Requisitos
+              </Button>
+            ) : null,
+          detalle: d,
+        };
+      }),
     [datos.detalles, puede, cargarRequisitos],
   );
 
-  // ---- Formulario de requisitos (sin `orden`) ----
-  const camposRequisito: CampoFormulario[] = useMemo(
-    () => [
-      {
-        nombre: "requisito_id",
-        etiqueta: "Requisito",
-        tipo: "select",
-        requerido: true,
-        ancho: 12,
-        opcionesDinamicas: true,
-        buscarOpciones: true,
-        placeholderBusqueda: "Buscar requisito...",
-      },
-    ],
-    [],
-  );
+  // ---- Submit del bloque de requisitos ----
+  const guardarRequisitosBloque = async (payload: ArancelRequisitoBulkDto) => {
+    if (detalleParaRequisitos?.grupo !== GrupoArancelDetalle.REQUISITOS) {
+      toast.error(
+        "Solo puedes asociar requisitos a detalles del grupo REQUISITOS.",
+      );
+      return;
+    }
 
-  const valoresInicialesRequisito = useCallback(
-    (): ValoresFormulario => ({
-      arancel_detalle_id: detalleParaRequisito?.id ?? "",
-      requisito_id: "",
-      // 👈 sin `orden`
-    }),
-    [detalleParaRequisito],
-  );
+    setGuardandoBloque(true);
+    try {
+      const resultado = await crearArancelRequisitoEnBloqueAction(payload);
+
+      if (resultado.ok) {
+        toast.success(resultado.mensaje);
+        setBloqueRequisitosAbierto(false);
+        setDetalleParaRequisitos(null);
+        setOpcionesRequisitos([]);
+        router.refresh();
+      } else {
+        toast.error(resultado.mensaje);
+
+        if (resultado.errores && Object.keys(resultado.errores).length > 0) {
+          Object.values(resultado.errores).forEach((mensaje) =>
+            toast.error(mensaje),
+          );
+        }
+      }
+    } catch {
+      toast.error("No fue posible asociar los requisitos.");
+    } finally {
+      setGuardandoBloque(false);
+    }
+  };
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -167,9 +282,8 @@ export function DetalleArancelGeneral({ datos }: Props) {
         <Box
           sx={{
             display: "flex",
-            flexDirection: { xs: "column", sm: "row" },
+            flexWrap: "wrap",
             justifyContent: "space-between",
-            alignItems: { xs: "flex-start", sm: "center" },
             gap: 2,
           }}
         >
@@ -181,12 +295,7 @@ export function DetalleArancelGeneral({ datos }: Props) {
               Código: {datos.codigo}
             </Typography>
           </Box>
-          <Chip
-            label={datos.estado}
-            size="small"
-            variant="outlined"
-            color={datos.estado === "ACTIVO" ? "success" : "default"}
-          />
+          <EstadoChip estado={datos.estado} />
         </Box>
 
         <Divider sx={{ my: 2 }} />
@@ -198,36 +307,49 @@ export function DetalleArancelGeneral({ datos }: Props) {
             gap: 2,
           }}
         >
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Descripción
-            </Typography>
-            <Typography variant="body2">
-              {datos.descripcion || "Sin descripción"}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Detalles
-            </Typography>
-            <Typography variant="body2">{datos.detalles.length}</Typography>
-          </Box>
+          <Campo
+            etiqueta="Descripción"
+            valor={datos.descripcion || "Sin descripción"}
+          />
+          <Campo etiqueta="Detalles" valor={datos.detalles.length} />
         </Box>
       </Paper>
 
       {/* ---------- Detalles en acordeón ---------- */}
-      <Box>
-        <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-          Detalles del arancel
-        </Typography>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: { xs: "flex-start", sm: "center" },
+            flexDirection: { xs: "column", sm: "row" },
+            gap: 2,
+          }}
+        >
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+              Detalles del arancel
+            </Typography>
+
+            <Typography variant="body2" color="text.secondary">
+              Administra los detalles, valores y requisitos de este arancel.
+            </Typography>
+          </Box>
+
+          {puede(PERMISOS.arancelDetalleGestionar) &&
+            datos.estado === "ACTIVO" && (
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={() => {
+                  setDialogoDetalleAbierto(true);
+                  void cargarUnidades("");
+                }}
+              >
+                Nuevo detalle
+              </Button>
+            )}
+        </Box>
 
         <AcordeonRecurso<Item>
           items={items}
@@ -239,40 +361,39 @@ export function DetalleArancelGeneral({ datos }: Props) {
         />
       </Box>
 
-      {/* ---------- Formulario de requisitos (reutilizado) ---------- */}
-      <DialogoFormularioArancel
-        abierto={detalleParaRequisito !== null}
-        titulo="Agregar requisito"
-        campos={camposRequisito}
-        valoresIniciales={valoresInicialesRequisito()}
-        guardando={false}
-        error={null}
-        esquema={arancelRequisitoCrearSchema}
-        textoGuardar="Agregar"
+      {/* ---------- Diálogo "Nuevo detalle" ---------- */}
+      <DialogoNuevoDetalleArancel
+        abierto={dialogoDetalleAbierto}
+        arancelGeneralId={datos.id}
+        opcionesUnidades={opcionesUnidades}
+        cargandoUnidades={cargandoUnidades}
+        onBuscarUnidades={cargarUnidades}
         onCerrar={() => {
-          setDetalleParaRequisito(null);
-          setOpcionesRequisitos([]);
+          setDialogoDetalleAbierto(false);
+          setOpcionesUnidades([]);
         }}
-        opcionesDinamicas={{ requisito_id: opcionesRequisitos }}
-        cargandoOpciones={{ requisito_id: cargandoRequisitos }}
-        onBuscarOpciones={{ requisito_id: cargarRequisitos }}
-        onGuardar={async (valores) => {
-          const r = await crearArancelRequisitoAction(valores);
-          if (r.ok) {
-            toast.success(r.mensaje);
-            setDetalleParaRequisito(null);
-            setOpcionesRequisitos([]);
-            // TODO: recargar datos del arancel (router.refresh() o refetch)
-          } else {
-            toast.error(r.mensaje);
-          }
+      />
+
+      {/* ---------- Diálogo "Agregar requisitos en bloque" ---------- */}
+      <DialogoAgregarRequisitosBloque
+        abierto={bloqueRequisitosAbierto}
+        arancelDetalleId={detalleParaRequisitos?.id ?? ""}
+        requisitosCatalogo={opcionesRequisitos}
+        cargandoRequisitos={cargandoRequisitos}
+        onBuscarRequisitos={cargarRequisitos}
+        guardando={guardandoBloque}
+        onGuardar={guardarRequisitosBloque}
+        onCerrar={() => {
+          setBloqueRequisitosAbierto(false);
+          setDetalleParaRequisitos(null);
+          setOpcionesRequisitos([]);
         }}
       />
     </Box>
   );
 }
 
-/* ---------- Contenido de un detalle (sin cambios) ---------- */
+/* ---------- Contenido de un detalle (reducido) ---------- */
 
 function DetalleContenido({
   detalle,
@@ -286,62 +407,18 @@ function DetalleContenido({
         <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
           Información del detalle
         </Typography>
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, minmax(0,1fr))",
-              md: "repeat(3, minmax(0,1fr))",
-            },
-            gap: 2,
-          }}
-        >
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Número de arancel
-            </Typography>
-            <Typography variant="body2">{detalle.nro_arancel}</Typography>
-          </Box>
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Grupo
-            </Typography>
-            <Typography variant="body2">{detalle.grupo}</Typography>
-          </Box>
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Monto variable
-            </Typography>
-            <Typography variant="body2">
-              {detalle.monto_variable ? "Sí" : "No"}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Monto fijo
-            </Typography>
-            <Typography variant="body2">
-              {detalle.monto ? `Bs. ${detalle.monto}` : "No definido"}
-            </Typography>
-          </Box>
-        </Box>
+        <GrillaCampos>
+          <Campo etiqueta="Número de arancel" valor={detalle.nro_arancel} />
+          <Campo etiqueta="Grupo" valor={detalle.grupo} />
+          <Campo
+            etiqueta="Monto variable"
+            valor={detalle.monto_variable ? "Sí" : "No"}
+          />
+          <Campo
+            etiqueta="Monto fijo"
+            valor={detalle.monto ? `Bs. ${detalle.monto}` : "No definido"}
+          />
+        </GrillaCampos>
       </Box>
 
       <Divider />
@@ -351,90 +428,26 @@ function DetalleContenido({
         <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
           Unidad ejecutora
         </Typography>
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              sm: "repeat(2, minmax(0,1fr))",
-              md: "repeat(3, minmax(0,1fr))",
-            },
-            gap: 2,
-          }}
-        >
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Nombre
-            </Typography>
-            <Typography variant="body2">
-              {detalle.unidad_ejecutora.nombre}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Código
-            </Typography>
-            <Typography variant="body2">
-              {detalle.unidad_ejecutora.codigo}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Tipo de arancel
-            </Typography>
-            <Typography variant="body2">
-              {detalle.unidad_ejecutora.tipo_arancel.nombre}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Código tipo arancel
-            </Typography>
-            <Typography variant="body2">
-              {detalle.unidad_ejecutora.tipo_arancel.codigo}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Tipo
-            </Typography>
-            <Typography variant="body2">
-              {detalle.unidad_ejecutora.tipo_arancel.tipo}
-            </Typography>
-          </Box>
-          <Box>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ fontWeight: 600 }}
-            >
-              Grupo tributario
-            </Typography>
-            <Typography variant="body2">
-              {detalle.unidad_ejecutora.tipo_arancel.grupo}
-            </Typography>
-          </Box>
-        </Box>
+        <GrillaCampos>
+          <Campo etiqueta="Nombre" valor={detalle.unidad_ejecutora.nombre} />
+          <Campo etiqueta="Código" valor={detalle.unidad_ejecutora.codigo} />
+          <Campo
+            etiqueta="Tipo de arancel"
+            valor={detalle.unidad_ejecutora.tipo_arancel.nombre}
+          />
+          <Campo
+            etiqueta="Código tipo arancel"
+            valor={detalle.unidad_ejecutora.tipo_arancel.codigo}
+          />
+          <Campo
+            etiqueta="Tipo"
+            valor={detalle.unidad_ejecutora.tipo_arancel.tipo}
+          />
+          <Campo
+            etiqueta="Grupo tributario"
+            valor={detalle.unidad_ejecutora.tipo_arancel.grupo}
+          />
+        </GrillaCampos>
       </Box>
 
       <Divider />
@@ -472,12 +485,7 @@ function DetalleContenido({
                         </Typography>
                       )}
                     </Box>
-                    <Chip
-                      label={r.estado}
-                      size="small"
-                      variant="outlined"
-                      color={r.estado === "ACTIVO" ? "success" : "default"}
-                    />
+                    <EstadoChip estado={r.estado} />
                   </Box>
                 </Paper>
               ))}
@@ -514,12 +522,7 @@ function DetalleContenido({
                     <TableCell>{t.vigente_hasta || "Indefinido"}</TableCell>
                     <TableCell align="right">Bs. {t.monto}</TableCell>
                     <TableCell>
-                      <Chip
-                        label={t.estado}
-                        size="small"
-                        variant="outlined"
-                        color={t.estado === "ACTIVO" ? "success" : "default"}
-                      />
+                      <EstadoChip estado={t.estado} />
                     </TableCell>
                   </TableRow>
                 ))}

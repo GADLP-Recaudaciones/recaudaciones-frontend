@@ -12,7 +12,7 @@ import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEs
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import { useToast } from "@/common/components/ToastProvider";
 
-import type { ArancelDetalle } from "../tipos";
+import { GrupoArancelDetalle, type ArancelDetalle } from "../tipos";
 import type { ArancelGeneral } from "../../arancel-general/tipos";
 import type { UnidadEjecutora } from "../../unidad-ejecutora/tipos";
 import { useRouter } from "next/navigation";
@@ -29,11 +29,6 @@ import { listarArancelesGeneralesAction } from "../../arancel-general/acciones";
 import { listarUnidadesEjecutorasAction } from "../../unidad-ejecutora/acciones";
 import { MenuItem, TextField } from "@mui/material";
 import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
-
-export enum GrupoArancelDetalle {
-  VALORES = "VALORES",
-  REQUISITOS = "REQUISITOS",
-}
 
 export function TablaArancelesDetalle() {
   const toast = useToast();

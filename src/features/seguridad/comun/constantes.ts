@@ -60,6 +60,8 @@ export const RUTAS = {
   arancelDetalles: "/arancel/detalle",
   arancelRequisitos: "/arancel/requisitos",
   unidadesEjecutoras: "/arancel/unidades-ejecutoras",
+  arancelCalculo: "/arancel/arancel-calculo",
+  arancelCalculoDetalle: "/arancel/arancel-calculo-detalle",
 } as const;
 
 /** Códigos de los módulos funcionales de la fase 1. */
@@ -76,6 +78,7 @@ export const MODULOS = {
   arancelGeneral: "ARANCEL_GENERAL",
   arancelDetalle: "ARANCEL_DETALLE",
   arancelRequisitos: "ARANCEL_REQUISITOS",
+  arancelCalculo: "ARANCEL_CALCULO",
   unidadesEjecutoras: "UNIDADES_EJECUTORAS",
   unidadesOrganizacionales: "UNIDADES_ORGANIZACIONALES",
   tramites: "TRAMITES",
@@ -174,6 +177,14 @@ export const PERMISOS = {
   unidadEjecutoraEditar: "UNIDAD_EJECUTORA_EDITAR",
   unidadEjecutoraEliminar: "UNIDAD_EJECUTORA_ELIMINAR",
   unidadEjecutoraGestionar: "UNIDAD_EJECUTORA_GESTIONAR",
+
+  // Arancel Calculo
+  arancelCalculoVer: "ARANCEL_CALCULO_VER",
+  arancelCalculoGestionar: "ARANCEL_CALCULO_GESTIONAR",
+
+  // Arancel Calculo Detalle
+  arancelCalculoDetalleVer: "ARANCEL_CALCULO_DETALLE_VER",
+  arancelCalculoDetalleGestionar: "ARANCEL_CACULO_DETALLE_GESTIONAR",
 
   //Inmuebles
   inmuebleVer: "INMUEBLE_VER",

@@ -58,3 +58,8 @@ export interface ArancelDetalleIdResponse {
     estado: string;
   }[];
 }
+
+export enum GrupoArancelDetalle {
+  VALORES = "VALORES",
+  REQUISITOS = "REQUISITOS",
+}

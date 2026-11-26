@@ -22,19 +22,15 @@ import { useToast } from "@/common/components/ToastProvider";
 import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 
-import { DialogoFormularioArancel } from "../../comun/components/DialogoFormularioArancel";
-import type {
-  CampoFormulario,
-  OpcionSelect,
-  ValoresFormulario,
-} from "../../comun/components/tipos";
+import type { OpcionSelect } from "../../comun/components/tipos";
 
-import { arancelRequisitoCrearSchema } from "../../requisitos/schemas/arancel-requisito.schema";
-import { crearArancelRequisitoAction } from "../../requisitos/acciones";
+import { crearArancelRequisitoEnBloqueAction } from "../../requisitos/acciones";
+import type { ArancelRequisitoBulkDto } from "../../requisitos/tipos";
 import { listarRequisitosCatalogoAction } from "@/features/catalogos/requisitos/acciones";
 import type { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
 
-import type { ArancelDetalleIdResponse } from "../tipos";
+import { GrupoArancelDetalle, type ArancelDetalleIdResponse } from "../tipos";
+import { DialogoAgregarRequisitosBloque } from "../../arancel-general/components/DialogoAgregarRequisitosBloque";
 
 interface Props {
   datos: ArancelDetalleIdResponse;
@@ -141,7 +137,8 @@ export function DetalleArancel({ datos }: Props) {
   const { puede } = useSession();
   const router = useRouter();
 
-  const [dialogoAbierto, setDialogoAbierto] = useState(false);
+  const [bloqueRequisitosAbierto, setBloqueRequisitosAbierto] = useState(false);
+  const [guardandoBloque, setGuardandoBloque] = useState(false);
   const [opcionesRequisitos, setOpcionesRequisitos] = useState<OpcionSelect[]>(
     [],
   );
@@ -197,29 +194,31 @@ export function DetalleArancel({ datos }: Props) {
     [toast, requisitos],
   );
 
-  const camposRequisito: CampoFormulario[] = useMemo(
-    () => [
-      {
-        nombre: "requisito_id",
-        etiqueta: "Requisito",
-        tipo: "select",
-        requerido: true,
-        ancho: 12,
-        opcionesDinamicas: true,
-        buscarOpciones: true,
-        placeholderBusqueda: "Buscar requisito...",
-      },
-    ],
-    [],
-  );
+  const guardarRequisitosBloque = async (payload: ArancelRequisitoBulkDto) => {
+    setGuardandoBloque(true);
+    try {
+      const resultado = await crearArancelRequisitoEnBloqueAction(payload);
 
-  const valoresInicialesRequisito = useCallback(
-    (): ValoresFormulario => ({
-      arancel_detalle_id: datos.id,
-      requisito_id: "",
-    }),
-    [datos.id],
-  );
+      if (resultado.ok) {
+        toast.success(resultado.mensaje);
+        setBloqueRequisitosAbierto(false);
+        setOpcionesRequisitos([]);
+        router.refresh();
+      } else {
+        toast.error(resultado.mensaje);
+
+        if (resultado.errores && Object.keys(resultado.errores).length > 0) {
+          Object.values(resultado.errores).forEach((mensaje) =>
+            toast.error(mensaje),
+          );
+        }
+      }
+    } catch {
+      toast.error("No fue posible asociar los requisitos.");
+    } finally {
+      setGuardandoBloque(false);
+    }
+  };
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -288,7 +287,7 @@ export function DetalleArancel({ datos }: Props) {
         </Box>
       </Paper>
 
-      {/* TARIFAS (seccion pequena arriba) */}
+      {/* TARIFAS */}
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <SeccionEncabezado titulo="Tarifas" contador={tarifas.length} />
 
@@ -332,17 +331,17 @@ export function DetalleArancel({ datos }: Props) {
           contador={requisitos.length}
           accion={
             puede(PERMISOS.arancelRequisitoGestionar) &&
-            datos.grupo !== "VALORES" ? (
+            datos.grupo !== GrupoArancelDetalle.VALORES ? (
               <Button
                 size="small"
                 variant="contained"
                 startIcon={<AddIcon />}
                 onClick={() => {
-                  setDialogoAbierto(true);
+                  setBloqueRequisitosAbierto(true);
                   void cargarRequisitos("");
                 }}
               >
-                Agregar requisito
+                Agregar requisitos
               </Button>
             ) : null
           }
@@ -392,33 +391,18 @@ export function DetalleArancel({ datos }: Props) {
         )}
       </Box>
 
-      {/* FORMULARIO PARA AGREGAR REQUISITO */}
-      <DialogoFormularioArancel
-        abierto={dialogoAbierto}
-        titulo="Agregar requisito"
-        campos={camposRequisito}
-        valoresIniciales={valoresInicialesRequisito()}
-        guardando={false}
-        error={null}
-        esquema={arancelRequisitoCrearSchema}
-        textoGuardar="Agregar"
+      {/* DIALOGO BULK */}
+      <DialogoAgregarRequisitosBloque
+        abierto={bloqueRequisitosAbierto}
+        arancelDetalleId={datos.id}
+        requisitosCatalogo={opcionesRequisitos}
+        cargandoRequisitos={cargandoRequisitos}
+        onBuscarRequisitos={cargarRequisitos}
+        guardando={guardandoBloque}
+        onGuardar={guardarRequisitosBloque}
         onCerrar={() => {
-          setDialogoAbierto(false);
+          setBloqueRequisitosAbierto(false);
           setOpcionesRequisitos([]);
-        }}
-        opcionesDinamicas={{ requisito_id: opcionesRequisitos }}
-        cargandoOpciones={{ requisito_id: cargandoRequisitos }}
-        onBuscarOpciones={{ requisito_id: cargarRequisitos }}
-        onGuardar={async (valores) => {
-          const r = await crearArancelRequisitoAction(valores);
-          if (r.ok) {
-            toast.success(r.mensaje);
-            setDialogoAbierto(false);
-            setOpcionesRequisitos([]);
-            router.refresh();
-          } else {
-            toast.error(r.mensaje);
-          }
         }}
       />
     </Box>

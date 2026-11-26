@@ -21,7 +21,7 @@ import {
 import { arancelRequisitoSchema } from "../schemas/arancel-requisito.schema";
 import { DialogoArancelRequisitoBloque } from "./DialogoArancelRequisitoBloque";
 
-import { ArancelDetalle } from "../../detalles/tipos";
+import { ArancelDetalle, GrupoArancelDetalle } from "../../detalles/tipos";
 import { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
 
 import { listarArancelesDetalleAction } from "../../detalles/acciones";
@@ -62,7 +62,7 @@ const CAMPOS: CampoFormulario[] = [
     min: 1,
     max: 32767,
     step: 1,
-    soloNumeros: true, // 👈 fuerza a que el input solo acepte dígitos
+    soloNumeros: true,
   },
 ];
 
@@ -97,7 +97,7 @@ export function TablaArancelesRequisito() {
             search,
             status: "ACTIVO",
           },
-          "REQUISITOS",
+          GrupoArancelDetalle.REQUISITOS,
         );
 
         if (!resultado.ok) {

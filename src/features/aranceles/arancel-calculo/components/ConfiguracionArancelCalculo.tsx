@@ -6,7 +6,14 @@ import {
   Chip,
   Divider,
   Grid,
+  Paper,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Typography,
 } from "@mui/material";
 
@@ -154,61 +161,81 @@ export async function ConfiguracionArancelCalculo({ arancelDetalleId }: Props) {
             agregarlos utilizando el botón superior.
           </Alert>
         ) : (
-          <Grid container spacing={2}>
-            {detalles.map((detalle) => (
-              <Grid key={detalle.id} size={{ xs: 12, md: 6, lg: 4 }}>
-                <Card variant="outlined">
-                  <CardContent>
-                    <Stack spacing={1.5}>
-                      <Box
-                        sx={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                        }}
-                      >
-                        <Typography sx={{ fontWeight: 600 }}>
-                          Rango {detalle.orden}
-                        </Typography>
+          <Paper
+            variant="outlined"
+            sx={{
+              borderRadius: 2,
+              overflow: "hidden",
+            }}
+          >
+            <TableContainer>
+              <Table sx={{ minWidth: 850 }}>
+                <TableHead>
+                  <TableRow
+                    sx={{
+                      bgcolor: "action.hover",
+                      "& th": {
+                        fontWeight: 700,
+                        color: "text.secondary",
+                        whiteSpace: "nowrap",
+                      },
+                    }}
+                  >
+                    <TableCell>Orden</TableCell>
+                    <TableCell>Desde</TableCell>
+                    <TableCell>Hasta</TableCell>
+                    <TableCell align="right">Porcentaje base</TableCell>
+                    <TableCell align="right">Monto base</TableCell>
+                    <TableCell align="right">Porcentaje excedente</TableCell>
+                    <TableCell align="center">Estado</TableCell>
+                  </TableRow>
+                </TableHead>
 
+                <TableBody>
+                  {detalles.map((detalle) => (
+                    <TableRow
+                      key={detalle.id}
+                      hover
+                      sx={{
+                        "&:last-child td": {
+                          borderBottom: 0,
+                        },
+                      }}
+                    >
+                      <TableCell>
+                        <Typography>{detalle.orden}</Typography>
+                      </TableCell>
+
+                      <TableCell>{detalle.desde}</TableCell>
+
+                      <TableCell>{detalle.hasta ?? "Sin límite"}</TableCell>
+
+                      <TableCell align="right">
+                        {detalle.porcentaje_base}%
+                      </TableCell>
+
+                      <TableCell align="right">{detalle.monto_base}</TableCell>
+
+                      <TableCell align="right">
+                        {detalle.porcentaje_excedente}%
+                      </TableCell>
+
+                      <TableCell align="center">
                         <Chip
                           label={detalle.estado}
                           color={
                             detalle.estado === "ACTIVO" ? "success" : "default"
                           }
                           size="small"
+                          variant="outlined"
                         />
-                      </Box>
-
-                      <Divider />
-
-                      <Typography variant="body2">
-                        <strong>Desde:</strong> {detalle.desde}
-                      </Typography>
-
-                      <Typography variant="body2">
-                        <strong>Hasta:</strong> {detalle.hasta ?? "Sin límite"}
-                      </Typography>
-
-                      <Typography variant="body2">
-                        <strong>Porcentaje base:</strong>{" "}
-                        {detalle.porcentaje_base}%
-                      </Typography>
-
-                      <Typography variant="body2">
-                        <strong>Monto base:</strong> {detalle.monto_base}
-                      </Typography>
-
-                      <Typography variant="body2">
-                        <strong>Porcentaje excedente:</strong>{" "}
-                        {detalle.porcentaje_excedente}%
-                      </Typography>
-                    </Stack>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
         )}
       </Box>
     </Stack>

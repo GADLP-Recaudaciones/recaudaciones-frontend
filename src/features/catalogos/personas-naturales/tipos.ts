@@ -19,8 +19,14 @@ export interface PersonaNatural {
   fecha_nacimiento: string | null;
   estado_civil: string;
   estado: string;
-  responsable_creacion: string | null;
-  responsable_actualizacion: string | null;
+
+  _created_at: Date;
+  _updated_at: Date | null;
+  _deleted_at: Date | null;
+
+  _user_created: string | null;
+  _user_update: string | null;
+  _user_delete: string | null;
 }
 
 export interface PersonaNaturalDto {
@@ -38,4 +44,3 @@ export interface PersonaNaturalDto {
   fecha_nacimiento?: string | null;
   estado_civil?: string;
 }
-

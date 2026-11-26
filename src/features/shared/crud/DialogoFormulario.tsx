@@ -26,6 +26,8 @@ import type {
   ValorFormulario,
   ValoresFormulario,
 } from "./tipos";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import dayjs from "dayjs";
 
 function aplicarDerivados(
   valores: ValoresFormulario,
@@ -311,9 +313,7 @@ export function DialogoFormulario({
             }
             const ancho =
               campo.ancho ??
-              (campo.tipo === "multiline" || campo.tipo === "boolean"
-                ? 12
-                : 6);
+              (campo.tipo === "multiline" || campo.tipo === "boolean" ? 12 : 6);
 
             if (campo.tipo === "boolean") {
               return (
@@ -339,6 +339,40 @@ export function DialogoFormulario({
                       {campo.ayuda}
                     </Box>
                   ) : null}
+                </Grid>
+              );
+            }
+            if (campo.tipo === "date") {
+              const valorFecha =
+                typeof valor === "string" && valor ? dayjs(valor) : null;
+
+              return (
+                <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
+                  <DatePicker
+                    label={campo.etiqueta}
+                    value={valorFecha}
+                    onChange={(nuevaFecha) => {
+                      cambiar(
+                        campo.nombre,
+                        nuevaFecha && nuevaFecha.isValid()
+                          ? nuevaFecha.format("YYYY-MM-DD")
+                          : "",
+                      );
+                    }}
+                    slotProps={{
+                      textField: {
+                        fullWidth: true,
+                        size: "small",
+                        required: campo.requerido,
+                        error: Boolean(errorDeCampo(campo.nombre)),
+                        helperText: errorDeCampo(campo.nombre) ?? campo.ayuda,
+                        disabled:
+                          guardando ||
+                          (buscandoCampo !== null &&
+                            buscandoCampo !== campo.nombre),
+                      },
+                    }}
+                  />
                 </Grid>
               );
             }
@@ -378,9 +412,7 @@ export function DialogoFormulario({
                           label={campo.etiqueta}
                           required={campo.requerido}
                           error={Boolean(errorDeCampo(campo.nombre))}
-                          helperText={
-                            errorDeCampo(campo.nombre) ?? campo.ayuda
-                          }
+                          helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
                           placeholder={campo.placeholderBusqueda ?? "Buscar..."}
                         />
                       )}

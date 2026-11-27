@@ -8,6 +8,10 @@ export interface TipoTramite {
   estado: string;
 }
 
+export type TipoTramiteDto = Pick<TipoTramite, "nombre" | "grupo"> & {
+  descripcion?: string | null;
+};
+
 export interface Tramite {
   id: string;
   ingreso_tramite_id?: string;

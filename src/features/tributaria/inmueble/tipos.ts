@@ -1,5 +1,6 @@
 export interface Inmueble {
   id: string;
+  numero_inmueble: string;
   codigo_catastral: string | null;
   folio_real: string | null;
   direccion: string;
@@ -17,6 +18,7 @@ export interface Inmueble {
 }
 
 export interface InmuebleDto {
+  numero_inmueble: string;
   codigo_catastral?: string | null;
   folio_real?: string | null;
   direccion: string;

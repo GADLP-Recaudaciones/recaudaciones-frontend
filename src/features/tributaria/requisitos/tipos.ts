@@ -12,7 +12,13 @@ export interface RequisitoTributario {
   responsable_actualizacion: string | null;
 }
 
-export interface RequisitoTributarioDto {
+export interface CrearRequisitoTributarioDto {
+  tipo_tramite_id: string;
+  requisito_ids: string[];
+  orden: number;
+}
+
+export interface ActualizarRequisitoTributarioDto {
   tipo_tramite_id: string;
   requisito_id: string;
   orden: number;

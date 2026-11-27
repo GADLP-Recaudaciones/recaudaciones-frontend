@@ -26,6 +26,7 @@ const TIPOS_BIEN = [
 ] as const;
 
 const VACIO = {
+  numero_mueble: "",
   tipo_bien: "VEHICULO",
   descripcion: "",
   matricula: "",
@@ -62,6 +63,7 @@ export function MuebleForm({
   const [valores, setValores] = useState<Record<string, string | boolean>>(() =>
     fila
       ? {
+          numero_mueble: fila.numero_mueble,
           tipo_bien: fila.tipo_bien,
           descripcion: fila.descripcion,
           matricula: fila.matricula ?? "",
@@ -143,6 +145,19 @@ export function MuebleForm({
         ) : null}
 
         <Grid container spacing={2}>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              fullWidth
+              size="small"
+              label="Número de mueble"
+              required
+              value={valores.numero_mueble as string}
+              onChange={(e) => cambiar("numero_mueble", e.target.value)}
+              error={Boolean(errores.numero_mueble ?? erroresServidor?.numero_mueble)}
+              helperText={errores.numero_mueble ?? erroresServidor?.numero_mueble ?? "Máx. 50 caracteres"}
+              slotProps={{ htmlInput: { maxLength: 50 } }}
+            />
+          </Grid>
           {/* Tipo de bien */}
           <Grid size={{ xs: 12, sm: 6 }}>
             <TextField

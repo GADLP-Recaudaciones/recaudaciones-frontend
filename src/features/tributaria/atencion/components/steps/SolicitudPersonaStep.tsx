@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
+import { Box, Button, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
 import { PersonaCatalogoPicker, type PersonaSeleccionada } from "../PersonaCatalogoPicker";
+import { useToastError } from "../../hooks/useToastError";
 import { listarSubtiposTramiteAtencionAction, listarTiposTramiteAtencionAction } from "../../acciones";
 import type { SubtipoTramiteAtencion, TipoTramiteAtencion } from "../../tipos-api";
 
@@ -39,6 +40,7 @@ export function SolicitudPersonaStep({
   const [cargandoSubtipos, setCargandoSubtipos] = useState(false);
   const [errorTipos, setErrorTipos] = useState("");
   const [errorSubtipos, setErrorSubtipos] = useState("");
+  useToastError(errorTipos || errorSubtipos);
   const [recargaTipos, setRecargaTipos] = useState(0);
   const solicitudSubtipos = useRef(0);
   const tipoCargadoEnSubtipos = useRef("");
@@ -114,7 +116,7 @@ export function SolicitudPersonaStep({
           value={tipoTramiteId}
           disabled={cargandoTipos || Boolean(errorTipos)}
           onChange={(evento) => void cambiarTipoTramite(evento.target.value)}
-          helperText={errorTipos || (cargandoTipos ? "Cargando tipos de trámite…" : "Seleccione el tipo de trámite.")}
+          helperText={errorTipos ? "No disponibles. Reintente la carga." : (cargandoTipos ? "Cargando tipos de trámite…" : "Seleccione el tipo de trámite.")}
           error={Boolean(errorTipos)}
         >
           <MenuItem value=""><em>{cargandoTipos ? "Cargando tipos…" : "Seleccione un tipo"}</em></MenuItem>
@@ -127,7 +129,7 @@ export function SolicitudPersonaStep({
           value={subtipoTramiteId}
           disabled={!tipoTramiteId || cargandoSubtipos || Boolean(errorSubtipos) || subtiposTramite.length === 0}
           onChange={(evento) => onSubtipoTramiteChange(evento.target.value)}
-          helperText={errorSubtipos || (cargandoSubtipos ? "Cargando subtipos…" : !tipoTramiteId ? "Primero seleccione un tipo de trámite." : subtiposTramite.length === 0 ? "El tipo seleccionado no tiene subtipos activos." : "Seleccione el subtipo.")}
+          helperText={errorSubtipos ? "No disponibles. Reintente la carga." : (cargandoSubtipos ? "Cargando subtipos…" : !tipoTramiteId ? "Primero seleccione un tipo de trámite." : subtiposTramite.length === 0 ? "El tipo seleccionado no tiene subtipos activos." : "Seleccione el subtipo.")}
           error={Boolean(errorSubtipos)}
         >
           <MenuItem value=""><em>{cargandoSubtipos ? "Cargando subtipos…" : "Seleccione un subtipo"}</em></MenuItem>
@@ -135,13 +137,8 @@ export function SolicitudPersonaStep({
         </TextField>
         <TextField label="Fecha de recepción" type="date" required value={fechaIngreso} onChange={(event) => onFechaIngresoChange(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
       </Box>
-      {errorTipos ? <Alert severity="error" sx={{ mt: 1 }}>No se pudieron cargar los tipos de trámite. <Button size="small" onClick={() => setRecargaTipos((actual) => actual + 1)}>Reintentar</Button></Alert> : null}
-      {errorSubtipos ? (
-        <Alert severity="error" sx={{ mt: 1 }}>
-          No se pudieron cargar los subtipos.
-          <Button size="small" onClick={() => void cambiarTipoTramite(tipoTramiteId)}>Reintentar</Button>
-        </Alert>
-      ) : null}
+      {errorTipos ? <Button size="small" onClick={() => setRecargaTipos((actual) => actual + 1)}>Reintentar tipos</Button> : null}
+      {errorSubtipos ? <Button size="small" onClick={() => void cambiarTipoTramite(tipoTramiteId)}>Reintentar subtipos</Button> : null}
       <Paper variant="outlined" sx={{ p: 2, mt: 2.5, bgcolor: "action.hover" }}>
         <Typography sx={{ mb: 1, fontWeight: 700 }}>Solicitante</Typography>
         {solicitante && !cambiarSolicitante ? (

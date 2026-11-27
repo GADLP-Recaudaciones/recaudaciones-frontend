@@ -10,6 +10,7 @@ import type {
 } from "@/features/seguridad/comun/tipos";
 import {
   ejecutarAccion,
+  ejecutarAccionConDato,
   ejecutarLectura,
 } from "@/features/seguridad/auth/services/accion-protegida";
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
@@ -33,6 +34,7 @@ function construirDto(valores: Record<string, ValorFormulario>): MuebleDto {
     }
   }
   return {
+    numero_mueble: texto(valores.numero_mueble),
     tipo_bien: texto(valores.tipo_bien),
     descripcion: texto(valores.descripcion),
     matricula: texto(valores.matricula) || null,
@@ -61,19 +63,36 @@ export async function listarMueblesAction(
     : { ok: false, mensaje: r.mensaje };
 }
 
+export async function buscarMueblePorNumeroAction(numeroMueble: string) {
+  const r = await ejecutarLectura(PERMISOS.muebleVer, ({ token }) =>
+    listarMuebles(token, {
+      page: 1,
+      limit: 1,
+      status: "ACTIVO",
+      numero_mueble: numeroMueble.trim(),
+    }),
+  );
+  return r.ok
+    ? { ok: true as const, mueble: r.datos.items[0] ?? null }
+    : { ok: false as const, mensaje: r.mensaje };
+}
+
 export async function crearMuebleAction(
   valores: Record<string, ValorFormulario>,
-): Promise<ResultadoAccion> {
+): Promise<{ ok: true; mensaje: string; id: string } | { ok: false; mensaje: string; errores?: Record<string, string> }> {
   const v = validarFormulario(muebleSchema, valores);
   if (!v.ok) return { ok: false, mensaje: v.mensaje, errores: v.errores };
-  return ejecutarAccion(
+  const resultado = await ejecutarAccionConDato(
     PERMISOS.muebleCrear,
     async ({ token }) => {
       const r = await crearMueble(token, construirDto(valores));
-      return r.message || "Mueble registrado correctamente.";
+      return { dato: r.id, mensaje: r.message || "Mueble registrado correctamente." };
     },
     [RUTAS.tributariaMueble],
   );
+  return resultado.ok
+    ? { ok: true, mensaje: resultado.mensaje, id: resultado.dato }
+    : { ok: false, mensaje: resultado.mensaje };
 }
 
 export async function actualizarMuebleAction(

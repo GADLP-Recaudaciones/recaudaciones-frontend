@@ -13,6 +13,7 @@ import type {
 
 type ParametrosListadoInmuebles = ParametrosListado & {
   gestion_catastro?: number | string;
+  numero_inmueble?: string;
 };
 
 export function listarInmuebles(
@@ -25,6 +26,7 @@ export function listarInmuebles(
       page: parametros.page ?? 1,
       limit: parametros.limit ?? 10,
       search: parametros.search,
+      numero_inmueble: parametros.numero_inmueble,
       status: parametros.status ?? "TODOS",
       sortBy: parametros.sortBy ?? "createdAt",
       sortOrder: parametros.sortOrder ?? "DESC",
@@ -36,7 +38,7 @@ export function listarInmuebles(
 }
 
 export function crearInmueble(token: string, datos: InmuebleDto) {
-  return solicitar<{ message: string }>("/tributaria/inmueble", {
+  return solicitar<{ message: string; id: string }>("/tributaria/inmueble", {
     method: "POST",
     token,
     body: datos,

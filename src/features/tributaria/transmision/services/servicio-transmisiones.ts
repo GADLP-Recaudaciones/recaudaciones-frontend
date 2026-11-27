@@ -1,7 +1,7 @@
 import "server-only";
 
 import { solicitar } from "@/lib/http/cliente-seguridad";
-import type { Transmision, PaginaTransmisiones } from "../tipos";
+import type { DatosBienTransmisionDto, Transmision, PaginaTransmisiones } from "../tipos";
 
 export interface ParametrosTransmisiones {
   page?: number;
@@ -38,11 +38,23 @@ export function obtenerTransmision(token: string, id: string) {
   return solicitar<Transmision>(`/tributaria/transmision/${encodeURIComponent(id)}`, { token });
 }
 
-export function guardarPasoTransmision(token: string, id: string, paso_actual: string) {
+export function guardarPasoTransmision(token: string, id: string, estado_tramite: string) {
   return solicitar<Transmision>(`/tributaria/transmision/${encodeURIComponent(id)}/progreso`, {
     method: "PATCH",
     token,
-    body: { paso_actual },
+    body: { estado_tramite },
+  });
+}
+
+export function actualizarDatosBienTransmision(
+  token: string,
+  id: string,
+  datos: DatosBienTransmisionDto,
+) {
+  return solicitar<{ message: string }>(`/tributaria/transmision/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    token,
+    body: datos,
   });
 }
 

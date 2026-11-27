@@ -41,6 +41,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   campos,
   valoresIniciales,
   esquema,
+  esquemaEdicion,
   crear,
   actualizar,
   cambiarEstado,
@@ -72,6 +73,8 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
   valoresIniciales: (fila: T | null) => ValoresFormulario;
   /** Esquema Zod que valida el formulario antes de enviarlo. */
   esquema?: EsquemaFormulario;
+  /** Esquema opcional específico para validar una edición. */
+  esquemaEdicion?: EsquemaFormulario;
   crear: (valores: ValoresFormulario) => Promise<ResultadoAccion>;
   actualizar: (
     id: string,
@@ -333,7 +336,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         valoresIniciales={valoresIniciales(formulario.fila)}
         guardando={guardando}
         error={errorFormulario}
-        esquema={esquema}
+        esquema={formulario.fila ? (esquemaEdicion ?? esquema) : esquema}
         erroresServidor={erroresCampo}
         opcionesDinamicas={
           formularioProps?.opcionesDinamicas ?? opcionesDinamicas
@@ -346,6 +349,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         }
         onBuscarCampo={formularioProps?.onBuscarCampo}
         textoGuardar={formulario.fila ? "Guardar cambios" : "Registrar"}
+        esEdicion={formulario.fila !== null}
         onCerrar={() => {
           if (!guardando) setFormulario({ abierto: false, fila: null });
         }}

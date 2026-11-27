@@ -11,6 +11,7 @@ import type { Mueble, MuebleDto } from "../tipos";
 type ParametrosListadoMuebles = ParametrosListado & {
   anio?: number | string;
   tipo_bien?: string;
+  numero_mueble?: string;
 };
 
 export function listarMuebles(
@@ -23,6 +24,7 @@ export function listarMuebles(
       page: parametros.page ?? 1,
       limit: parametros.limit ?? 10,
       search: parametros.search,
+      numero_mueble: parametros.numero_mueble,
       status: parametros.status ?? "TODOS",
       sortBy: parametros.sortBy ?? "createdAt",
       sortOrder: parametros.sortOrder ?? "DESC",

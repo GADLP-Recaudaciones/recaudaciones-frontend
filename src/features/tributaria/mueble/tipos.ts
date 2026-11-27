@@ -1,5 +1,6 @@
 export interface Mueble {
   id: string;
+  numero_mueble: string;
   tipo_bien: string;
   descripcion: string;
   matricula: string | null;
@@ -20,6 +21,7 @@ export interface Mueble {
 }
 
 export interface MuebleDto {
+  numero_mueble: string;
   tipo_bien: string;
   descripcion: string;
   matricula?: string | null;

@@ -13,7 +13,10 @@ import { listarRequisitosCatalogoAction } from "@/features/catalogos/requisitos/
 import type { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
 import { listarTiposTramiteAction } from "@/features/tramites/acciones";
 import type { TipoTramite } from "@/features/tramites/tipos";
-import { requisitoTributarioSchema } from "../schemas/requisito-tributario.schema";
+import {
+  actualizarRequisitoTributarioSchema,
+  requisitoTributarioSchema,
+} from "../schemas/requisito-tributario.schema";
 import {
   actualizarRequisitoTributarioAction,
   cambiarEstadoRequisitoTributarioAction,
@@ -34,6 +37,18 @@ const CAMPOS: CampoFormulario[] = [
     placeholderBusqueda: "Buscar tipo de trámite…",
   },
   {
+    nombre: "requisito_ids",
+    etiqueta: "Requisito del catálogo",
+    tipo: "select",
+    requerido: true,
+    ancho: 12,
+    opcionesDinamicas: true,
+    buscarOpciones: true,
+    seleccionMultiple: true,
+    soloCreacion: true,
+    placeholderBusqueda: "Buscar requisito…",
+  },
+  {
     nombre: "requisito_id",
     etiqueta: "Requisito del catálogo",
     tipo: "select",
@@ -41,6 +56,7 @@ const CAMPOS: CampoFormulario[] = [
     ancho: 12,
     opcionesDinamicas: true,
     buscarOpciones: true,
+    soloEdicion: true,
     placeholderBusqueda: "Buscar requisito…",
   },
   {
@@ -103,12 +119,15 @@ export function TablaRequisitosTributarios() {
         setOpcionesRequisito([]);
         return;
       }
-      setOpcionesRequisito(
-        resultado.pagina.items.map((requisito: RequisitoCatalogo) => ({
+      const nuevasOpciones = resultado.pagina.items.map((requisito: RequisitoCatalogo) => ({
           valor: requisito.id,
           etiqueta: `${requisito.nombre} · ${requisito.codigo}`,
-        })),
-      );
+        }));
+      setOpcionesRequisito((actuales) => {
+        const opcionesPorId = new Map(actuales.map((opcion) => [opcion.valor, opcion]));
+        nuevasOpciones.forEach((opcion) => opcionesPorId.set(opcion.valor, opcion));
+        return [...opcionesPorId.values()];
+      });
       setErrorOpciones(null);
     } catch {
       setErrorOpciones("No se pudieron cargar los requisitos del catálogo.");
@@ -155,9 +174,11 @@ export function TablaRequisitosTributarios() {
         valoresIniciales={(fila) => ({
           tipo_tramite_id: fila?.tipo_tramite_id ?? "",
           requisito_id: fila?.requisito_id ?? "",
+          requisito_ids: [],
           orden: fila?.orden ?? 0,
         })}
         esquema={requisitoTributarioSchema}
+        esquemaEdicion={actualizarRequisitoTributarioSchema}
         crear={crearRequisitoTributarioAction}
         actualizar={actualizarRequisitoTributarioAction}
         cambiarEstado={cambiarEstadoRequisitoTributarioAction}
@@ -173,14 +194,17 @@ export function TablaRequisitosTributarios() {
         erroresServidorComoToast
         opcionesDinamicas={{
           tipo_tramite_id: opcionesTipo,
+          requisito_ids: opcionesRequisito,
           requisito_id: opcionesRequisito,
         }}
         cargandoOpciones={{
           tipo_tramite_id: cargandoTipo,
+          requisito_ids: cargandoRequisito,
           requisito_id: cargandoRequisito,
         }}
         onBuscarOpciones={{
           tipo_tramite_id: cargarTipos,
+          requisito_ids: cargarRequisitos,
           requisito_id: cargarRequisitos,
         }}
         filtrosDinamicos={(parametros, actualizarFiltro) => (

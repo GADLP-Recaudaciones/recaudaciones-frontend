@@ -13,7 +13,7 @@ export interface Transmision {
   ufv_actual: string | null;
   ufv_hecho_generador: string | null;
   estado_transmision: string;
-  paso_actual: string;
+  estado_tramite: string;
   observaciones: string | null;
   estado: string;
   responsable_creacion: string | null;
@@ -25,6 +25,50 @@ export interface Transmision {
   persona_juridica_id?: string | null;
   persona_nombre?: string | null;
   persona_documento?: string | null;
+  tipo_tramite_nombre?: string | null;
+  bien_descripcion?: string | null;
+  inmueble_datos?: {
+    numero_inmueble: string;
+    codigo_catastral: string | null;
+    folio_real: string | null;
+    direccion: string;
+    superficie_transferida: string | null;
+    localidad: string | null;
+    zona: string | null;
+    superficie_total: string;
+    tipo_inmueble: string | null;
+    valor_catastral: string | null;
+    unidad_medida: string | null;
+    gestion_catastro: number;
+  } | null;
+  mueble_datos?: {
+    numero_mueble: string;
+    tipo_bien: string;
+    descripcion: string;
+    matricula: string | null;
+    marca: string | null;
+    modelo: string | null;
+    anio: number | null;
+    placa: string | null;
+    valor: string | null;
+    detalle: Record<string, unknown> | null;
+    eslora: string | null;
+    material_construccion: string | null;
+    potencia_motor: string | null;
+    cilindrada: string | null;
+    procedencia: string | null;
+  } | null;
+}
+
+export interface DatosBienTransmisionDto {
+  inmueble_id: string | null;
+  mueble_id: string | null;
+  fecha_hecho_generador: string;
+  fecha_liquidacion: string | null;
+  superficie_trans: string | null;
+  base_imponible_doc: string;
+  base_imponible_dec: string | null;
+  observaciones: string | null;
 }
 
 export interface PaginaTransmisiones {

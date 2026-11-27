@@ -2,7 +2,11 @@ import "server-only";
 
 import { solicitar } from "@/lib/http/cliente-seguridad";
 import type { Pagina, ParametrosListado } from "@/features/seguridad/comun/tipos";
-import type { RequisitoTributarioDto, RequisitoTributario } from "../tipos";
+import type {
+  ActualizarRequisitoTributarioDto,
+  CrearRequisitoTributarioDto,
+  RequisitoTributario,
+} from "../tipos";
 
 type ParametrosRequisitos = ParametrosListado & { tipo_tramite_id?: string };
 
@@ -21,8 +25,8 @@ export function listarRequisitosTributarios(token: string, params: ParametrosReq
   });
 }
 
-export function crearRequisitoTributario(token: string, datos: RequisitoTributarioDto) {
-  return solicitar<{ id: string; message: string }>("/tributaria/requisito-tributario", {
+export function crearRequisitoTributario(token: string, datos: CrearRequisitoTributarioDto) {
+  return solicitar<{ id: string; ids: string[]; total: number; message: string }>("/tributaria/requisito-tributario", {
     method: "POST",
     token,
     body: datos,
@@ -32,7 +36,7 @@ export function crearRequisitoTributario(token: string, datos: RequisitoTributar
 export function actualizarRequisitoTributario(
   token: string,
   id: string,
-  datos: RequisitoTributarioDto,
+  datos: ActualizarRequisitoTributarioDto,
 ) {
   return solicitar<{ message: string }>(
     `/tributaria/requisito-tributario/${encodeURIComponent(id)}`,

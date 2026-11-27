@@ -6,8 +6,15 @@ import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/fea
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { validarFormulario } from "@/features/shared/schemas/zod";
 import { numero, texto } from "@/features/shared/schemas/campos";
-import { requisitoTributarioSchema } from "./schemas/requisito-tributario.schema";
-import type { RequisitoTributario, RequisitoTributarioDto } from "./tipos";
+import {
+  actualizarRequisitoTributarioSchema,
+  requisitoTributarioSchema,
+} from "./schemas/requisito-tributario.schema";
+import type {
+  ActualizarRequisitoTributarioDto,
+  CrearRequisitoTributarioDto,
+  RequisitoTributario,
+} from "./tipos";
 import {
   actualizarRequisitoTributario,
   cambiarEstadoRequisitoTributario,
@@ -17,7 +24,7 @@ import {
 
 type ParametrosRequisitos = ParametrosListado & { tipo_tramite_id?: string };
 
-function construirDto(valores: Record<string, ValorFormulario>): RequisitoTributarioDto {
+function construirDtoEdicion(valores: Record<string, ValorFormulario>): ActualizarRequisitoTributarioDto {
   return {
     tipo_tramite_id: texto(valores.tipo_tramite_id),
     requisito_id: texto(valores.requisito_id),
@@ -46,7 +53,13 @@ export async function crearRequisitoTributarioAction(
   return ejecutarAccion(
     PERMISOS.requisitoGestionar,
     async ({ token }) => {
-      const resultado = await crearRequisitoTributario(token, construirDto(valores));
+      const resultado = await crearRequisitoTributario(token, {
+        tipo_tramite_id: texto(valores.tipo_tramite_id),
+        requisito_ids: Array.isArray(valores.requisito_ids)
+          ? valores.requisito_ids.filter((id): id is string => typeof id === "string")
+          : [],
+        orden: numero(valores.orden),
+      } satisfies CrearRequisitoTributarioDto);
       return resultado.message || "Requisito tributario registrado correctamente.";
     },
     [RUTAS.tributariaRequisitos],
@@ -57,14 +70,14 @@ export async function actualizarRequisitoTributarioAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
-  const validacion = validarFormulario(requisitoTributarioSchema, valores);
+  const validacion = validarFormulario(actualizarRequisitoTributarioSchema, valores);
   if (!validacion.ok) {
     return { ok: false, mensaje: validacion.mensaje, errores: validacion.errores };
   }
   return ejecutarAccion(
     PERMISOS.requisitoGestionar,
     async ({ token }) => {
-      const resultado = await actualizarRequisitoTributario(token, id, construirDto(valores));
+      const resultado = await actualizarRequisitoTributario(token, id, construirDtoEdicion(valores));
       return resultado.message || "Requisito tributario actualizado correctamente.";
     },
     [RUTAS.tributariaRequisitos],

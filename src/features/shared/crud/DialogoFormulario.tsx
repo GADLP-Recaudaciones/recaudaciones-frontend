@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Autocomplete,
+  Alert,
   Box,
   Button,
   Checkbox,
@@ -72,6 +73,7 @@ export function DialogoFormulario({
   cargandoOpciones,
   onBuscarOpciones,
   onBuscarCampo,
+  esEdicion = false,
 }: {
   abierto: boolean;
   titulo: string;
@@ -91,6 +93,7 @@ export function DialogoFormulario({
     nombre: string,
     valor: string,
   ) => Promise<Partial<Record<string, ValorFormulario>> | void>;
+  esEdicion?: boolean;
 }) {
   const [valores, setValores] = useState<ValoresFormulario>(valoresIniciales);
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
@@ -301,8 +304,16 @@ export function DialogoFormulario({
           await onGuardar(valores);
         }}
       >
+        {error ? (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+        ) : null}
         <Grid container spacing={2}>
-          {campos.map((campo) => {
+          {campos
+            .filter((campo) => !campo.soloCreacion || !esEdicion)
+            .filter((campo) => !campo.soloEdicion || esEdicion)
+            .map((campo) => {
             const valor = valores[campo.nombre];
 
             if (
@@ -384,10 +395,65 @@ export function DialogoFormulario({
 
               const opcionSeleccionada =
                 opciones.find((opcion) => opcion.valor === valor) ?? null;
+              const multiples = campo.seleccionMultiple && !esEdicion;
+              const opcionesSeleccionadas = opciones.filter((opcion) =>
+                Array.isArray(valor) ? valor.includes(opcion.valor) : false,
+              );
 
               return (
                 <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
-                  {campo.buscarOpciones ? (
+                  {campo.buscarOpciones && multiples ? (
+                    <Autocomplete
+                      multiple
+                      fullWidth
+                      size="small"
+                      options={opciones}
+                      value={opcionesSeleccionadas}
+                      loading={cargandoOpciones?.[campo.nombre] ?? false}
+                      getOptionLabel={(opcion) => opcion.etiqueta}
+                      isOptionEqualToValue={(opcion, seleccionado) =>
+                        opcion.valor === seleccionado.valor
+                      }
+                      renderOption={(props, opcion, { selected }) => {
+                        const { key, ...optionProps } = props;
+                        return (
+                          <li key={key} {...optionProps}>
+                            <Checkbox
+                              checked={selected}
+                              tabIndex={-1}
+                              disableRipple
+                              size="small"
+                              sx={{ mr: 1 }}
+                            />
+                            {opcion.etiqueta}
+                          </li>
+                        );
+                      }}
+                      onInputChange={(_, busqueda, motivo) => {
+                        if (motivo === "input") {
+                          onBuscarOpciones?.[campo.nombre]?.(busqueda);
+                        }
+                      }}
+                      onChange={(_, nuevasOpciones) =>
+                        cambiar(
+                          campo.nombre,
+                          nuevasOpciones.map((opcion) => opcion.valor),
+                        )
+                      }
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label={campo.etiqueta}
+                          required={campo.requerido}
+                          error={Boolean(errorDeCampo(campo.nombre))}
+                          helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
+                          placeholder={campo.placeholderBusqueda ?? "Buscar..."}
+                        />
+                      )}
+                      noOptionsText="No se encontraron resultados"
+                      loadingText="Buscando..."
+                    />
+                  ) : campo.buscarOpciones ? (
                     <Autocomplete
                       fullWidth
                       size="small"

@@ -3,11 +3,28 @@ import "server-only";
 import { solicitar } from "@/lib/http/cliente-seguridad";
 import type {
   AtencionIniciada,
+  AdjuntoTributario,
   IniciarAtencionTributariaDto,
   PaginaAtencion,
   RequisitoAtencion,
   SujetoAtencion,
 } from "../tipos-wizard";
+
+export function listarAdjuntosTributarios(token: string, transmisionId: string) {
+  return solicitar<PaginaAtencion<AdjuntoTributario>>("/tributaria/tributario-adjunto", {
+    token,
+    query: { page: 1, limit: 100, status: "ACTIVO", transmision_id: transmisionId, sortBy: "createdAt", sortOrder: "ASC" },
+  });
+}
+
+export function subirAdjuntoTributario(token: string, datos: FormData) {
+  return solicitar<AdjuntoTributario & { message: string }>("/tributaria/tributario-adjunto/subir", {
+    method: "POST",
+    token,
+    body: datos,
+    timeoutMs: 60_000,
+  });
+}
 
 export function iniciarAtencionTributaria(token: string, datos: IniciarAtencionTributariaDto) {
   return solicitar<AtencionIniciada>("/tributaria/transmision/iniciar", {

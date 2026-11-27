@@ -12,7 +12,52 @@ export interface AtencionIniciada {
   tramite_id: string;
   transmision_id: string;
   nro_tramite: string;
-  paso_actual: string;
+  estado_tramite: string;
+}
+
+export interface CalculoPagoTributario {
+  id: string;
+  transmision_id: string;
+  alicuota_id?: string;
+  total_pagar: string;
+  vigente: boolean;
+  estado: string;
+  fecha_limite_pago?: string;
+  puede_pagar?: boolean;
+  recargos_pendientes?: boolean;
+  base_imponible?: string;
+  alicuota_aplicada?: string;
+  tributo_omitido?: string;
+  interes_aplicado?: string;
+  intereses?: string;
+  multa?: string;
+  exencion?: string;
+  pago_a_cuenta?: string;
+  deuda_tributaria?: string;
+  dias_mora?: number;
+  parametros_aplicados?: Record<string, unknown>;
+}
+
+export interface PagoTributario {
+  id: string;
+  tramite_id: string;
+  cuenta_bancaria_id: string;
+  monto: string;
+  fecha: string;
+  nro_comprobante: string | null;
+  nro_transaccion: string | null;
+  observacion: string | null;
+  estado: string;
+}
+
+export interface CrearPagoTributario {
+  tramite_id: string;
+  cuenta_bancaria_id: string;
+  monto: string;
+  fecha: string;
+  nro_comprobante?: string;
+  nro_transaccion?: string;
+  observacion?: string;
 }
 
 export interface RequisitoAtencion {
@@ -24,6 +69,22 @@ export interface RequisitoAtencion {
   entregado: boolean;
   estado_revision: "PENDIENTE" | "OBSERVADO" | "VERIFICADO";
   observaciones: string | null;
+}
+
+export interface AdjuntoTributario {
+  id: string;
+  transmision_id: string;
+  requisito_entregado_id: string | null;
+  nombre_origen: string;
+  nombre_archivo: string;
+  ruta: string;
+  mime_type: string;
+  tamanio: number | null;
+  descripcion: string | null;
+  orden: number;
+  estado: string;
+  responsable_creacion: string | null;
+  responsable_actualizacion: string | null;
 }
 
 export interface SujetoAtencion {

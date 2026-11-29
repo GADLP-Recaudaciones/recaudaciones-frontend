@@ -42,7 +42,8 @@ export function TablaArancelesDetalle() {
 
   const [cargandoAranceles, setCargandoAranceles] = useState(false);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
-
+  const [opcionesPadres, setOpcionesPadres] = useState<OpcionSelect[]>([]);
+  const [cargandoPadres, setCargandoPadres] = useState(false);
   const gruposArancel = useMemo<OpcionSelect[]>(
     () => [
       {
@@ -77,12 +78,22 @@ export function TablaArancelesDetalle() {
         buscarOpciones: true,
         placeholderBusqueda: "Buscar unidad ejecutora...",
       },
+
       {
         nombre: "nro_arancel",
         etiqueta: "N° arancel",
         requerido: true,
         maxLength: 50,
         soloNumeros: true,
+      },
+      {
+        nombre: "padre_id",
+        etiqueta: "Arancel padre",
+        tipo: "select",
+        requerido: false,
+        opcionesDinamicas: true,
+        buscarOpciones: true,
+        placeholderBusqueda: "Buscar arancel padre...",
       },
       {
         nombre: "grupo",
@@ -119,6 +130,41 @@ export function TablaArancelesDetalle() {
       },
     ],
     [gruposArancel],
+  );
+
+  /**
+   * Carga aranceles detalle activos para seleccionar como padre.
+   */
+  const cargarPadres = useCallback(
+    async (search = "") => {
+      setCargandoPadres(true);
+
+      try {
+        const resultado = await listarArancelesDetalleAction({
+          page: 1,
+          limit: 50,
+          search,
+          status: "ACTIVO",
+        });
+
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          return;
+        }
+
+        setOpcionesPadres(
+          resultado.pagina.items.map((detalle: ArancelDetalle) => ({
+            valor: detalle.id,
+            etiqueta: `${detalle.nro_arancel} - ${detalle.descripcion}`,
+          })),
+        );
+      } catch {
+        toast.error("No fue posible cargar los aranceles padre.");
+      } finally {
+        setCargandoPadres(false);
+      }
+    },
+    [toast],
   );
 
   /**
@@ -196,11 +242,11 @@ export function TablaArancelesDetalle() {
    */
   useEffect(() => {
     const ejecutarCargaInicial = async () => {
-      await Promise.all([cargarAranceles(), cargarUnidades()]);
+      await Promise.all([cargarAranceles(), cargarUnidades(), cargarPadres()]);
     };
 
     void ejecutarCargaInicial();
-  }, [cargarAranceles, cargarUnidades]);
+  }, [cargarAranceles, cargarUnidades, cargarPadres]);
   /**
    * Columnas de la tabla.
    */
@@ -233,6 +279,17 @@ export function TablaArancelesDetalle() {
         flex: 1,
         sortable: false,
         valueGetter: (_valor, fila) => fila.unidad_ejecutora ?? "—",
+      },
+      {
+        field: "padre",
+        headerName: "Arancel padre",
+        minWidth: 240,
+        flex: 1,
+        sortable: false,
+        valueGetter: (_valor, fila) =>
+          fila.padre
+            ? `${fila.padre.nro_arancel} - ${fila.padre.descripcion}`
+            : "Sin arancel padre",
       },
       {
         field: "grupo",
@@ -329,6 +386,7 @@ export function TablaArancelesDetalle() {
       valoresIniciales={(fila) => ({
         arancel_general_id: fila?.arancel_general_id ?? "",
         unidad_ejecutora_id: fila?.unidad_ejecutora_id ?? "",
+        padre_id: fila?.padre_id ?? null,
         nro_arancel: fila?.nro_arancel ?? "",
         descripcion: fila?.descripcion ?? "",
         monto_variable: fila?.monto_variable ?? true,
@@ -350,14 +408,17 @@ export function TablaArancelesDetalle() {
       opcionesDinamicas={{
         arancel_general_id: opcionesAranceles,
         unidad_ejecutora_id: opcionesUnidades,
+        padre_id: opcionesPadres,
       }}
       cargandoOpciones={{
         arancel_general_id: cargandoAranceles,
         unidad_ejecutora_id: cargandoUnidades,
+        padre_id: cargandoPadres,
       }}
       onBuscarOpciones={{
         arancel_general_id: cargarAranceles,
         unidad_ejecutora_id: cargarUnidades,
+        padre_id: cargarPadres,
       }}
       erroresServidorComoToast
       onVer={(fila) => {

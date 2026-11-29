@@ -9,6 +9,14 @@ export interface ArancelDetalle {
   arancel_general: string;
   unidad_ejecutora_id: string;
   unidad_ejecutora: string;
+
+  padre_id: string | null;
+  padre: {
+    id: string;
+    nro_arancel: string;
+    descripcion: string;
+  } | null;
+
   nro_arancel: string;
   grupo: string;
   descripcion: string;
@@ -22,6 +30,7 @@ export interface ArancelDetalle {
 export interface ArancelDetalleDto {
   arancel_general_id: string;
   unidad_ejecutora_id: string;
+  padre_id?: string | null;
   nro_arancel: string;
   descripcion: string;
   monto_variable: boolean;
@@ -37,6 +46,12 @@ export interface ArancelDetalleIdResponse {
   monto_variable: boolean;
   monto: string | null;
   estado: string;
+  padre_id: string | null;
+  padre: {
+    id: string;
+    nro_arancel: string;
+    descripcion: string;
+  } | null;
   _created_at: Date;
   _updated_at: Date | null;
   _deleted_at: Date | null;

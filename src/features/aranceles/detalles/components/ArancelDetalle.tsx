@@ -277,6 +277,14 @@ export function DetalleArancel({ datos }: Props) {
           <Campo etiqueta="Numero de arancel" valor={datos.nro_arancel} />
           <Campo etiqueta="Grupo" valor={datos.grupo} />
           <Campo
+            etiqueta="Arancel padre"
+            valor={
+              datos.padre
+                ? `${datos.padre.nro_arancel} - ${datos.padre.descripcion}`
+                : "Sin arancel padre"
+            }
+          />
+          <Campo
             etiqueta="Monto variable"
             valor={datos.monto_variable ? "Si" : "No"}
           />

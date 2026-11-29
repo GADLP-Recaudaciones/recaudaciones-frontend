@@ -12,15 +12,19 @@ import type {
 
 import { arancelDetalleSchema } from "../../detalles/schemas/arancel-detalle.schema";
 import { crearArancelDetalleAction } from "../../detalles/acciones";
+import { GrupoArancelDetalle } from "../../detalles/tipos";
 
 interface Props {
   abierto: boolean;
   arancelGeneralId: string;
-  /** Opciones ya cargadas por el padre (desde el onClick) */
   opcionesUnidades: OpcionSelect[];
   cargandoUnidades: boolean;
-  /** El padre busca más al escribir (opcional, para el autocompletar) */
   onBuscarUnidades: (search: string) => void;
+
+  opcionesPadres: OpcionSelect[];
+  cargandoPadres: boolean;
+  onBuscarPadres: (search: string) => void;
+
   onCerrar: () => void;
 }
 
@@ -30,6 +34,9 @@ export function DialogoNuevoDetalleArancel({
   opcionesUnidades,
   cargandoUnidades,
   onBuscarUnidades,
+  opcionesPadres,
+  cargandoPadres,
+  onBuscarPadres,
   onCerrar,
 }: Props) {
   const toast = useToast();
@@ -55,13 +62,28 @@ export function DialogoNuevoDetalleArancel({
         soloNumeros: true,
       },
       {
+        nombre: "padre_id",
+        etiqueta: "Arancel padre",
+        tipo: "select",
+        requerido: false,
+        opcionesDinamicas: true,
+        buscarOpciones: true,
+        placeholderBusqueda: "Buscar arancel padre...",
+      },
+      {
         nombre: "grupo",
         etiqueta: "Grupo",
         tipo: "select",
         requerido: true,
         opciones: [
-          { valor: "VALORES", etiqueta: "Valores" },
-          { valor: "REQUISITOS", etiqueta: "Requisitos" },
+          {
+            valor: GrupoArancelDetalle.VALORES,
+            etiqueta: "Valores",
+          },
+          {
+            valor: GrupoArancelDetalle.REQUISITOS,
+            etiqueta: "Requisitos",
+          },
         ],
       },
       {
@@ -95,8 +117,9 @@ export function DialogoNuevoDetalleArancel({
     () => ({
       arancel_general_id: arancelGeneralId,
       unidad_ejecutora_id: "",
+      padre_id: null,
       nro_arancel: "",
-      grupo: "VALORES",
+      grupo: GrupoArancelDetalle.VALORES,
       descripcion: "",
       monto_variable: true,
       monto: null,
@@ -139,9 +162,18 @@ export function DialogoNuevoDetalleArancel({
         if (guardando) return;
         onCerrar();
       }}
-      opcionesDinamicas={{ unidad_ejecutora_id: opcionesUnidades }}
-      cargandoOpciones={{ unidad_ejecutora_id: cargandoUnidades }}
-      onBuscarOpciones={{ unidad_ejecutora_id: onBuscarUnidades }}
+      opcionesDinamicas={{
+        unidad_ejecutora_id: opcionesUnidades,
+        padre_id: opcionesPadres,
+      }}
+      cargandoOpciones={{
+        unidad_ejecutora_id: cargandoUnidades,
+        padre_id: cargandoPadres,
+      }}
+      onBuscarOpciones={{
+        unidad_ejecutora_id: onBuscarUnidades,
+        padre_id: onBuscarPadres,
+      }}
       onGuardar={guardarDetalle}
     />
   );

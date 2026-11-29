@@ -42,7 +42,8 @@ import type {
 } from "../tipos";
 import { DialogoNuevoDetalleArancel } from "./DialogoNuevoDetalleArancel";
 import { DialogoAgregarRequisitosBloque } from "./DialogoAgregarRequisitosBloque";
-import { GrupoArancelDetalle } from "../../detalles/tipos";
+import { ArancelDetalle, GrupoArancelDetalle } from "../../detalles/tipos";
+import { listarArancelesDetalleAction } from "../../detalles/acciones";
 
 interface Props {
   datos: ArancelGeneralCompletoResponse;
@@ -126,6 +127,9 @@ export function DetalleArancelGeneral({ datos }: Props) {
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
+  const [opcionesPadres, setOpcionesPadres] = useState<OpcionSelect[]>([]);
+  const [cargandoPadres, setCargandoPadres] = useState(false);
+
   // ---- Carga de requisitos (al abrir el bloque) ----
   const cargarRequisitos = useCallback(
     async (search = "") => {
@@ -162,6 +166,44 @@ export function DetalleArancelGeneral({ datos }: Props) {
       }
     },
     [toast, detalleParaRequisitos],
+  );
+
+  const cargarPadres = useCallback(
+    async (search = "") => {
+      setCargandoPadres(true);
+
+      try {
+        const resultado = await listarArancelesDetalleAction({
+          page: 1,
+          limit: 100,
+          search,
+          status: "ACTIVO",
+        });
+
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          return;
+        }
+
+        setOpcionesPadres(
+          resultado.pagina.items
+            .filter(
+              (detalle: ArancelDetalle) =>
+                detalle.estado === "ACTIVO" &&
+                detalle.arancel_general_id === datos.id,
+            )
+            .map((detalle: ArancelDetalle) => ({
+              valor: detalle.id,
+              etiqueta: `${detalle.nro_arancel} - ${detalle.descripcion}`,
+            })),
+        );
+      } catch {
+        toast.error("No fue posible cargar los aranceles padres.");
+      } finally {
+        setCargandoPadres(false);
+      }
+    },
+    [toast, datos.id],
   );
 
   // ---- Carga de unidades ejecutoras (al hacer clic en "Nuevo detalle") ----
@@ -344,6 +386,7 @@ export function DetalleArancelGeneral({ datos }: Props) {
                 onClick={() => {
                   setDialogoDetalleAbierto(true);
                   void cargarUnidades("");
+                  void cargarPadres("");
                 }}
               >
                 Nuevo detalle
@@ -368,12 +411,15 @@ export function DetalleArancelGeneral({ datos }: Props) {
         opcionesUnidades={opcionesUnidades}
         cargandoUnidades={cargandoUnidades}
         onBuscarUnidades={cargarUnidades}
+        opcionesPadres={opcionesPadres}
+        cargandoPadres={cargandoPadres}
+        onBuscarPadres={cargarPadres}
         onCerrar={() => {
           setDialogoDetalleAbierto(false);
           setOpcionesUnidades([]);
+          setOpcionesPadres([]);
         }}
       />
-
       {/* ---------- Diálogo "Agregar requisitos en bloque" ---------- */}
       <DialogoAgregarRequisitosBloque
         abierto={bloqueRequisitosAbierto}

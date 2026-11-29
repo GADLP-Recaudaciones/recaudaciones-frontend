@@ -6,6 +6,7 @@ export const arancelDetalleSchema = z
   .object({
     arancel_general_id: idRequerido("El arancel general"),
     unidad_ejecutora_id: idRequerido("La unidad ejecutora"),
+    padre_id: z.string().uuid().nullable().optional(),
     nro_arancel: textoRequerido("El número de arancel", 50),
     grupo: textoRequerido("El grupo del detalle de arancel", 50),
     descripcion: textoRequerido("La descripción", 250),

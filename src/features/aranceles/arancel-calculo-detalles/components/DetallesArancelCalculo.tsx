@@ -15,6 +15,7 @@ import { listarArancelesCalculoDetallePorConfiguracionAction } from "../../aranc
 
 import { DialogoArancelCalculoDetalleVarios } from "../../arancel-calculo-detalles/components/DialogoArancelCalculoDetalleVarios";
 import { formatearDecimal } from "../util/formatear-decimal";
+import { DialogoEditarArancelCalculoDetalle } from "./DialogoEditarArancelCalculoDetalle";
 
 interface Props {
   arancelCalculoId: string;
@@ -92,6 +93,7 @@ export async function DetallesArancelCalculo({ arancelCalculoId }: Props) {
                   <TableCell align="right">Monto base</TableCell>
                   <TableCell align="right">Porcentaje excedente</TableCell>
                   <TableCell align="center">Estado</TableCell>
+                  <TableCell align="center">Acciones</TableCell>
                 </TableRow>
               </TableHead>
 
@@ -126,6 +128,23 @@ export async function DetallesArancelCalculo({ arancelCalculoId }: Props) {
                         }
                         size="small"
                         variant="outlined"
+                      />
+                    </TableCell>
+                    <TableCell align="center">
+                      <DialogoEditarArancelCalculoDetalle
+                        detalle={{
+                          id: detalle.id,
+                          desde: Number(detalle.desde),
+                          hasta:
+                            detalle.hasta === null
+                              ? null
+                              : Number(detalle.hasta),
+                          porcentaje_base: Number(detalle.porcentaje_base),
+                          monto_base: Number(detalle.monto_base),
+                          porcentaje_excedente: Number(
+                            detalle.porcentaje_excedente,
+                          ),
+                        }}
                       />
                     </TableCell>
                   </TableRow>

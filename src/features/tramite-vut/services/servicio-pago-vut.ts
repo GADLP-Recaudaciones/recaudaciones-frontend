@@ -6,8 +6,6 @@ export interface PagoVut {
   id: string;
   tramite_id: string;
   cuenta_bancaria_id: string;
-  banco_origen_id: string | null;
-
   monto: string;
   moneda: string;
   fecha: string;
@@ -25,7 +23,6 @@ export interface PagoVut {
 
   nombre_pagador: string | null;
   documento_pagador: string | null;
-  cuenta_origen: string | null;
 
   fecha_expiracion_qr: Date | null;
 

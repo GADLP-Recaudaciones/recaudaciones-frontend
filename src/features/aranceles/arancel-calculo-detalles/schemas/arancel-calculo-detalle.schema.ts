@@ -110,3 +110,20 @@ export const arancelCalculoDetalleVariosSchema = z.object({
     )
     .min(1),
 });
+
+export const actualizarArancelCalculoDetalleSchema = z
+  .object({
+    desde: numeroRequerido("El límite inferior"),
+
+    hasta: numeroOpcional,
+
+    porcentaje_base: numeroRequerido("El porcentaje base", 100, 6),
+
+    monto_base: numeroRequerido("El monto base"),
+
+    porcentaje_excedente: numeroRequerido("El porcentaje excedente", 100, 6),
+  })
+  .refine((datos) => datos.hasta === null || datos.hasta >= datos.desde, {
+    message: "El límite superior debe ser mayor o igual al límite inferior",
+    path: ["hasta"],
+  });

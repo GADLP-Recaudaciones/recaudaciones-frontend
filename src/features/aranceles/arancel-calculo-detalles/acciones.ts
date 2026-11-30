@@ -30,6 +30,7 @@ import {
   obtenerArancelCalculoDetallePorId,
 } from "./services/servicio-aranceles-calculo-detalles";
 import {
+  actualizarArancelCalculoDetalleSchema,
   arancelCalculoDetalleSchema,
   arancelCalculoDetalleVariosSchema,
 } from "./schemas/arancel-calculo-detalle.schema";
@@ -158,7 +159,10 @@ export async function actualizarArancelCalculoDetalleAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
-  const validacion = validarFormulario(arancelCalculoDetalleSchema, valores);
+  const validacion = validarFormulario(
+    actualizarArancelCalculoDetalleSchema,
+    valores,
+  );
 
   if (!validacion.ok) {
     return {

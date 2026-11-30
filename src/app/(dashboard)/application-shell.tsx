@@ -284,33 +284,7 @@ export function ApplicationShell({
             </ListItemButton>
           </Tooltip>
         ) : null}
-        <ListItemButton
-          component={Link}
-          href="/tributaria"
-          selected={rutaActiva(pathname, "/tributaria")}
-          onClick={() => setMobileOpen(false)}
-          title={collapsed ? "Tributaria" : undefined}
-          sx={{ borderRadius: 2, minHeight: 48, px: 1.25, mb: 0.5 }}
-        >
-          <ListItemIcon sx={{ minWidth: collapsed ? 36 : 48 }}>
-            <Avatar sx={{ width: 36, height: 36, bgcolor: "#e1f1f7", color: "primary.main" }}>
-              <AccountBalanceOutlined fontSize="small" />
-            </Avatar>
-          </ListItemIcon>
-          {!collapsed && (
-            <ListItemText
-              primary="Tributaria"
-              slotProps={{
-                primary: {
-                  sx: {
-                    fontWeight: rutaActiva(pathname, "/tributaria") ? 750 : 550,
-                    fontSize: 14,
-                  },
-                },
-              }}
-            />
-          )}
-        </ListItemButton>
+        
       </List>
 
       {!collapsed && (

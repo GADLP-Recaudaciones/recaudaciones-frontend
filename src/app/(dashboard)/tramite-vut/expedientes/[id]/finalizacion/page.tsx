@@ -38,7 +38,7 @@ export default async function FinalizacionVutPage({ params }: { params: Promise<
   }
 
   const pago = pagoResultado.pago;
-  if (pago.estado !== 'PAGADO') {
+  if (pago.estado_pago !== 'PAGADO') {
     return <>
       <PageHeader title="Finalización" subtitle="El trámite podrá concluir cuando el pago figure como pagado." />
       <Alert severity="warning">El pago todavía está pendiente. Vuelva al paso Pago para simular la respuesta de Banco Unión.</Alert>

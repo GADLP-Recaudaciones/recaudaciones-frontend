@@ -42,7 +42,6 @@ export interface PagoVut {
 export interface CrearPagoVut {
   tramite_id: string;
   cuenta_bancaria_id: string;
-  banco_origen_id?: string | null;
   monto: string;
   fecha?: string;
   tipo_pago: "QR" | "TRANSFERENCIA" | "DEPOSITO" | "VENTANILLA" | "OTRO";

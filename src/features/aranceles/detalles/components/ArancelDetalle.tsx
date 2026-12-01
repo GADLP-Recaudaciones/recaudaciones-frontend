@@ -32,6 +32,7 @@ import type { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
 
 import { GrupoArancelDetalle, type ArancelDetalleIdResponse } from "../tipos";
 import { DialogoAgregarRequisitosBloque } from "../../arancel-general/components/DialogoAgregarRequisitosBloque";
+import { DialogoGestionarHijosArancel } from "./DialogoGestionarHijosArancel";
 
 interface Props {
   datos: ArancelDetalleIdResponse;
@@ -137,7 +138,7 @@ export function DetalleArancel({ datos }: Props) {
   const toast = useToast();
   const { puede } = useSession();
   const router = useRouter();
-
+  const [dialogoHijosAbierto, setDialogoHijosAbierto] = useState(false);
   const [bloqueRequisitosAbierto, setBloqueRequisitosAbierto] = useState(false);
   const [guardandoBloque, setGuardandoBloque] = useState(false);
   const [opcionesRequisitos, setOpcionesRequisitos] = useState<OpcionSelect[]>(
@@ -356,17 +357,38 @@ export function DetalleArancel({ datos }: Props) {
 
           {/* HIJOS */}
           <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-              <ListItemIcon color="secondary" />
-              <Typography variant="subtitle1">Aranceles hijos</Typography>
-              <Chip
-                size="small"
-                label={datos.hijos?.length ?? 0}
-                color="secondary"
-                variant="outlined"
-              />
-            </Box>
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 1,
+                mb: 2,
+              }}
+            >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <Typography variant="subtitle1">Aranceles hijos</Typography>
+                <Chip
+                  size="small"
+                  label={datos.hijos?.length ?? 0}
+                  color="secondary"
+                  variant="outlined"
+                />
+              </Box>
 
+              {puede(PERMISOS.arancelDetalleGestionar) && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  startIcon={<AddIcon />}
+                  onClick={() => setDialogoHijosAbierto(true)}
+                  sx={{ textTransform: "none" }}
+                >
+                  Gestionar hijos
+                </Button>
+              )}
+            </Box>
             {!datos.hijos?.length ? (
               <Typography variant="body2" color="text.secondary">
                 Este arancel no tiene aranceles hijos.
@@ -520,6 +542,14 @@ export function DetalleArancel({ datos }: Props) {
         onCerrar={() => {
           setBloqueRequisitosAbierto(false);
           setOpcionesRequisitos([]);
+        }}
+      />
+      <DialogoGestionarHijosArancel
+        abierto={dialogoHijosAbierto}
+        padreId={datos.id}
+        onCerrar={() => {
+          setDialogoHijosAbierto(false);
+          router.refresh();
         }}
       />
     </Box>

@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   Chip,
   Divider,
   Paper,
@@ -14,6 +15,8 @@ import {
 import { SeccionRelaciones } from "./SeccionRelaciones";
 import { ArancelGeneralDetalleResponse } from "../tipos";
 import { useState } from "react";
+import { DialogoGestionarHijosArancel } from "../../detalles/components/DialogoGestionarHijosArancel";
+import { Add } from "@mui/icons-material";
 
 function Campo({
   etiqueta,
@@ -216,6 +219,23 @@ export function DetalleContenido({
       <SeccionRelaciones
         titulo="Relaciones hijo"
         relaciones={detalle.relaciones_hijo}
+        accion={
+          <Button
+            size="small"
+            variant="contained"
+            startIcon={<Add />}
+            onClick={() => setDialogoAbierto(true)}
+            sx={{ textTransform: "none", fontWeight: 600 }}
+          >
+            Gestionar hijos
+          </Button>
+        }
+      />
+
+      <DialogoGestionarHijosArancel
+        abierto={dialogoAbierto}
+        padreId={detalle.id}
+        onCerrar={() => setDialogoAbierto(false)}
       />
     </Box>
   );

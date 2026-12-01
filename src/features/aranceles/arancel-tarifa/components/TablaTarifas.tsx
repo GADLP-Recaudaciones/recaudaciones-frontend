@@ -28,8 +28,6 @@ import {
 import { listarArancelesDetalleAction } from "../../detalles/acciones";
 
 import { texto } from "@/features/shared/schemas/campos";
-import { SelectorEstado } from "@/features/seguridad/comun/components/SelectorEstado";
-import { Stack } from "@mui/material";
 import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 
 export function TablaTarifas() {
@@ -89,27 +87,30 @@ export function TablaTarifas() {
         });
 
         if (!resultado.ok) {
-          console.error("Error al cargar detalles:", resultado.mensaje);
           toast.error(resultado.mensaje);
           return;
         }
 
-        console.log("Detalles recibidos:", resultado.pagina.items);
-
-        const opciones = resultado.pagina.items
-          .filter((detalle: ArancelDetalle) => detalle.estado === "ACTIVO")
-          .map((detalle: ArancelDetalle) => ({
+        const nuevasOpciones: OpcionSelect[] = resultado.pagina.items.map(
+          (detalle: ArancelDetalle) => ({
             valor: detalle.id,
             etiqueta: `${detalle.nro_arancel} - ${detalle.descripcion}`,
-          }));
+          }),
+        );
 
-        setOpcionesDetalles(opciones);
+        setOpcionesDetalles((actuales) => {
+          const mapa = new Map(
+            actuales.map((opcion) => [String(opcion.valor), opcion]),
+          );
 
-        if (opciones.length === 0) {
-          console.warn("No se encontraron detalles activos.");
-        }
+          nuevasOpciones.forEach((opcion) => {
+            mapa.set(String(opcion.valor), opcion);
+          });
+
+          return Array.from(mapa.values());
+        });
       } catch (error) {
-        console.error("Error cargando detalles:", error);
+        console.error(error);
         toast.error("No fue posible cargar los detalles de arancel.");
       } finally {
         setCargandoDetalles(false);
@@ -122,12 +123,28 @@ export function TablaTarifas() {
    * Carga inicial de detalles.
    */
   useEffect(() => {
-    const ejecutarCargaInicial = async () => {
-      await Promise.all([cargarDetalles()]);
-    };
-
-    void ejecutarCargaInicial();
+    void Promise.resolve().then(() => {
+      cargarDetalles();
+    });
   }, [cargarDetalles]);
+
+  /**
+   * Valores iniciales del formulario.
+   *
+   * IMPORTANTE:
+   * Esta función NO debe modificar estados.
+   */
+  const valoresIniciales = useCallback(
+    (fila: ArancelTarifa | null) => ({
+      arancel_detalle_id: fila?.arancel_detalle_id
+        ? String(fila.arancel_detalle_id)
+        : "",
+      vigente_desde: fila?.vigente_desde?.slice(0, 10) ?? "",
+      vigente_hasta: fila?.vigente_hasta?.slice(0, 10) ?? "",
+      monto: fila?.monto != null ? String(fila.monto) : "",
+    }),
+    [],
+  );
 
   /**
    * Columnas de la tabla.
@@ -230,22 +247,12 @@ export function TablaTarifas() {
   };
 
   /**
-   * Valores iniciales.
-   */
-  const valoresIniciales = (fila: ArancelTarifa | null) => ({
-    arancel_detalle_id: fila?.arancel_detalle_id ?? "",
-    vigente_desde: fila?.vigente_desde?.slice(0, 10) ?? "",
-    vigente_hasta: fila?.vigente_hasta?.slice(0, 10) ?? "",
-    monto: fila ? String(fila.monto) : "",
-  });
-
-  /**
-   * Prepara los datos.
+   * Prepara los datos para crear y actualizar.
    */
   const prepararDatos = (valores: Record<string, unknown>) => ({
     arancel_detalle_id: texto(valores.arancel_detalle_id),
     vigente_desde: texto(valores.vigente_desde),
-    vigente_hasta: texto(valores.vigente_hasta) || null,
+    vigente_hasta: texto(valores.vigente_hasta).trim() || null,
     monto: parsearMonto(valores.monto),
   });
 
@@ -260,23 +267,6 @@ export function TablaTarifas() {
       actualizar={(id, valores) =>
         actualizarArancelTarifaAction(id, prepararDatos(valores))
       }
-      filtrosDinamicos={(_parametros, actualizarFiltro) => (
-        <Stack
-          direction="row"
-          useFlexGap
-          sx={{
-            gap: 1,
-            flexWrap: "wrap",
-            alignItems: "center",
-            minWidth: 0,
-          }}
-        >
-          <SelectorEstado
-            valor="TODOS"
-            onChange={(v) => actualizarFiltro("status", v)}
-          />
-        </Stack>
-      )}
       cambiarEstado={cambiarEstadoArancelTarifaAction}
       permisos={{
         crear: PERMISOS.arancelTarifaGestionar,

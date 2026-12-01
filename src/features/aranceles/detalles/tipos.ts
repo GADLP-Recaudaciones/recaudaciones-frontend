@@ -24,6 +24,7 @@ export interface ArancelDetalleRelacionItem {
   relacion_id: string;
   nro_arancel: string;
   descripcion: string;
+  estado: string;
   tipo_relacion: TipoRelacionArancel;
 }
 
@@ -79,6 +80,7 @@ export interface ArancelDetalleIdResponse {
     nro_arancel: string;
     descripcion: string;
     tipo_relacion: string;
+    estado: string;
   }[];
 
   hijos: {
@@ -86,6 +88,7 @@ export interface ArancelDetalleIdResponse {
     nro_arancel: string;
     descripcion: string;
     tipo_relacion: string;
+    estado: string;
   }[];
 
   requisitos: {

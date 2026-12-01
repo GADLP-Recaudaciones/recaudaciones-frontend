@@ -6,10 +6,12 @@ import {
   Autocomplete,
   Box,
   Button,
+  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
+  DialogContentText,
   DialogTitle,
   Divider,
   FormControl,
@@ -23,7 +25,12 @@ import {
   Typography,
 } from "@mui/material";
 
-import { Add, DeleteOutlineOutlined, SaveOutlined } from "@mui/icons-material";
+import {
+  Add,
+  DeleteOutlineOutlined,
+  RestoreFromTrashOutlined,
+  SaveOutlined,
+} from "@mui/icons-material";
 
 import { useToast } from "@/common/components/ToastProvider";
 
@@ -44,13 +51,10 @@ import {
 interface Props {
   abierto: boolean;
   padreId: string;
-  arancelGeneralId: string;
   onCerrar: () => void;
 }
 
-type HijoRelacionado = ArancelDetalleRelacionItem & {
-  relacion_id: string;
-};
+type HijoRelacionado = ArancelDetalleRelacionItem;
 
 const TIPOS_RELACION: {
   valor: TipoRelacionArancel;
@@ -64,7 +68,6 @@ const TIPOS_RELACION: {
 export function DialogoGestionarHijosArancel({
   abierto,
   padreId,
-  arancelGeneralId,
   onCerrar,
 }: Props) {
   const toast = useToast();
@@ -88,16 +91,13 @@ export function DialogoGestionarHijosArancel({
     Record<string, TipoRelacionArancel>
   >({});
 
-  /**
-   * Cerrar diálogo (handler, no effect).
-   */
+  const [hijoACambiarEstado, setHijoACambiarEstado] =
+    useState<HijoRelacionado | null>(null);
+
   const cerrarDialogo = useCallback(() => {
     onCerrar();
   }, [onCerrar]);
 
-  /**
-   * Cargar relaciones existentes.
-   */
   const cargarHijos = useCallback(async () => {
     setCargando(true);
 
@@ -126,10 +126,6 @@ export function DialogoGestionarHijosArancel({
     }
   }, [padreId, toast]);
 
-  /**
-   * Cargar información al abrir el diálogo.
-   * NOTA: los setState ocurren dentro de callbacks async, no en el cuerpo.
-   */
   useEffect(() => {
     if (!abierto) return;
 
@@ -142,10 +138,11 @@ export function DialogoGestionarHijosArancel({
 
         const [resultadoHijos, resultadoDetalles] = await Promise.all([
           obtenerHijosPorPadreAction(padreId),
+          // ✅ "TODOS" para traer activos e inactivos
           listarArancelesDetalleAction({
             page: 1,
             limit: 100,
-            status: "ACTIVO",
+            status: "TODOS",
           }),
         ]);
 
@@ -169,12 +166,10 @@ export function DialogoGestionarHijosArancel({
         if (!resultadoDetalles.ok) {
           toast.error(resultadoDetalles.mensaje);
         } else {
+          // Mostrar todos los detalles, excepto el arancel padre.
           setDetallesDisponibles(
             resultadoDetalles.pagina.items.filter(
-              (detalle: ArancelDetalle) =>
-                detalle.estado === "ACTIVO" &&
-                detalle.arancel_general_id === arancelGeneralId &&
-                detalle.id !== padreId,
+              (detalle: ArancelDetalle) => detalle.id !== padreId,
             ),
           );
         }
@@ -195,21 +190,21 @@ export function DialogoGestionarHijosArancel({
     return () => {
       cancelado = true;
     };
-  }, [abierto, padreId, arancelGeneralId, toast]);
+  }, [abierto, padreId, toast]);
 
   /**
-   * Excluir padre e hijos que ya están relacionados.
+   * Excluir solo los hijos con relación ACTIVA (los inactivos pueden
+   * volver a ofrecerse para relacionar).
    */
   const opcionesHijos = useMemo(() => {
-    const relacionados = new Set(hijos.map((hijo) => hijo.id));
+    const relacionadosActivos = new Set(
+      hijos.filter((hijo) => hijo.estado === "ACTIVO").map((hijo) => hijo.id),
+    );
     return detallesDisponibles.filter(
-      (detalle) => !relacionados.has(detalle.id),
+      (detalle) => !relacionadosActivos.has(detalle.id),
     );
   }, [detallesDisponibles, hijos]);
 
-  /**
-   * Registrar un nuevo hijo.
-   */
   const agregarHijo = async () => {
     if (!hijoSeleccionado || guardando) return;
 
@@ -238,9 +233,6 @@ export function DialogoGestionarHijosArancel({
     }
   };
 
-  /**
-   * Actualizar el tipo de relación de un hijo.
-   */
   const actualizarHijo = async (hijo: HijoRelacionado) => {
     if (guardando) return;
 
@@ -276,17 +268,20 @@ export function DialogoGestionarHijosArancel({
     }
   };
 
-  /**
-   * Desactivar una relación existente.
-   */
-  const eliminarHijo = async (hijo: HijoRelacionado) => {
+  const solicitarCambiarEstado = (hijo: HijoRelacionado) => {
     if (guardando) return;
+    setHijoACambiarEstado(hijo);
+  };
 
-    const confirmar = window.confirm(
-      `¿Deseas quitar la relación con "${hijo.nro_arancel} - ${hijo.descripcion}"?`,
-    );
+  const cancelarCambiarEstado = useCallback(() => {
+    if (guardando) return;
+    setHijoACambiarEstado(null);
+  }, [guardando]);
 
-    if (!confirmar) return;
+  const confirmarCambiarEstado = async () => {
+    if (!hijoACambiarEstado || guardando) return;
+
+    const hijo = hijoACambiarEstado;
 
     setGuardando(true);
 
@@ -301,249 +296,316 @@ export function DialogoGestionarHijosArancel({
       }
 
       toast.success(resultado.mensaje);
+      setHijoACambiarEstado(null);
       await cargarHijos();
     } catch {
-      toast.error("No fue posible quitar la relación.");
+      toast.error("No fue posible cambiar el estado de la relación.");
     } finally {
       setGuardando(false);
     }
   };
 
+  const hijoEsInactivo = hijoACambiarEstado?.estado !== "ACTIVO";
+
   return (
-    <Dialog
-      open={abierto}
-      onClose={guardando ? undefined : cerrarDialogo}
-      fullWidth
-      maxWidth="md"
-    >
-      <DialogTitle>Gestionar aranceles hijos</DialogTitle>
+    <>
+      <Dialog
+        open={abierto}
+        onClose={guardando ? undefined : cerrarDialogo}
+        fullWidth
+        maxWidth="md"
+      >
+        <DialogTitle>Gestionar aranceles hijos</DialogTitle>
 
-      <DialogContent dividers>
-        <Stack spacing={3}>
-          {/* Agregar nuevo hijo */}
-
-          {/* Agregar nuevo hijo */}
-          <Paper
-            variant="outlined"
-            sx={{
-              p: { xs: 2, sm: 2.5 },
-              borderRadius: 2,
-            }}
-          >
-            <Stack spacing={2}>
-              <Box>
-                <Typography variant="subtitle1">
-                  Agregar arancel hijo
-                </Typography>
-
-                <Typography variant="body2" color="text.secondary">
-                  Busca un arancel y configura el tipo de relación.
-                </Typography>
-              </Box>
-
-              {/* BUSCADOR: FILA COMPLETA */}
-              <Autocomplete
-                fullWidth
-                size="small"
-                options={opcionesHijos}
-                value={hijoSeleccionado}
-                loading={cargandoDetalles}
-                disabled={guardando || cargandoDetalles}
-                getOptionLabel={(opcion) =>
-                  `${opcion.nro_arancel} - ${opcion.descripcion}`
-                }
-                isOptionEqualToValue={(opcion, valor) => opcion.id === valor.id}
-                onChange={(_, valor) => setHijoSeleccionado(valor)}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Buscar arancel hijo"
-                    placeholder="Escribe el número o descripción..."
-                  />
-                )}
-                noOptionsText="No hay aranceles disponibles"
-                loadingText="Cargando aranceles..."
-              />
-
-              {/* TIPO Y BOTÓN */}
-              <Box
-                sx={{
-                  display: "flex",
-                  flexDirection: "row",
-                  gap: 1.5,
-                  alignItems: "center",
-                  width: "100%",
-                }}
-              >
-                <FormControl
-                  size="small"
-                  disabled={guardando}
-                  sx={{
-                    flex: 1,
-                    minWidth: 0,
-                  }}
-                >
-                  <InputLabel id="tipo-relacion-nueva">
-                    Tipo de relación
-                  </InputLabel>
-
-                  <Select
-                    labelId="tipo-relacion-nueva"
-                    label="Tipo de relación"
-                    value={tipoNuevo}
-                    onChange={(evento) =>
-                      setTipoNuevo(evento.target.value as TipoRelacionArancel)
-                    }
-                  >
-                    {TIPOS_RELACION.map((tipo) => (
-                      <MenuItem key={tipo.valor} value={tipo.valor}>
-                        {tipo.etiqueta}
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-
-                <Button
-                  variant="contained"
-                  startIcon={<Add />}
-                  disabled={!hijoSeleccionado || guardando}
-                  onClick={() => void agregarHijo()}
-                  sx={{
-                    minWidth: { xs: 105, sm: 135 },
-                    height: 40,
-                    whiteSpace: "nowrap",
-                    flexShrink: 0,
-                    textTransform: "none",
-                    fontWeight: 600,
-                  }}
-                >
-                  Agregar
-                </Button>
-              </Box>
-
-              <Typography variant="caption" color="text.secondary">
-                Solo se muestran detalles activos del mismo arancel general. Los
-                aranceles que ya están relacionados no aparecerán nuevamente.
-              </Typography>
-            </Stack>
-          </Paper>
-
-          <Divider />
-
-          {/* Relaciones existentes */}
-          <Box>
-            <Stack
-              direction="row"
-              sx={{
-                justifyContent: "space-between",
-                alignItems: "center",
-                mb: 2,
-              }}
+        <DialogContent dividers>
+          <Stack spacing={3}>
+            <Paper
+              variant="outlined"
+              sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2 }}
             >
-              <Typography variant="subtitle1">
-                Aranceles relacionados ({hijos.length})
-              </Typography>
+              <Stack spacing={2}>
+                <Box>
+                  <Typography variant="subtitle1">
+                    Agregar arancel hijo
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Busca un arancel y configura el tipo de relación.
+                  </Typography>
+                </Box>
 
-              {cargando && <CircularProgress size={20} />}
-            </Stack>
+                <Autocomplete
+                  fullWidth
+                  size="small"
+                  options={opcionesHijos}
+                  value={hijoSeleccionado}
+                  loading={cargandoDetalles}
+                  disabled={guardando || cargandoDetalles}
+                  getOptionLabel={(opcion) =>
+                    `${opcion.nro_arancel} - ${opcion.descripcion}`
+                  }
+                  isOptionEqualToValue={(opcion, valor) =>
+                    opcion.id === valor.id
+                  }
+                  onChange={(_, valor) => setHijoSeleccionado(valor)}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Buscar arancel hijo"
+                      placeholder="Escribe el número o descripción..."
+                    />
+                  )}
+                  noOptionsText="No hay aranceles disponibles"
+                  loadingText="Cargando aranceles..."
+                />
 
-            {!cargando && hijos.length === 0 && (
-              <Paper variant="outlined" sx={{ p: 3, textAlign: "center" }}>
-                <Typography color="text.secondary">
-                  Este arancel todavía no tiene hijos registrados.
-                </Typography>
-              </Paper>
-            )}
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: "row",
+                    gap: 1.5,
+                    alignItems: "center",
+                    width: "100%",
+                  }}
+                >
+                  <FormControl
+                    size="small"
+                    disabled={guardando}
+                    sx={{ flex: 1, minWidth: 0 }}
+                  >
+                    <InputLabel id="tipo-relacion-nueva">
+                      Tipo de relación
+                    </InputLabel>
+                    <Select
+                      labelId="tipo-relacion-nueva"
+                      label="Tipo de relación"
+                      value={tipoNuevo}
+                      onChange={(evento) =>
+                        setTipoNuevo(evento.target.value as TipoRelacionArancel)
+                      }
+                    >
+                      {TIPOS_RELACION.map((tipo) => (
+                        <MenuItem key={tipo.valor} value={tipo.valor}>
+                          {tipo.etiqueta}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
 
-            <Stack spacing={1.5}>
-              {hijos.map((hijo) => (
-                <Paper key={hijo.relacion_id} variant="outlined" sx={{ p: 2 }}>
-                  <Stack
-                    spacing={2}
+                  <Button
+                    variant="contained"
+                    startIcon={<Add />}
+                    disabled={!hijoSeleccionado || guardando}
+                    onClick={() => void agregarHijo()}
                     sx={{
-                      flexDirection: { xs: "column", sm: "row" },
-                      alignItems: { xs: "stretch", sm: "center" },
+                      minWidth: { xs: 105, sm: 135 },
+                      height: 40,
+                      whiteSpace: "nowrap",
+                      flexShrink: 0,
+                      textTransform: "none",
+                      fontWeight: 600,
                     }}
                   >
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: 600 }}>
-                        {hijo.nro_arancel}
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {hijo.descripcion}
-                      </Typography>
-                    </Box>
+                    Agregar
+                  </Button>
+                </Box>
 
-                    <FormControl
-                      size="small"
-                      sx={{ minWidth: { xs: "100%", sm: 160 } }}
-                      disabled={guardando}
-                    >
-                      <InputLabel id={`tipo-${hijo.relacion_id}`}>
-                        Tipo
-                      </InputLabel>
-                      <Select
-                        labelId={`tipo-${hijo.relacion_id}`}
-                        label="Tipo"
-                        value={tiposEditados[hijo.id] ?? hijo.tipo_relacion}
-                        onChange={(evento) =>
-                          setTiposEditados((previos) => ({
-                            ...previos,
-                            [hijo.id]: evento.target
-                              .value as TipoRelacionArancel,
-                          }))
-                        }
-                      >
-                        {TIPOS_RELACION.map((tipo) => (
-                          <MenuItem key={tipo.valor} value={tipo.valor}>
-                            {tipo.etiqueta}
-                          </MenuItem>
-                        ))}
-                      </Select>
-                    </FormControl>
+                <Typography variant="caption" color="text.secondary">
+                  Se muestran todos los aranceles disponibles, excepto el
+                  actual. Los aranceles con relación activa no aparecerán
+                  nuevamente.
+                </Typography>
+              </Stack>
+            </Paper>
 
-                    <Stack
-                      direction="row"
-                      spacing={0.5}
-                      sx={{
-                        justifyContent: { xs: "flex-end", sm: "flex-start" },
-                      }}
-                    >
-                      <IconButton
-                        color="primary"
-                        disabled={
-                          guardando ||
-                          !tiposEditados[hijo.id] ||
-                          tiposEditados[hijo.id] === hijo.tipo_relacion
-                        }
-                        title="Guardar cambios"
-                        onClick={() => void actualizarHijo(hijo)}
-                      >
-                        <SaveOutlined />
-                      </IconButton>
+            <Divider />
 
-                      <IconButton
-                        color="error"
-                        disabled={guardando}
-                        title="Quitar relación"
-                        onClick={() => void eliminarHijo(hijo)}
-                      >
-                        <DeleteOutlineOutlined />
-                      </IconButton>
-                    </Stack>
-                  </Stack>
+            <Box>
+              <Stack
+                direction="row"
+                sx={{
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  mb: 2,
+                }}
+              >
+                <Typography variant="subtitle1">
+                  Aranceles relacionados ({hijos.length})
+                </Typography>
+                {cargando && <CircularProgress size={20} />}
+              </Stack>
+
+              {!cargando && hijos.length === 0 && (
+                <Paper variant="outlined" sx={{ p: 3, textAlign: "center" }}>
+                  <Typography color="text.secondary">
+                    Este arancel todavía no tiene hijos registrados.
+                  </Typography>
                 </Paper>
-              ))}
-            </Stack>
-          </Box>
-        </Stack>
-      </DialogContent>
+              )}
 
-      <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button color="inherit" disabled={guardando} onClick={cerrarDialogo}>
-          Cerrar
-        </Button>
-      </DialogActions>
-    </Dialog>
+              <Stack spacing={1.5}>
+                {hijos.map((hijo) => {
+                  const activo = hijo.estado === "ACTIVO";
+
+                  return (
+                    <Paper
+                      key={hijo.relacion_id}
+                      variant="outlined"
+                      sx={{ p: 2, opacity: activo ? 1 : 0.7 }}
+                    >
+                      <Stack
+                        spacing={2}
+                        sx={{
+                          flexDirection: { xs: "column", sm: "row" },
+                          alignItems: { xs: "stretch", sm: "center" },
+                        }}
+                      >
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Stack
+                            direction="row"
+                            spacing={1}
+                            sx={{ alignItems: "center" }}
+                          >
+                            <Typography sx={{ fontWeight: 600 }}>
+                              {hijo.nro_arancel}
+                            </Typography>
+                            <Chip
+                              label={hijo.estado}
+                              size="small"
+                              variant="outlined"
+                              color={activo ? "success" : "default"}
+                            />
+                          </Stack>
+                          <Typography variant="body2" color="text.secondary">
+                            {hijo.descripcion}
+                          </Typography>
+                        </Box>
+
+                        <FormControl
+                          size="small"
+                          sx={{ minWidth: { xs: "100%", sm: 160 } }}
+                          disabled={guardando || !activo}
+                        >
+                          <InputLabel id={`tipo-${hijo.relacion_id}`}>
+                            Tipo
+                          </InputLabel>
+                          <Select
+                            labelId={`tipo-${hijo.relacion_id}`}
+                            label="Tipo"
+                            value={tiposEditados[hijo.id] ?? hijo.tipo_relacion}
+                            onChange={(evento) =>
+                              setTiposEditados((previos) => ({
+                                ...previos,
+                                [hijo.id]: evento.target
+                                  .value as TipoRelacionArancel,
+                              }))
+                            }
+                          >
+                            {TIPOS_RELACION.map((tipo) => (
+                              <MenuItem key={tipo.valor} value={tipo.valor}>
+                                {tipo.etiqueta}
+                              </MenuItem>
+                            ))}
+                          </Select>
+                        </FormControl>
+
+                        <Stack
+                          direction="row"
+                          spacing={0.5}
+                          sx={{
+                            justifyContent: {
+                              xs: "flex-end",
+                              sm: "flex-start",
+                            },
+                          }}
+                        >
+                          <IconButton
+                            color="primary"
+                            disabled={
+                              guardando ||
+                              !activo ||
+                              !tiposEditados[hijo.id] ||
+                              tiposEditados[hijo.id] === hijo.tipo_relacion
+                            }
+                            title="Guardar cambios"
+                            onClick={() => void actualizarHijo(hijo)}
+                          >
+                            <SaveOutlined />
+                          </IconButton>
+
+                          <IconButton
+                            color={activo ? "error" : "success"}
+                            disabled={guardando}
+                            title={
+                              activo
+                                ? "Desactivar relación"
+                                : "Activar relación"
+                            }
+                            onClick={() => solicitarCambiarEstado(hijo)}
+                          >
+                            {activo ? (
+                              <DeleteOutlineOutlined />
+                            ) : (
+                              <RestoreFromTrashOutlined />
+                            )}
+                          </IconButton>
+                        </Stack>
+                      </Stack>
+                    </Paper>
+                  );
+                })}
+              </Stack>
+            </Box>
+          </Stack>
+        </DialogContent>
+
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button color="inherit" disabled={guardando} onClick={cerrarDialogo}>
+            Cerrar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={hijoACambiarEstado !== null}
+        onClose={guardando ? undefined : cancelarCambiarEstado}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>
+          {hijoEsInactivo ? "Activar relación" : "Desactivar relación"}
+        </DialogTitle>
+
+        <DialogContent>
+          <DialogContentText>
+            ¿Deseas {hijoEsInactivo ? "activar" : "desactivar"} la relación con{" "}
+            <strong>
+              {hijoACambiarEstado?.nro_arancel} -{" "}
+              {hijoACambiarEstado?.descripcion}
+            </strong>
+            ?
+          </DialogContentText>
+        </DialogContent>
+
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button
+            color="inherit"
+            disabled={guardando}
+            onClick={cancelarCambiarEstado}
+          >
+            Cancelar
+          </Button>
+
+          <Button
+            color={hijoEsInactivo ? "success" : "error"}
+            variant="contained"
+            disabled={guardando}
+            onClick={() => void confirmarCambiarEstado()}
+            startIcon={guardando ? <CircularProgress size={16} /> : undefined}
+          >
+            {hijoEsInactivo ? "Activar" : "Desactivar"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </>
   );
 }

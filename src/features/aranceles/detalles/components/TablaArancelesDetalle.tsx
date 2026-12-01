@@ -447,7 +447,6 @@ export function TablaArancelesDetalle() {
         key={filaRelaciones?.id ?? "sin-padre"}
         abierto={filaRelaciones !== null}
         padreId={filaRelaciones?.id ?? ""}
-        arancelGeneralId={filaRelaciones?.arancel_general_id ?? ""}
         onCerrar={cerrarRelaciones}
       />
     </>

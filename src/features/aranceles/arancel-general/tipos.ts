@@ -26,6 +26,7 @@ export interface ArancelGeneralDto {
 
 export interface ArancelGeneralDetalleResponse {
   id: string;
+  arancel_general_id: string;
   nro_arancel: string;
   grupo: string;
   descripcion: string;
@@ -45,6 +46,7 @@ export interface ArancelGeneralDetalleResponse {
   };
 
   tarifas: {
+    id: string;
     vigente_desde: string;
     vigente_hasta: string | null;
     monto: string;

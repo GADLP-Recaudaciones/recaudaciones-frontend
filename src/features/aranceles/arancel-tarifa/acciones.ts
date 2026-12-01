@@ -16,10 +16,9 @@ import {
   ejecutarLectura,
 } from "@/features/seguridad/auth/services/accion-protegida";
 
-import type { ValorFormulario } from "@/features/shared/crud/tipos";
-import { texto, fecha, fechaOpcional } from "@/features/shared/schemas/campos";
+import { fecha, fechaOpcional } from "@/features/shared/schemas/campos";
 
-import type { ArancelTarifa } from "./tipos";
+import type { ArancelTarifa, ArancelTarifaDto } from "./tipos";
 
 import {
   listarArancelesTarifas,
@@ -50,13 +49,13 @@ export async function listarArancelesTarifasAction(
 ----------------------------------------------------------- */
 
 export async function crearArancelTarifaAction(
-  valores: Record<string, ValorFormulario>,
+  valores: ArancelTarifaDto,
 ): Promise<ResultadoAccion> {
   const datos = {
-    arancel_detalle_id: texto(valores.arancel_detalle_id),
+    arancel_detalle_id: valores.arancel_detalle_id,
     vigente_desde: fecha(valores.vigente_desde),
     vigente_hasta: fechaOpcional(valores.vigente_hasta),
-    monto: Number(valores.monto),
+    monto: valores.monto,
   };
 
   const validacion = validarFormulario(arancelTarifaSchema, datos);
@@ -91,14 +90,15 @@ export async function crearArancelTarifaAction(
 
 export async function actualizarArancelTarifaAction(
   id: string,
-  valores: Record<string, ValorFormulario>,
+  valores: ArancelTarifaDto,
 ): Promise<ResultadoAccion> {
   const datos = {
-    arancel_detalle_id: texto(valores.arancel_detalle_id),
+    arancel_detalle_id: valores.arancel_detalle_id,
     vigente_desde: fecha(valores.vigente_desde),
     vigente_hasta: fechaOpcional(valores.vigente_hasta),
-    monto: Number(valores.monto),
+    monto: valores.monto,
   };
+
   const validacion = validarFormulario(arancelTarifaSchema, datos);
 
   if (!validacion.ok) {

@@ -144,7 +144,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
             </Stack>
           ))}
         </Stack>
-        <Divider sx={{ my: 1.5 }} />
+                <Divider sx={{ my: 1.5 }} />
         <Button component={Link} href="/tramite-vut/expedientes" size="small" startIcon={<ArrowBackOutlinedIcon />}>Ver trámites</Button>
       </Paper>
 
@@ -237,13 +237,13 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
               ) : null}
             </Paper>
           ))}
-          <Alert severity="info" sx={{ mt: 1.5 }}>Cada requisito del servicio se controla por trámite. Para avanzar, todos los requisitos asociados deben estar verificados.</Alert>
+                    <Alert severity="info" sx={{ mt: 1.5 }}>Cada requisito del servicio se controla por trámite. Para avanzar, todos los requisitos asociados deben estar verificados.</Alert>
           <Stack direction="row" sx={{ mt: 2, justifyContent: 'flex-end' }}>
             <Button variant="outlined" onClick={verFaltantes}>Ver qué falta</Button>
           </Stack>
         </Paper>
 
-        <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 2 }}>
+         <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 2 }}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
             <Button component={Link} href="/tramite-vut/expedientes">← Trámites</Button>
             <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>{expedienteCompleto ? 'Requisitos completos. Puede generar la liquidación.' : 'Verifique los requisitos para continuar.'}</Typography>

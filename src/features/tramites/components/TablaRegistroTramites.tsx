@@ -2,8 +2,11 @@
 
 import { useCallback, useMemo } from 'react';
 import type { GridColDef } from '@mui/x-data-grid';
-import { Alert, Chip } from '@mui/material';
+import Link from 'next/link';
+import { Alert, Button, Chip, IconButton } from '@mui/material';
+import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { DataTable } from '@/common/components/DataTable';
+import { RUTAS } from '@/features/seguridad/comun/constantes';
 import { useListadoSeguridad } from '@/features/seguridad/comun/hooks/useListadoSeguridad';
 import type { ParametrosListado } from '@/features/seguridad/comun/tipos';
 import { listarTramitesAction } from '../acciones';
@@ -15,10 +18,28 @@ export function TablaRegistroTramites() {
   const columnas = useMemo<GridColDef<Tramite>[]>(() => [
     { field: 'nro_tramite', headerName: 'N.º trámite', minWidth: 170, flex: 0.8 },
     { field: 'tipo_tramite', headerName: 'Tipo de trámite', minWidth: 200, flex: 1, valueGetter: (_value, row) => row.tipo_tramite?.nombre ?? '—' },
-    { field: 'persona', headerName: 'Solicitante', minWidth: 220, flex: 1.2, valueGetter: (_value, row) => row.persona ?? '—' },
+        { field: 'persona', headerName: 'Titular', minWidth: 220, flex: 1.2, valueGetter: (_value, row) => row.persona ?? '—' },
     { field: 'fecha_ingreso', headerName: 'Fecha de registro', minWidth: 160, valueFormatter: (value) => value ? new Date(`${String(value)}T12:00:00`).toLocaleDateString('es-BO') : '—' },
     { field: 'gestion', headerName: 'Gestión', minWidth: 110 },
     { field: 'estado', headerName: 'Estado', minWidth: 130, renderCell: ({ row }) => <Chip size="small" label={row.estado} color={row.estado === 'ACTIVO' ? 'success' : 'default'} /> },
+    {
+      field: 'acciones',
+      headerName: 'Detalle',
+      minWidth: 110,
+      sortable: false,
+      filterable: false,
+      renderCell: ({ row }) => (
+        <IconButton
+          size="small"
+          component={Link}
+          href={`${RUTAS.tramitesVut}/expedientes/${encodeURIComponent(row.id)}/resumen`}
+          aria-label={`Ver resumen del trámite ${row.nro_tramite}`}
+          title="Ver resumen del trámite"
+        >
+          <VisibilityOutlinedIcon fontSize="small" />
+        </IconButton>
+      ),
+    },
   ], []);
 
   return <>

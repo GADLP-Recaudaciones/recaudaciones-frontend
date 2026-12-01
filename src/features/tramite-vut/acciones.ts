@@ -9,6 +9,11 @@ import { listarArancelesGeneralesAction as listarArancelesGeneralesCatalogo, obt
 import { listarArancelesDetalleAction as listarDetallesCatalogo } from '@/features/aranceles/detalles/acciones';
 import type { ResultadoAranceles, ResultadoArancelSeleccionado, ResultadoDetallesArancel } from './tipos';
 import { listarPagoVut, registrarPagoVut, simularConfirmacionPagoVut, type CrearPagoVut, type PagoVut } from './services/servicio-pago-vut';
+import {
+  crearPersonaTramite,
+  obtenerResumenPersonasTramite,
+  type ResumenPersonasTramite,
+} from './services/servicio-tramite-persona';
 
 export async function listarTramitesVutAction(params: ParametrosListado): Promise<ResultadoListado<Tramite>> {
   const r = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) => listarTramitesVut(token, params));
@@ -139,13 +144,54 @@ export async function crearTramiteAction(data: {
   persona_juridica_id?: string;
   fecha_ingreso: string;
   observaciones?: string;
+  /** Representante legal o solicitante distinto al titular. Si se omite, el titular del trámite es la persona indicada arriba. */
+  representante_natural_id?: string;
 }): Promise<RespuestaCrearTramite> {
   if (!data.tipo_tramite_id || !data.arancel_detalle_id || (!data.persona_natural_id && !data.persona_juridica_id)) {
     return { ok: false, mensaje: 'Seleccione el tipo de atención, el servicio y una persona solicitante.' };
   }
+  if (data.representante_natural_id && data.representante_natural_id === data.persona_natural_id) {
+    return { ok: false, mensaje: 'El representante no puede ser la misma persona que el titular.' };
+  }
   const r = await ejecutarAccionConDato(PERMISOS.tramiteCrear, async ({ token }) => {
-    const tramite = await crearTramite(token, data);
+    const tramite = await crearTramite(token, {
+      tipo_tramite_id: data.tipo_tramite_id,
+      arancel_detalle_id: data.arancel_detalle_id,
+      persona_natural_id: data.persona_natural_id,
+      persona_juridica_id: data.persona_juridica_id,
+      fecha_ingreso: data.fecha_ingreso,
+      observaciones: data.observaciones,
+    });
+    // Registro en tramite.tramite_persona: titular.
+    await crearPersonaTramite(token, tramite.id, {
+      persona_natural_id: data.persona_natural_id ?? undefined,
+      persona_juridica_id: data.persona_juridica_id ?? undefined,
+      titular: true,
+    });
+    // Si hay representante, se registra como no titular.
+    if (data.representante_natural_id) {
+      await crearPersonaTramite(token, tramite.id, {
+        persona_natural_id: data.representante_natural_id,
+        titular: false,
+      });
+    }
     return { dato: { id: tramite.id, nro_tramite: tramite.nro_tramite, ingreso_tramite_id: tramite.ingreso_tramite_id ?? '' }, mensaje: 'La atención VUT y su trámite se registraron correctamente.' };
   }, [RUTAS.tramiteVutExpedientes]);
   return r.ok ? { ok: true, tramite: r.dato } : { ok: false, mensaje: r.mensaje };
+}
+export type ResultadoResumenPersonasTramite =
+  | { ok: true; resumen: ResumenPersonasTramite }
+  | { ok: false; mensaje: string };
+
+export async function obtenerResumenPersonasTramiteAction(tramiteId: string): Promise<ResultadoResumenPersonasTramite> {
+  const r = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) => obtenerResumenPersonasTramite(token, tramiteId));
+  return r.ok ? { ok: true, resumen: r.datos } : { ok: false, mensaje: r.mensaje };
+}
+export type ResultadoPagosTramite =
+  | { ok: true; pagos: PagoVut[] }
+  | { ok: false; mensaje: string };
+
+export async function listarPagosTramiteVutAction(tramiteId: string): Promise<ResultadoPagosTramite> {
+  const r = await ejecutarLectura(PERMISOS.pagoVer, ({ token }) => listarPagoVut(token, tramiteId));
+  return r.ok ? { ok: true, pagos: r.datos.items } : { ok: false, mensaje: r.mensaje };
 }

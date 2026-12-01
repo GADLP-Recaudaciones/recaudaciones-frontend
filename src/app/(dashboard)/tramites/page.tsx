@@ -4,6 +4,7 @@ import { exigirModulo } from '@/features/seguridad/auth/services/guardias';
 import { MODULOS } from '@/features/seguridad/comun/constantes';
 import ListAltOutlinedIcon from '@mui/icons-material/ListAltOutlined';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
+import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
 
 export const instant = false;
 
@@ -23,6 +24,12 @@ export default async function TramitesPage() {
         title: 'Trámites registrados',
         description: 'Consulte los registros principales de tramite.tramite. Se crean desde sus flujos de atención.',
         icon: <AssignmentOutlinedIcon fontSize="large" />,
+      },
+            {
+        href: '/tramites/pagos',
+        title: 'Pagos',
+        description: 'Consulte los pagos registrados por trámite.',
+        icon: <PaymentsOutlinedIcon fontSize="large" />,
       },
     ]} />
   </>;

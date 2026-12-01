@@ -17,7 +17,13 @@ import {
 
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { texto } from "@/features/shared/schemas/campos";
-import type { ArancelDetalle, ArancelDetalleIdResponse } from "./tipos";
+import type {
+  ArancelDetalle,
+  ArancelDetalleIdResponse,
+  ArancelDetalleRelacionDto,
+  ArancelDetalleRelacionItem,
+  TipoRelacionArancel,
+} from "./tipos";
 
 import {
   listarArancelesDetalle,
@@ -25,6 +31,11 @@ import {
   actualizarArancelDetalle,
   cambiarEstadoArancelDetalle,
   buscarArancelDetallePorId,
+  crearRelacionArancelDetalle,
+  actualizarRelacionArancelDetalle,
+  cambiarEstadoRelacionArancelDetalle,
+  obtenerHijosPorPadre,
+  obtenerPadresPorHijo,
 } from "./services/servicio-detalles";
 
 function obtenerMonto(valor: ValorFormulario): number | null {
@@ -43,11 +54,22 @@ function obtenerMonto(valor: ValorFormulario): number | null {
 
 export async function listarArancelesDetalleAction(
   parametros: ParametrosListado,
-  grupo?: string,
+  filtros?: {
+    grupo?: string;
+    tipo_relacion?: string;
+    padre_id?: string;
+  },
 ): Promise<ResultadoListado<ArancelDetalle>> {
   const resultado = await ejecutarLectura(
     PERMISOS.arancelDetalleVer,
-    ({ token }) => listarArancelesDetalle(token, parametros, grupo),
+    ({ token }) =>
+      listarArancelesDetalle(
+        token,
+        parametros,
+        filtros?.grupo,
+        filtros?.tipo_relacion,
+        filtros?.padre_id,
+      ),
   );
 
   return resultado.ok
@@ -173,6 +195,98 @@ export async function buscarArancelDetallePorIdAction(
   const resultado = await ejecutarLectura(
     PERMISOS.arancelDetalleVer,
     ({ token }) => buscarArancelDetallePorId(token, id),
+  );
+
+  return resultado.ok
+    ? { ok: true, datos: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
+/** Crear relación entre padre e hijo. */
+export async function crearRelacionArancelDetalleAction(
+  datos: ArancelDetalleRelacionDto,
+): Promise<ResultadoAccion> {
+  return ejecutarAccion(
+    PERMISOS.arancelDetalleGestionar,
+    async ({ token }) => {
+      const respuesta = await crearRelacionArancelDetalle(token, datos);
+
+      return (
+        respuesta.message ||
+        "Relación entre aranceles registrada correctamente."
+      );
+    },
+    [RUTAS.arancelDetalles],
+  );
+}
+
+/** Actualizar relación entre padre e hijo. */
+export async function actualizarRelacionArancelDetalleAction(
+  id: string,
+  datos: ArancelDetalleRelacionDto,
+): Promise<ResultadoAccion> {
+  return ejecutarAccion(
+    PERMISOS.arancelDetalleGestionar,
+    async ({ token }) => {
+      const respuesta = await actualizarRelacionArancelDetalle(
+        token,
+        id,
+        datos,
+      );
+
+      return (
+        respuesta.message ||
+        "Relación entre aranceles actualizada correctamente."
+      );
+    },
+    [RUTAS.arancelDetalles],
+  );
+}
+
+/** Cambiar estado de una relación. */
+export async function cambiarEstadoRelacionArancelDetalleAction(
+  id: string,
+): Promise<ResultadoAccion> {
+  return ejecutarAccion(
+    PERMISOS.arancelDetalleGestionar,
+    async ({ token }) => {
+      const respuesta = await cambiarEstadoRelacionArancelDetalle(token, id);
+
+      return respuesta.message || "Estado de la relación actualizado.";
+    },
+    [RUTAS.arancelDetalles],
+  );
+}
+
+/** Obtener hijos de un arancel. */
+export async function obtenerHijosPorPadreAction(
+  padreId: string,
+  tipoRelacion?: TipoRelacionArancel,
+): Promise<
+  | { ok: true; datos: ArancelDetalleRelacionItem[] }
+  | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.arancelDetalleVer,
+    ({ token }) => obtenerHijosPorPadre(token, padreId, tipoRelacion),
+  );
+
+  return resultado.ok
+    ? { ok: true, datos: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
+/** Obtener padres de un arancel. */
+export async function obtenerPadresPorHijoAction(
+  hijoId: string,
+  tipoRelacion?: TipoRelacionArancel,
+): Promise<
+  | { ok: true; datos: ArancelDetalleRelacionItem[] }
+  | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.arancelDetalleVer,
+    ({ token }) => obtenerPadresPorHijo(token, hijoId, tipoRelacion),
   );
 
   return resultado.ok

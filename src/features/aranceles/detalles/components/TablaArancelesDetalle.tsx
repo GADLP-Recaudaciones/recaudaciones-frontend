@@ -27,8 +27,10 @@ import {
 
 import { listarArancelesGeneralesAction } from "../../arancel-general/acciones";
 import { listarUnidadesEjecutorasAction } from "../../unidad-ejecutora/acciones";
-import { MenuItem, TextField } from "@mui/material";
+import { IconButton, MenuItem, TextField, Tooltip } from "@mui/material";
 import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
+import { AccountTree } from "@mui/icons-material";
+import { DialogoGestionarHijosArancel } from "./DialogoGestionarHijosArancel";
 
 export function TablaArancelesDetalle() {
   const toast = useToast();
@@ -44,6 +46,9 @@ export function TablaArancelesDetalle() {
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
   const [opcionesPadres, setOpcionesPadres] = useState<OpcionSelect[]>([]);
   const [cargandoPadres, setCargandoPadres] = useState(false);
+  const [filaRelaciones, setFilaRelaciones] = useState<ArancelDetalle | null>(
+    null,
+  );
   const gruposArancel = useMemo<OpcionSelect[]>(
     () => [
       {
@@ -85,15 +90,6 @@ export function TablaArancelesDetalle() {
         requerido: true,
         maxLength: 50,
         soloNumeros: true,
-      },
-      {
-        nombre: "padre_id",
-        etiqueta: "Arancel padre",
-        tipo: "select",
-        requerido: false,
-        opcionesDinamicas: true,
-        buscarOpciones: true,
-        placeholderBusqueda: "Buscar arancel padre...",
       },
       {
         nombre: "grupo",
@@ -247,6 +243,14 @@ export function TablaArancelesDetalle() {
 
     void ejecutarCargaInicial();
   }, [cargarAranceles, cargarUnidades, cargarPadres]);
+
+  /**
+   * Cerrar el diálogo de relaciones.
+   */
+  const cerrarRelaciones = useCallback(() => {
+    setFilaRelaciones(null);
+  }, []);
+
   /**
    * Columnas de la tabla.
    */
@@ -279,17 +283,6 @@ export function TablaArancelesDetalle() {
         flex: 1,
         sortable: false,
         valueGetter: (_valor, fila) => fila.unidad_ejecutora ?? "—",
-      },
-      {
-        field: "padre",
-        headerName: "Arancel padre",
-        minWidth: 240,
-        flex: 1,
-        sortable: false,
-        valueGetter: (_valor, fila) =>
-          fila.padre
-            ? `${fila.padre.nro_arancel} - ${fila.padre.descripcion}`
-            : "Sin arancel padre",
       },
       {
         field: "grupo",
@@ -358,84 +351,105 @@ export function TablaArancelesDetalle() {
   );
 
   return (
-    <TablaRecursoArancel<ArancelDetalle>
-      cargar={listarArancelesDetalleAction}
-      esquema={arancelDetalleSchema}
-      columnas={columnas}
-      campos={campos}
-      filtrosDinamicos={(_parametros, actualizarFiltro) => (
-        <TextField
-          select
-          size="small"
-          label="Estado"
-          value={filtroEstado}
-          onChange={(evento) => {
-            const valor = evento.target.value;
-            setFiltroEstado(valor);
+    <>
+      <TablaRecursoArancel<ArancelDetalle>
+        cargar={listarArancelesDetalleAction}
+        esquema={arancelDetalleSchema}
+        columnas={columnas}
+        campos={campos}
+        filtrosDinamicos={(_parametros, actualizarFiltro) => (
+          <TextField
+            select
+            size="small"
+            label="Estado"
+            value={filtroEstado}
+            onChange={(evento) => {
+              const valor = evento.target.value;
+              setFiltroEstado(valor);
 
-            actualizarFiltro("status", valor === "TODOS" ? undefined : valor);
-          }}
-          sx={{ minWidth: 160 }}
-        >
-          <MenuItem value="TODOS">Todos</MenuItem>
-          <MenuItem value="ACTIVO">Activos</MenuItem>
-          <MenuItem value="INACTIVO">Inactivos</MenuItem>
-        </TextField>
-      )}
-      ocultarEditar={(fila) => fila.estado === "INACTIVO"}
-      valoresIniciales={(fila) => ({
-        arancel_general_id: fila?.arancel_general_id ?? "",
-        unidad_ejecutora_id: fila?.unidad_ejecutora_id ?? "",
-        padre_id: fila?.padre_id ?? null,
-        nro_arancel: fila?.nro_arancel ?? "",
-        descripcion: fila?.descripcion ?? "",
-        monto_variable: fila?.monto_variable ?? true,
-        monto: fila?.monto ?? null,
-        grupo: fila?.grupo ?? GrupoArancelDetalle.VALORES,
-      })}
-      crear={crearArancelDetalleAction}
-      actualizar={actualizarArancelDetalleAction}
-      cambiarEstado={cambiarEstadoArancelDetalleAction}
-      permisos={{
-        crear: PERMISOS.arancelDetalleGestionar,
-        editar: PERMISOS.arancelDetalleGestionar,
-        estado: PERMISOS.arancelDetalleGestionar,
-      }}
-      etiquetaCrear="Nuevo detalle"
-      etiquetaEntidad="detalle de arancel"
-      searchPlaceholder="Buscar por número o descripción..."
-      mostrarRefrescar
-      opcionesDinamicas={{
-        arancel_general_id: opcionesAranceles,
-        unidad_ejecutora_id: opcionesUnidades,
-        padre_id: opcionesPadres,
-      }}
-      cargandoOpciones={{
-        arancel_general_id: cargandoAranceles,
-        unidad_ejecutora_id: cargandoUnidades,
-        padre_id: cargandoPadres,
-      }}
-      onBuscarOpciones={{
-        arancel_general_id: cargarAranceles,
-        unidad_ejecutora_id: cargarUnidades,
-        padre_id: cargarPadres,
-      }}
-      erroresServidorComoToast
-      onVer={(fila) => {
-        router.push(`${RUTAS.arancelDetalles}/${fila.id}`);
-      }}
-      accionesExtra={(fila) => {
-        if (fila.estado !== "ACTIVO") {
-          return [];
-        }
+              actualizarFiltro("status", valor === "TODOS" ? undefined : valor);
+            }}
+            sx={{ minWidth: 160 }}
+          >
+            <MenuItem value="TODOS">Todos</MenuItem>
+            <MenuItem value="ACTIVO">Activos</MenuItem>
+            <MenuItem value="INACTIVO">Inactivos</MenuItem>
+          </TextField>
+        )}
+        ocultarEditar={(fila) => fila.estado === "INACTIVO"}
+        valoresIniciales={(fila) => ({
+          arancel_general_id: fila?.arancel_general_id ?? "",
+          unidad_ejecutora_id: fila?.unidad_ejecutora_id ?? "",
+          nro_arancel: fila?.nro_arancel ?? "",
+          descripcion: fila?.descripcion ?? "",
+          monto_variable: fila?.monto_variable ?? true,
+          monto: fila?.monto ?? null,
+          grupo: fila?.grupo ?? GrupoArancelDetalle.VALORES,
+        })}
+        crear={crearArancelDetalleAction}
+        actualizar={actualizarArancelDetalleAction}
+        cambiarEstado={cambiarEstadoArancelDetalleAction}
+        permisos={{
+          crear: PERMISOS.arancelDetalleGestionar,
+          editar: PERMISOS.arancelDetalleGestionar,
+          estado: PERMISOS.arancelDetalleGestionar,
+        }}
+        etiquetaCrear="Nuevo detalle"
+        etiquetaEntidad="detalle de arancel"
+        searchPlaceholder="Buscar por número o descripción..."
+        mostrarRefrescar
+        opcionesDinamicas={{
+          arancel_general_id: opcionesAranceles,
+          unidad_ejecutora_id: opcionesUnidades,
+          padre_id: opcionesPadres,
+        }}
+        cargandoOpciones={{
+          arancel_general_id: cargandoAranceles,
+          unidad_ejecutora_id: cargandoUnidades,
+          padre_id: cargandoPadres,
+        }}
+        onBuscarOpciones={{
+          arancel_general_id: cargarAranceles,
+          unidad_ejecutora_id: cargarUnidades,
+          padre_id: cargarPadres,
+        }}
+        erroresServidorComoToast
+        onVer={(fila) => {
+          router.push(`${RUTAS.arancelDetalles}/${fila.id}`);
+        }}
+        accionesExtra={(fila) => {
+          if (fila.estado !== "ACTIVO") {
+            return [];
+          }
 
-        return [
-          <DialogoConfigurarCalculo
-            key={`configurar-${fila.id}`}
-            arancelDetalleId={fila.id}
-          />,
-        ];
-      }}
-    />
+          return [
+            <DialogoConfigurarCalculo
+              key={`configurar-${fila.id}`}
+              arancelDetalleId={fila.id}
+            />,
+
+            <Tooltip
+              key={`relaciones-${fila.id}`}
+              title="Gestionar padres e hijos"
+            >
+              <IconButton
+                color="primary"
+                size="small"
+                onClick={() => setFilaRelaciones(fila)}
+              >
+                <AccountTree fontSize="small" />
+              </IconButton>
+            </Tooltip>,
+          ];
+        }}
+      />
+      <DialogoGestionarHijosArancel
+        key={filaRelaciones?.id ?? "sin-padre"}
+        abierto={filaRelaciones !== null}
+        padreId={filaRelaciones?.id ?? ""}
+        arancelGeneralId={filaRelaciones?.arancel_general_id ?? ""}
+        onCerrar={cerrarRelaciones}
+      />
+    </>
   );
 }

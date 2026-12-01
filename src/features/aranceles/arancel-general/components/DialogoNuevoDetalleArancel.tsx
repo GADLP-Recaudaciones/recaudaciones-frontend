@@ -20,11 +20,6 @@ interface Props {
   opcionesUnidades: OpcionSelect[];
   cargandoUnidades: boolean;
   onBuscarUnidades: (search: string) => void;
-
-  opcionesPadres: OpcionSelect[];
-  cargandoPadres: boolean;
-  onBuscarPadres: (search: string) => void;
-
   onCerrar: () => void;
 }
 
@@ -34,9 +29,6 @@ export function DialogoNuevoDetalleArancel({
   opcionesUnidades,
   cargandoUnidades,
   onBuscarUnidades,
-  opcionesPadres,
-  cargandoPadres,
-  onBuscarPadres,
   onCerrar,
 }: Props) {
   const toast = useToast();
@@ -60,15 +52,6 @@ export function DialogoNuevoDetalleArancel({
         requerido: true,
         maxLength: 50,
         soloNumeros: true,
-      },
-      {
-        nombre: "padre_id",
-        etiqueta: "Arancel padre",
-        tipo: "select",
-        requerido: false,
-        opcionesDinamicas: true,
-        buscarOpciones: true,
-        placeholderBusqueda: "Buscar arancel padre...",
       },
       {
         nombre: "grupo",
@@ -117,7 +100,6 @@ export function DialogoNuevoDetalleArancel({
     () => ({
       arancel_general_id: arancelGeneralId,
       unidad_ejecutora_id: "",
-      padre_id: null,
       nro_arancel: "",
       grupo: GrupoArancelDetalle.VALORES,
       descripcion: "",
@@ -164,15 +146,12 @@ export function DialogoNuevoDetalleArancel({
       }}
       opcionesDinamicas={{
         unidad_ejecutora_id: opcionesUnidades,
-        padre_id: opcionesPadres,
       }}
       cargandoOpciones={{
         unidad_ejecutora_id: cargandoUnidades,
-        padre_id: cargandoPadres,
       }}
       onBuscarOpciones={{
         unidad_ejecutora_id: onBuscarUnidades,
-        padre_id: onBuscarPadres,
       }}
       onGuardar={guardarDetalle}
     />

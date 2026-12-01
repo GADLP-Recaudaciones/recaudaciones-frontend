@@ -23,6 +23,8 @@ async function listar<T>(
   sortBy = "_created_at",
   sortOrder: "ASC" | "DESC" = "ASC",
   grupo?: string,
+  tipo_relacion?: string,
+  padre_id?: string,
 ): Promise<Pagina<T>> {
   return solicitar<Pagina<T>>(ruta, {
     token,
@@ -32,6 +34,8 @@ async function listar<T>(
       search: parametros.search,
       status: parametros.status ?? "TODOS",
       ...(grupo ? { grupo } : {}),
+      ...(tipo_relacion ? { tipo_relacion } : {}),
+      ...(padre_id ? { padre_id } : {}),
       sortBy:
         parametros.sortBy === "createdAt"
           ? "_created_at"
@@ -106,6 +110,8 @@ export function listarArancelesDetalle(
   token: string,
   parametros: ParametrosListado,
   grupo?: string,
+  tipo_relacion?: string,
+  padre_id?: string,
 ) {
   return listar<ArancelDetalle>(
     token,
@@ -114,6 +120,8 @@ export function listarArancelesDetalle(
     "_created_at",
     "ASC",
     grupo,
+    tipo_relacion,
+    padre_id,
   );
 }
 
@@ -151,6 +159,75 @@ export function buscarArancelDetallePorId(
     `/arancel-detalle/${encodeURIComponent(id)}`,
     {
       token,
+    },
+  );
+}
+
+import type {
+  ArancelDetalleRelacionDto,
+  ArancelDetalleRelacionItem,
+  TipoRelacionArancel,
+} from "../tipos";
+
+/** Registrar relación entre aranceles. */
+export function crearRelacionArancelDetalle(
+  token: string,
+  datos: ArancelDetalleRelacionDto,
+) {
+  return crear(token, "/arancel-detalle/relaciones", datos);
+}
+
+/** Actualizar relación entre aranceles. */
+export function actualizarRelacionArancelDetalle(
+  token: string,
+  id: string,
+  datos: ArancelDetalleRelacionDto,
+) {
+  return actualizar(
+    token,
+    `/arancel-detalle/relaciones/${encodeURIComponent(id)}`,
+    datos,
+  );
+}
+
+/** Cambiar estado de una relación. */
+export function cambiarEstadoRelacionArancelDetalle(token: string, id: string) {
+  return alternarEstado(
+    token,
+    `/arancel-detalle/relaciones/${encodeURIComponent(id)}/estado`,
+  );
+}
+
+/** Obtener hijos de un arancel padre. */
+export function obtenerHijosPorPadre(
+  token: string,
+  padreId: string,
+  tipoRelacion?: TipoRelacionArancel,
+): Promise<ArancelDetalleRelacionItem[]> {
+  return solicitar<ArancelDetalleRelacionItem[]>(
+    `/arancel-detalle/${encodeURIComponent(padreId)}/hijos`,
+    {
+      token,
+      query: {
+        ...(tipoRelacion ? { tipoRelacion } : {}),
+      },
+    },
+  );
+}
+
+/** Obtener padres de un arancel hijo. */
+export function obtenerPadresPorHijo(
+  token: string,
+  hijoId: string,
+  tipoRelacion?: TipoRelacionArancel,
+): Promise<ArancelDetalleRelacionItem[]> {
+  return solicitar<ArancelDetalleRelacionItem[]>(
+    `/arancel-detalle/${encodeURIComponent(hijoId)}/padres`,
+    {
+      token,
+      query: {
+        ...(tipoRelacion ? { tipoRelacion } : {}),
+      },
     },
   );
 }

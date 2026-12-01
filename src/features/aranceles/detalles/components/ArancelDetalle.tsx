@@ -7,6 +7,7 @@ import {
   Button,
   Chip,
   Divider,
+  ListItemIcon,
   Paper,
   Table,
   TableBody,
@@ -277,14 +278,6 @@ export function DetalleArancel({ datos }: Props) {
           <Campo etiqueta="Numero de arancel" valor={datos.nro_arancel} />
           <Campo etiqueta="Grupo" valor={datos.grupo} />
           <Campo
-            etiqueta="Arancel padre"
-            valor={
-              datos.padre
-                ? `${datos.padre.nro_arancel} - ${datos.padre.descripcion}`
-                : "Sin arancel padre"
-            }
-          />
-          <Campo
             etiqueta="Monto variable"
             valor={datos.monto_variable ? "Si" : "No"}
           />
@@ -294,6 +287,122 @@ export function DetalleArancel({ datos }: Props) {
           />
         </Box>
       </Paper>
+
+      {/* RELACIONES JERÁRQUICAS */}
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+        <SeccionEncabezado
+          titulo="Relaciones jerárquicas"
+          subtitulo="Aranceles relacionados como padre o hijo"
+          contador={(datos.padres?.length ?? 0) + (datos.hijos?.length ?? 0)}
+        />
+
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "1fr",
+              md: "repeat(2, minmax(0, 1fr))",
+            },
+            gap: 2,
+          }}
+        >
+          {/* PADRES */}
+          <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
+              <ListItemIcon color="primary" />
+              <Typography variant="subtitle1">Aranceles padres</Typography>
+              <Chip
+                size="small"
+                label={datos.padres?.length ?? 0}
+                color="primary"
+                variant="outlined"
+              />
+            </Box>
+
+            {!datos.padres?.length ? (
+              <Typography variant="body2" color="text.secondary">
+                Este arancel no tiene aranceles padres.
+              </Typography>
+            ) : (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                {datos.padres.map((padre) => (
+                  <Paper
+                    key={padre.id}
+                    elevation={0}
+                    sx={{
+                      p: 1.5,
+                      bgcolor: "action.hover",
+                      borderRadius: 2,
+                    }}
+                  >
+                    <Typography variant="body2">{padre.nro_arancel}</Typography>
+
+                    <Typography variant="body2" color="text.secondary">
+                      {padre.descripcion}
+                    </Typography>
+
+                    <Chip
+                      label={padre.tipo_relacion}
+                      size="small"
+                      color="info"
+                      variant="outlined"
+                      sx={{ mt: 1 }}
+                    />
+                  </Paper>
+                ))}
+              </Box>
+            )}
+          </Paper>
+
+          {/* HIJOS */}
+          <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
+              <ListItemIcon color="secondary" />
+              <Typography variant="subtitle1">Aranceles hijos</Typography>
+              <Chip
+                size="small"
+                label={datos.hijos?.length ?? 0}
+                color="secondary"
+                variant="outlined"
+              />
+            </Box>
+
+            {!datos.hijos?.length ? (
+              <Typography variant="body2" color="text.secondary">
+                Este arancel no tiene aranceles hijos.
+              </Typography>
+            ) : (
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                {datos.hijos.map((hijo) => (
+                  <Paper
+                    key={hijo.id}
+                    elevation={0}
+                    sx={{
+                      p: 1.5,
+                      bgcolor: "action.hover",
+                      borderRadius: 2,
+                    }}
+                  >
+                    <Typography variant="body2">{hijo.nro_arancel}</Typography>
+
+                    <Typography variant="body2" color="text.secondary">
+                      {hijo.descripcion}
+                    </Typography>
+
+                    <Chip
+                      label={hijo.tipo_relacion}
+                      size="small"
+                      color="info"
+                      variant="outlined"
+                      sx={{ mt: 1 }}
+                    />
+                  </Paper>
+                ))}
+              </Box>
+            )}
+          </Paper>
+        </Box>
+      </Box>
 
       {/* TARIFAS */}
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>

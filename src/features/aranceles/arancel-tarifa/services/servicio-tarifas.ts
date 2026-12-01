@@ -13,10 +13,14 @@ interface Opcion {
   etiqueta: string;
 }
 
+export interface ParametrosListadoArancelTarifa extends ParametrosListado {
+  arancel_detalle_id?: string;
+}
+
 async function listar<T>(
   token: string,
   ruta: string,
-  parametros: ParametrosListado,
+  parametros: ParametrosListadoArancelTarifa,
   sortBy = "_created_at",
   sortOrder: "ASC" | "DESC" = "DESC",
 ): Promise<Pagina<T>> {
@@ -27,6 +31,7 @@ async function listar<T>(
       limit: parametros.limit ?? 10,
       search: parametros.search,
       status: parametros.status ?? "TODOS",
+      arancel_detalle_id: parametros.arancel_detalle_id,
       sortBy:
         parametros.sortBy === "createdAt"
           ? "_created_at"
@@ -99,7 +104,7 @@ async function opciones<T>(
 
 export function listarArancelesTarifas(
   token: string,
-  parametros: ParametrosListado,
+  parametros: ParametrosListadoArancelTarifa,
 ) {
   return listar<ArancelTarifa>(token, "/arancel-tarifa", parametros);
 }

@@ -58,6 +58,7 @@ export async function listarArancelesDetalleAction(
     grupo?: string;
     tipo_relacion?: string;
     padre_id?: string;
+    id?: string;
   },
 ): Promise<ResultadoListado<ArancelDetalle>> {
   const resultado = await ejecutarLectura(
@@ -69,6 +70,7 @@ export async function listarArancelesDetalleAction(
         filtros?.grupo,
         filtros?.tipo_relacion,
         filtros?.padre_id,
+        filtros?.id,
       ),
   );
 

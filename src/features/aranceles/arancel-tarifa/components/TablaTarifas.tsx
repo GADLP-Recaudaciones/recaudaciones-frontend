@@ -75,16 +75,19 @@ export function TablaTarifas() {
    * Carga los detalles de arancel.
    */
   const cargarDetalles = useCallback(
-    async (search = "") => {
+    async (search = "", detalleId?: string) => {
       setCargandoDetalles(true);
 
       try {
-        const resultado = await listarArancelesDetalleAction({
-          page: 1,
-          limit: 100,
-          search,
-          status: "TODOS",
-        });
+        const resultado = await listarArancelesDetalleAction(
+          {
+            page: 1,
+            limit: 100,
+            search,
+            status: "TODOS",
+          },
+          detalleId ? { id: detalleId } : undefined,
+        );
 
         if (!resultado.ok) {
           toast.error(resultado.mensaje);

@@ -25,6 +25,7 @@ async function listar<T>(
   grupo?: string,
   tipo_relacion?: string,
   padre_id?: string,
+  id?: string,
 ): Promise<Pagina<T>> {
   return solicitar<Pagina<T>>(ruta, {
     token,
@@ -41,6 +42,7 @@ async function listar<T>(
           ? "_created_at"
           : (parametros.sortBy ?? sortBy),
       sortOrder: parametros.sortOrder ?? sortOrder,
+      ...(id ? { id } : {}),
     },
   });
 }
@@ -112,6 +114,7 @@ export function listarArancelesDetalle(
   grupo?: string,
   tipo_relacion?: string,
   padre_id?: string,
+  id?: string,
 ) {
   return listar<ArancelDetalle>(
     token,
@@ -122,6 +125,7 @@ export function listarArancelesDetalle(
     grupo,
     tipo_relacion,
     padre_id,
+    id,
   );
 }
 

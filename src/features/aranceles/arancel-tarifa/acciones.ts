@@ -4,9 +4,7 @@ import { validarFormulario } from "@/features/shared/schemas/zod";
 import { arancelTarifaSchema } from "./schemas/arancel-tarifa.schema";
 
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
-
 import type {
-  ParametrosListado,
   ResultadoAccion,
   ResultadoListado,
 } from "@/features/seguridad/comun/tipos";
@@ -25,6 +23,7 @@ import {
   crearArancelTarifa,
   actualizarArancelTarifa,
   cambiarEstadoArancelTarifa,
+  ParametrosListadoArancelTarifa,
 } from "./services/servicio-tarifas";
 
 /* -----------------------------------------------------------
@@ -32,7 +31,7 @@ import {
 ----------------------------------------------------------- */
 
 export async function listarArancelesTarifasAction(
-  parametros: ParametrosListado,
+  parametros: ParametrosListadoArancelTarifa,
 ): Promise<ResultadoListado<ArancelTarifa>> {
   const resultado = await ejecutarLectura(
     PERMISOS.arancelTarifaVer,

@@ -1,4 +1,5 @@
 import type { Pagina } from '@/features/seguridad/comun/tipos';
+import type { PagoVut } from '@/features/tramite-vut/services/servicio-pago-vut';
 
 export interface TipoTramite {
   id: string;
@@ -32,4 +33,25 @@ export type PaginaTramite = Pagina<Tramite>;
 
 export type ResultadoTiposTramite =
   | { ok: true; tipos: TipoTramite[] }
+  | { ok: false; mensaje: string };
+
+export interface TipoTramiteResumen {
+  id: string;
+  nombre: string;
+  grupo: 'VUT' | 'TRIBUTARIO' | string;
+}
+
+export interface TramiteResumenPago {
+  id: string;
+  nro_tramite: string;
+  tipo_tramite_id: string;
+  tipo_tramite: TipoTramiteResumen | null;
+  persona: string | null;
+}
+export interface PagoTramite extends PagoVut {
+  tramite?: TramiteResumenPago | null;
+}
+
+export type ResultadoPagosTramites =
+  | { ok: true; pagina: Pagina<PagoTramite> }
   | { ok: false; mensaje: string };

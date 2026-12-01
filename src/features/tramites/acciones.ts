@@ -9,6 +9,8 @@ import { validarFormulario } from '@/features/shared/schemas/zod';
 import { tipoTramiteSchema } from './schemas/tipo-tramite.schema';
 import type { ValorFormulario } from '@/features/shared/crud/tipos';
 import { opcional, texto } from '@/features/shared/schemas/campos';
+import { listarPagosTramites, type FiltrosPagos } from './services/servicio-pagos';
+import type { PagoTramite } from './tipos';
 
 export async function listarTramitesAction(params: ParametrosListado): Promise<ResultadoListado<Tramite>> {
   const result = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) => listarTramites(token, params));
@@ -59,4 +61,13 @@ export async function cambiarEstadoTipoTramiteAction(id: string): Promise<Result
     const resultado = await cambiarEstadoTipoTramite(token, id);
     return resultado.message || 'Estado del tipo de trámite actualizado correctamente.';
   }, [RUTAS.tramiteTipos]);
+}
+export async function listarPagosTramitesAction(
+  params: ParametrosListado,
+  filtros: FiltrosPagos = {},
+): Promise<ResultadoListado<PagoTramite>> {
+  const result = await ejecutarLectura(PERMISOS.pagoVer, ({ token }) =>
+    listarPagosTramites(token, params, filtros),
+  );
+  return result.ok ? { ok: true, pagina: result.datos } : { ok: false, mensaje: result.mensaje };
 }

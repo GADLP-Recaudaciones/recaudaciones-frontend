@@ -50,10 +50,10 @@ export interface CrearPagoVut {
   observacion?: string | null;
 }
 
-export function listarPagoVut(token: string, tramiteId: string) {
+export function listarPagoVut(token: string, tramiteId: string, limit = 100) {
   return solicitar<Pagina<PagoVut>>("/pagos", {
     token,
-    query: { tramite_id: tramiteId, page: 1, limit: 10 },
+    query: { tramite_id: tramiteId, page: 1, limit },
   });
 }
 

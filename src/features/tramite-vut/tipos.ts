@@ -2,6 +2,7 @@ import type { ArancelGeneral, ArancelGeneralCompletoResponse } from '@/features/
 import type { ArancelDetalle } from '@/features/aranceles/detalles/tipos';
 import type { Tramite } from '@/features/tramites/tipos';
 export type { TipoTramite, Tramite } from '@/features/tramites/tipos';
+export type { PagoVut } from './services/servicio-pago-vut';
 
 export interface AtencionVut {
   tramite: Tramite;

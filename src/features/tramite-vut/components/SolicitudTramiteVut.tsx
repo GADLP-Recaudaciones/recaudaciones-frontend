@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Box, Button, Card, CardActionArea, CardContent, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardActionArea, CardContent, Checkbox, CircularProgress, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import { useToast } from '@/common/components/ToastProvider';
@@ -29,6 +29,8 @@ export function SolicitudTramiteVut() {
   const [arancelDetalleId, setArancelDetalleId] = useState('');
   const [busquedaServicio, setBusquedaServicio] = useState('');
   const [persona, setPersona] = useState<PersonaSeleccionada | null>(null);
+  const [esRepresentante, setEsRepresentante] = useState(false);
+  const [representante, setRepresentante] = useState<PersonaSeleccionada | null>(null);
   const [fecha, setFecha] = useState(fechaLocalActual);
   const [observaciones, setObservaciones] = useState('');
   const [error, setError] = useState('');
@@ -69,8 +71,12 @@ export function SolicitudTramiteVut() {
   const detalleSeleccionado = detalles.find((detalle) => detalle.id === arancelDetalleId);
 
   async function registrar() {
-    if (!tipoId || !fecha || !arancelGeneralId || !arancelDetalleId || !persona) {
-      setError('Complete el tipo de atención, fecha, servicio y solicitante.');
+        if (!tipoId || !fecha || !arancelGeneralId || !arancelDetalleId || !persona) {
+      setError('Complete el tipo de atención, fecha, servicio y titular.');
+      return;
+    }
+    if (esRepresentante && !representante) {
+      setError('Indique el representante legal o solicitante distinto al titular.');
       return;
     }
     setGuardando(true);
@@ -82,6 +88,7 @@ export function SolicitudTramiteVut() {
       persona_juridica_id: persona.tipo === 'JURIDICA' ? persona.id : undefined,
       fecha_ingreso: fecha,
       observaciones: observaciones.trim() || undefined,
+      representante_natural_id: esRepresentante && representante ? representante.id : undefined,
     });
     setGuardando(false);
     if (!resultado.ok) {
@@ -128,8 +135,8 @@ export function SolicitudTramiteVut() {
             {aranceles.length === 0 ? <Alert severity="warning" sx={{ mt: 2 }}>No hay aranceles generales activos disponibles.</Alert> : null}
           </Paper>
 
-          <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 700 }}>Solicitante</Typography>
+                    <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
+            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 700 }}>Titular del trámite</Typography>
             {persona ? (
               <Paper
                 variant="outlined"
@@ -140,7 +147,7 @@ export function SolicitudTramiteVut() {
                     <CheckCircleOutlinedIcon color="success" />
                     <Box>
                       <Typography variant="caption" color="success.dark" sx={{ fontWeight: 800, textTransform: 'uppercase' }}>
-                        Solicitante seleccionado
+                        Titular seleccionado
                       </Typography>
                       <Typography sx={{ fontWeight: 700 }}>{persona.nombre}</Typography>
                       <Typography variant="body2" color="text.secondary">
@@ -148,7 +155,7 @@ export function SolicitudTramiteVut() {
                       </Typography>
                     </Box>
                   </Stack>
-                  <Button variant="outlined" onClick={() => setPersona(null)}>Cambiar persona</Button>
+                  <Button variant="outlined" onClick={() => { setPersona(null); setEsRepresentante(false); setRepresentante(null); }}>Cambiar persona</Button>
                 </Stack>
               </Paper>
             ) : (
@@ -157,6 +164,31 @@ export function SolicitudTramiteVut() {
                 <Typography variant="caption" color="text.secondary">Busque antes de registrar una nueva persona. La ficha podrá reutilizarse en cualquier atención.</Typography>
               </>
             )}
+
+            <FormControlLabel
+              sx={{ mt: 2 }}
+              control={<Checkbox checked={esRepresentante} onChange={(event) => { setEsRepresentante(event.target.checked); if (!event.target.checked) setRepresentante(null); }} />}
+              label="El trámite será presentado por un representante legal o solicitante distinto al titular"
+            />
+
+            {esRepresentante ? (
+              <Box sx={{ mt: 1.5 }}>
+                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 700 }}>Representante / solicitante</Typography>
+                {representante ? (
+                  <Paper variant="outlined" sx={{ p: 1.75, borderColor: 'info.main', bgcolor: 'action.hover' }}>
+                    <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 1.5 }}>
+                      <Box>
+                        <Typography sx={{ fontWeight: 700 }}>{representante.nombre}</Typography>
+                        <Typography variant="body2" color="text.secondary">{representante.tipo === 'NATURAL' ? 'Persona natural' : 'Persona jurídica'} · {representante.documento}</Typography>
+                      </Box>
+                      <Button variant="outlined" onClick={() => setRepresentante(null)}>Cambiar representante</Button>
+                    </Stack>
+                  </Paper>
+                ) : (
+                  <PersonaCatalogoPicker compact onSeleccionar={setRepresentante} />
+                )}
+              </Box>
+            ) : null}
           </Paper>
 
           <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>

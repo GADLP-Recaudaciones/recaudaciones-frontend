@@ -14,6 +14,7 @@ export default async function NuevaLiquidacionVutPage({ params }: { params: Prom
   const { id } = await params;
   const atencion = await obtenerAtencionVutAction(id);
   if (!atencion.ok) return <><PageHeader title="Nueva liquidación" subtitle="Inicie otra liquidación vinculada al mismo trámite." /><Alert severity="error">{atencion.mensaje}</Alert></>;
+  if (atencion.atencion.tramite.estado_tramite === 'FINALIZADO') return <><PageHeader title="Nueva liquidación" subtitle="Inicie otra liquidación vinculada al mismo trámite." /><Alert severity="warning">El trámite está finalizado y no admite nuevas liquidaciones.</Alert><Stack sx={{ mt: 2 }}><Button component={Link} href="/tramite-vut/expedientes">Volver a trámites</Button></Stack></>;
   if (atencion.atencion.tramite.estado_tramite !== 'CONCLUIDO') return <><PageHeader title="Nueva liquidación" subtitle="Inicie otra liquidación vinculada al mismo trámite." /><Alert severity="warning">La atención anterior debe estar concluida y pagada antes de iniciar otra liquidación.</Alert><Stack sx={{ mt: 2 }}><Button component={Link} href="/tramite-vut/expedientes">Volver a trámites</Button></Stack></>;
 
   const [secundarios, opcionales] = await Promise.all([

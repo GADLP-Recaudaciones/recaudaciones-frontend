@@ -27,7 +27,7 @@ export default async function FinalizacionVutPage({ params, searchParams }: { pa
   const pagoResultado = await obtenerPagoVutAction(
     id,
     atencion.ingreso_tramite_id,
-    ['FINALIZACION', 'CONCLUIDO'].includes(atencion.tramite.estado_tramite),
+    ['FINALIZACION', 'CONCLUIDO', 'FINALIZADO'].includes(atencion.tramite.estado_tramite),
   );
   if (!liquidacionResultado.ok || !liquidacionResultado.liquidacion || !pagoResultado.ok || !pagoResultado.pago) {
     const mensaje = !liquidacionResultado.ok

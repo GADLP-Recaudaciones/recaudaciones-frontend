@@ -19,7 +19,6 @@ import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { texto } from "@/features/shared/schemas/campos";
 import type {
   ArancelDetalle,
-  ArancelDetalleIdResponse,
   ArancelDetalleRelacionDto,
   ArancelDetalleRelacionItem,
   TipoRelacionArancel,
@@ -37,6 +36,7 @@ import {
   obtenerHijosPorPadre,
   obtenerPadresPorHijo,
 } from "./services/servicio-detalles";
+import { ArancelDetalleRelacionesResponse } from "./arancel-detalle-relaciones.interface";
 
 function obtenerMonto(valor: ValorFormulario): number | null {
   if (valor === "" || valor === null || valor === undefined) {
@@ -194,7 +194,8 @@ export async function cambiarEstadoArancelDetalleAction(
 export async function buscarArancelDetallePorIdAction(
   id: string,
 ): Promise<
-  { ok: true; datos: ArancelDetalleIdResponse } | { ok: false; mensaje: string }
+  | { ok: true; datos: ArancelDetalleRelacionesResponse }
+  | { ok: false; mensaje: string }
 > {
   const resultado = await ejecutarLectura(
     PERMISOS.arancelDetalleVer,

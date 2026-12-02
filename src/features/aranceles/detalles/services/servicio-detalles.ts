@@ -5,11 +5,7 @@ import type {
   Pagina,
   ParametrosListado,
 } from "@/features/seguridad/comun/tipos";
-import type {
-  ArancelDetalle,
-  ArancelDetalleDto,
-  ArancelDetalleIdResponse,
-} from "../tipos";
+import type { ArancelDetalle, ArancelDetalleDto } from "../tipos";
 
 interface Opcion {
   valor: string;
@@ -162,8 +158,8 @@ export function opcionesArancelesDetalle(token: string): Promise<Opcion[]> {
 export function buscarArancelDetallePorId(
   token: string,
   id: string,
-): Promise<ArancelDetalleIdResponse> {
-  return solicitar<ArancelDetalleIdResponse>(
+): Promise<ArancelDetalleRelacionesResponse> {
+  return solicitar<ArancelDetalleRelacionesResponse>(
     `/arancel-detalle/${encodeURIComponent(id)}`,
     {
       token,
@@ -176,6 +172,7 @@ import type {
   ArancelDetalleRelacionItem,
   TipoRelacionArancel,
 } from "../tipos";
+import { ArancelDetalleRelacionesResponse } from "../arancel-detalle-relaciones.interface";
 
 /** Registrar relación entre aranceles. */
 export function crearRelacionArancelDetalle(

@@ -29,13 +29,15 @@ import type { ArancelRequisitoBulkDto } from "../../requisitos/tipos";
 import { listarRequisitosCatalogoAction } from "@/features/catalogos/requisitos/acciones";
 import type { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
 
-import { GrupoArancelDetalle, type ArancelDetalleIdResponse } from "../tipos";
+import { GrupoArancelDetalle } from "../tipos";
 import { DialogoAgregarRequisitosBloque } from "../../arancel-general/components/DialogoAgregarRequisitosBloque";
 import { DialogoGestionarHijosArancel } from "./DialogoGestionarHijosArancel";
 import { SeccionTarifas } from "../../arancel-tarifa/components/SeccionTarifas";
+import { SeccionRelaciones } from "../../arancel-general/components/SeccionRelaciones";
+import { ArancelDetalleRelacionesResponse } from "../arancel-detalle-relaciones.interface";
 
 interface Props {
-  datos: ArancelDetalleIdResponse;
+  datos: ArancelDetalleRelacionesResponse;
 }
 
 function Campo({
@@ -286,149 +288,58 @@ export function DetalleArancel({ datos }: Props) {
             etiqueta="Monto variable"
             valor={datos.monto_variable ? "Si" : "No"}
           />
-          <Campo
-            etiqueta="Monto"
-            valor={datos.monto !== null ? `Bs. ${datos.monto}` : "No definido"}
-          />
+          {datos.monto_variable && (
+            <Campo
+              etiqueta="Monto"
+              valor={
+                datos.monto !== null ? `Bs. ${datos.monto}` : "No definido"
+              }
+            />
+          )}
         </Box>
       </Paper>
 
       {/* RELACIONES JERÁRQUICAS */}
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <SeccionEncabezado
-          titulo="Relaciones jerárquicas"
-          subtitulo="Aranceles relacionados como padre o hijo"
-          contador={(datos.padres?.length ?? 0) + (datos.hijos?.length ?? 0)}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "1fr",
+            lg: "repeat(2, minmax(0, 1fr))",
+          },
+          gap: 2.5,
+          alignItems: "start",
+        }}
+      >
+        {/* Relaciones padre */}
+        <SeccionRelaciones
+          titulo="Aranceles padres"
+          relaciones={datos.padres ?? []}
         />
 
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "1fr",
-              md: "repeat(2, minmax(0, 1fr))",
-            },
-            gap: 2,
-          }}
-        >
-          {/* PADRES */}
-          <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-              <Typography variant="subtitle1">Aranceles padres</Typography>
-              <Chip
+        {/* Relaciones hijo */}
+        <SeccionRelaciones
+          titulo="Aranceles hijos"
+          relaciones={datos.hijos ?? []}
+          accion={
+            puede(PERMISOS.arancelDetalleGestionar) ? (
+              <Button
                 size="small"
-                label={datos.padres?.length ?? 0}
-                color="primary"
                 variant="outlined"
-              />
-            </Box>
-
-            {!datos.padres?.length ? (
-              <Typography variant="body2" color="text.secondary">
-                Este arancel no tiene aranceles padres.
-              </Typography>
-            ) : (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-                {datos.padres.map((padre) => (
-                  <Paper
-                    key={padre.id}
-                    elevation={0}
-                    sx={{
-                      p: 1.5,
-                      bgcolor: "action.hover",
-                      borderRadius: 2,
-                    }}
-                  >
-                    <Typography variant="body2">{padre.nro_arancel}</Typography>
-
-                    <Typography variant="body2" color="text.secondary">
-                      {padre.descripcion}
-                    </Typography>
-
-                    <Chip
-                      label={padre.tipo_relacion}
-                      size="small"
-                      color="info"
-                      variant="outlined"
-                      sx={{ mt: 1 }}
-                    />
-                  </Paper>
-                ))}
-              </Box>
-            )}
-          </Paper>
-
-          {/* HIJOS */}
-          <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 1,
-                mb: 2,
-              }}
-            >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Typography variant="subtitle1">Aranceles hijos</Typography>
-                <Chip
-                  size="small"
-                  label={datos.hijos?.length ?? 0}
-                  color="secondary"
-                  variant="outlined"
-                />
-              </Box>
-
-              {puede(PERMISOS.arancelDetalleGestionar) && (
-                <Button
-                  size="small"
-                  variant="outlined"
-                  startIcon={<AddIcon />}
-                  onClick={() => setDialogoHijosAbierto(true)}
-                  sx={{ textTransform: "none" }}
-                >
-                  Gestionar hijos
-                </Button>
-              )}
-            </Box>
-            {!datos.hijos?.length ? (
-              <Typography variant="body2" color="text.secondary">
-                Este arancel no tiene aranceles hijos.
-              </Typography>
-            ) : (
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-                {datos.hijos.map((hijo) => (
-                  <Paper
-                    key={hijo.id}
-                    elevation={0}
-                    sx={{
-                      p: 1.5,
-                      bgcolor: "action.hover",
-                      borderRadius: 2,
-                    }}
-                  >
-                    <Typography variant="body2">{hijo.nro_arancel}</Typography>
-
-                    <Typography variant="body2" color="text.secondary">
-                      {hijo.descripcion}
-                    </Typography>
-
-                    <Chip
-                      label={hijo.tipo_relacion}
-                      size="small"
-                      color="info"
-                      variant="outlined"
-                      sx={{ mt: 1 }}
-                    />
-                  </Paper>
-                ))}
-              </Box>
-            )}
-          </Paper>
-        </Box>
+                startIcon={<AddIcon />}
+                onClick={() => setDialogoHijosAbierto(true)}
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 600,
+                  borderRadius: 2,
+                }}
+              >
+                Gestionar hijos
+              </Button>
+            ) : null
+          }
+        />
       </Box>
-
       {/* TARIFAS */}
       <SeccionTarifas arancelDetalleId={datos.id} tarifas={tarifas} />
 

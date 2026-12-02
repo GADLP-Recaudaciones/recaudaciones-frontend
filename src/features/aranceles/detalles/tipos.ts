@@ -19,13 +19,15 @@ export interface ArancelDetalleRelacion {
   estado: string;
 }
 
+/**
+ * Información resumida de una relación jerárquica.
+ * Se conserva para los servicios existentes.
+ */
 export interface ArancelDetalleRelacionItem {
   id: string;
-  relacion_id: string;
   nro_arancel: string;
   descripcion: string;
-  estado: string;
-  tipo_relacion: TipoRelacionArancel;
+  tipo_relacion: string;
 }
 
 export interface ArancelDetalle {
@@ -59,6 +61,10 @@ export interface ArancelDetalleDto {
   monto: number | null;
 }
 
+/**
+ * Respuesta original.
+ * Se conserva para no afectar otros servicios.
+ */
 export interface ArancelDetalleIdResponse {
   id: string;
   nro_arancel: string;

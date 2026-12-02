@@ -162,18 +162,23 @@ export function DetalleContenido({
         <GrillaCampos>
           <Campo etiqueta="Número de arancel" valor={detalle.nro_arancel} />
           <Campo etiqueta="Grupo" valor={detalle.grupo} />
-          <Campo
-            etiqueta="Monto variable"
-            valor={
-              <Chip
-                label={detalle.monto_variable ? "Sí" : "No"}
-                size="small"
-                variant="outlined"
-                color={detalle.monto_variable ? "primary" : "default"}
-                sx={{ height: 22, fontSize: "0.72rem", fontWeight: 600 }}
-              />
-            }
-          />
+          {detalle.monto_variable && (
+            <Campo
+              etiqueta="Monto"
+              valor={
+                detalle.monto !== null ? (
+                  <Box
+                    component="span"
+                    sx={{ fontWeight: 700, color: "primary.main" }}
+                  >
+                    Bs. {detalle.monto}
+                  </Box>
+                ) : (
+                  "No definido"
+                )
+              }
+            />
+          )}
           <Campo
             etiqueta="Monto"
             valor={

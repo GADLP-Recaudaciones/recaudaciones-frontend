@@ -300,24 +300,12 @@ export function DetalleArancel({ datos }: Props) {
       </Paper>
 
       {/* RELACIONES JERÁRQUICAS */}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr",
-            lg: "repeat(2, minmax(0, 1fr))",
-          },
-          gap: 2.5,
-          alignItems: "start",
-        }}
-      >
-        {/* Relaciones padre */}
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <SeccionRelaciones
           titulo="Aranceles padres"
           relaciones={datos.padres ?? []}
         />
 
-        {/* Relaciones hijo */}
         <SeccionRelaciones
           titulo="Aranceles hijos"
           relaciones={datos.hijos ?? []}
@@ -328,11 +316,7 @@ export function DetalleArancel({ datos }: Props) {
                 variant="outlined"
                 startIcon={<AddIcon />}
                 onClick={() => setDialogoHijosAbierto(true)}
-                sx={{
-                  textTransform: "none",
-                  fontWeight: 600,
-                  borderRadius: 2,
-                }}
+                sx={{ textTransform: "none" }}
               >
                 Gestionar hijos
               </Button>

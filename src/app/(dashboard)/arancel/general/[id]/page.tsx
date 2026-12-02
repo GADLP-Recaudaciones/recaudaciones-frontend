@@ -26,10 +26,10 @@ export default async function ArancelGeneralDetallePage({ params }: Props) {
   return (
     <Stack spacing={3}>
       <PageHeader
-        title="Detalle del arancel general"
+        title="Información del arancel general"
         subtitle={
           resultado.ok
-            ? "Consulta la información del arancel seleccionado."
+            ? "Consulta la información general y los aranceles detalle asociados."
             : "No fue posible encontrar el arancel solicitado."
         }
       />

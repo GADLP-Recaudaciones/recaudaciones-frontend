@@ -69,7 +69,6 @@ export function PagoAtencionVut({
   const [observacion, setObservacion] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [simulando, setSimulando] = useState(false);
-  const [error, setError] = useState("");
   const [modoPago, setModoPago] = useState<"MANUAL" | "SIMULACION">("MANUAL");
 
   async function registrar() {
@@ -79,13 +78,12 @@ export function PagoAtencionVut({
       !Number.isFinite(Number(monto)) ||
       Number(monto) <= 0
     ) {
-      setError(
+      toast.error(
         "Seleccione la cuenta bancaria e ingrese una fecha y un importe válidos.",
       );
       return;
     }
     setGuardando(true);
-    setError("");
     const resultado = await registrarPagoVutAction({
       tramite_id: atencion.tramite.id,
       ingreso_tramite_id: atencion.ingreso_tramite_id,
@@ -99,7 +97,6 @@ export function PagoAtencionVut({
     });
     setGuardando(false);
     if (!resultado.ok) {
-      setError(resultado.mensaje);
       toast.error(resultado.mensaje);
       return;
     }
@@ -110,11 +107,9 @@ export function PagoAtencionVut({
   async function simularConfirmacion() {
     if (!pago) return;
     setSimulando(true);
-    setError("");
     const resultado = await simularConfirmacionPagoVutAction(pago.id);
     setSimulando(false);
     if (!resultado.ok) {
-      setError(resultado.mensaje);
       toast.error(resultado.mensaje);
       return;
     }
@@ -124,11 +119,10 @@ export function PagoAtencionVut({
 
   async function simularPagoCompleto() {
     if (!cuenta || !fecha) {
-      setError("Seleccione la cuenta bancaria para simular el pago.");
+      toast.error("Seleccione la cuenta bancaria para simular el pago.");
       return;
     }
     setGuardando(true);
-    setError("");
     const registro = await registrarPagoVutAction({
       tramite_id: atencion.tramite.id,
       ingreso_tramite_id: atencion.ingreso_tramite_id,
@@ -140,7 +134,6 @@ export function PagoAtencionVut({
     });
     setGuardando(false);
     if (!registro.ok) {
-      setError(registro.mensaje);
       toast.error(registro.mensaje);
       return;
     }
@@ -152,7 +145,6 @@ export function PagoAtencionVut({
     );
     setSimulando(false);
     if (!confirmacion.ok) {
-      setError(confirmacion.mensaje);
       toast.error(
         `El pago quedó registrado y pendiente: ${confirmacion.mensaje}`,
       );
@@ -292,11 +284,6 @@ export function PagoAtencionVut({
                 </Button>
               </Stack>
             ) : null}
-            {error ? (
-              <Alert severity="error" sx={{ mt: 2 }}>
-                {error}
-              </Alert>
-            ) : null}
           </Paper>
         ) : (
           <Paper
@@ -314,11 +301,6 @@ export function PagoAtencionVut({
               Total liquidado: Bs {moneda(liquidacion.monto_total)}. El pago
               quedará pendiente de verificación.
             </Alert>
-            {error ? (
-              <Alert severity="error" sx={{ mb: 2 }}>
-                {error}
-              </Alert>
-            ) : null}
             <Box
               sx={{
                 display: "grid",

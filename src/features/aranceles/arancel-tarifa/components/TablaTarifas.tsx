@@ -160,7 +160,10 @@ export function TablaTarifas() {
         minWidth: 260,
         flex: 1.2,
         sortable: false,
-        valueGetter: (_valor, fila) => fila.nro_arancel ?? "—",
+        valueGetter: (_valor, fila) =>
+          fila.nro_arancel && fila.descripcion
+            ? `${fila.nro_arancel} - ${fila.descripcion}`
+            : "—",
       },
       {
         field: "monto",

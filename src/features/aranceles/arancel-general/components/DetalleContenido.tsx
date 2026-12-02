@@ -1,22 +1,14 @@
-import {
-  Box,
-  Button,
-  Chip,
-  Divider,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Chip, Divider, Paper, Typography } from "@mui/material";
+import { Add } from "@mui/icons-material";
+import { useState } from "react";
+
 import { SeccionRelaciones } from "./SeccionRelaciones";
 import { ArancelGeneralDetalleResponse } from "../tipos";
-import { useState } from "react";
 import { DialogoGestionarHijosArancel } from "../../detalles/components/DialogoGestionarHijosArancel";
-import { Add } from "@mui/icons-material";
+
+import { SeccionTarifas } from "../../arancel-tarifa/components/SeccionTarifas";
+
+const esActivo = (estado: string) => estado.toUpperCase() === "ACTIVO";
 
 function Campo({
   etiqueta,
@@ -30,11 +22,25 @@ function Campo({
       <Typography
         variant="caption"
         color="text.secondary"
-        sx={{ fontWeight: 600 }}
+        sx={{
+          fontWeight: 600,
+          textTransform: "uppercase",
+          letterSpacing: 0.4,
+          fontSize: "0.68rem",
+          display: "block",
+        }}
       >
         {etiqueta}
       </Typography>
-      <Typography variant="body2">{valor || "—"}</Typography>
+      <Box sx={{ mt: 0.5 }}>
+        {typeof valor === "string" || typeof valor === "number" ? (
+          <Typography variant="body2" sx={{ fontWeight: 500 }}>
+            {valor || "—"}
+          </Typography>
+        ) : (
+          (valor ?? "—")
+        )}
+      </Box>
     </Box>
   );
 }
@@ -48,8 +54,10 @@ function GrillaCampos({ children }: { children: React.ReactNode }) {
           xs: "1fr",
           sm: "repeat(2, minmax(0,1fr))",
           md: "repeat(3, minmax(0,1fr))",
+          lg: "repeat(4, minmax(0,1fr))",
         },
-        gap: 2,
+        gap: 2.5,
+        rowGap: 2,
       }}
     >
       {children}
@@ -58,39 +66,128 @@ function GrillaCampos({ children }: { children: React.ReactNode }) {
 }
 
 function EstadoChip({ estado }: { estado: string }) {
+  const activo = esActivo(estado);
   return (
     <Chip
       label={estado}
       size="small"
-      variant="outlined"
-      color={estado === "ACTIVO" ? "success" : "default"}
+      variant={activo ? "filled" : "outlined"}
+      color={activo ? "success" : "default"}
+      sx={{
+        fontWeight: 600,
+        textTransform: "capitalize",
+        height: 22,
+        fontSize: "0.72rem",
+      }}
     />
   );
 }
 
+function TituloSeccion({
+  titulo,
+  contador,
+  accion,
+}: {
+  titulo: string;
+  contador?: number;
+  accion?: React.ReactNode;
+}) {
+  return (
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 2,
+        mb: 1.5,
+      }}
+    >
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+          {titulo}
+        </Typography>
+        {contador !== undefined && (
+          <Chip
+            label={contador}
+            size="small"
+            sx={{
+              height: 20,
+              fontSize: "0.7rem",
+              fontWeight: 700,
+              bgcolor: "action.selected",
+            }}
+          />
+        )}
+      </Box>
+      {accion}
+    </Box>
+  );
+}
+
+function MensajeVacio({ mensaje }: { mensaje: string }) {
+  return (
+    <Box
+      sx={{
+        py: 3,
+        px: 2,
+        textAlign: "center",
+        border: "1px dashed",
+        borderColor: "divider",
+        borderRadius: 2,
+        bgcolor: "action.hover",
+      }}
+    >
+      <Typography variant="body2" color="text.secondary">
+        {mensaje}
+      </Typography>
+    </Box>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*                                Componente                                  */
+/* -------------------------------------------------------------------------- */
 export function DetalleContenido({
   detalle,
 }: {
   detalle: ArancelGeneralDetalleResponse;
 }) {
-  const [dialogoAbierto, setDialogoAbierto] = useState(false);
+  const [dialogoHijosAbierto, setDialogoHijosAbierto] = useState(false);
+
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       {/* Información del detalle */}
       <Box>
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
-          Información del detalle
-        </Typography>
+        <TituloSeccion titulo="Información del detalle" />
         <GrillaCampos>
           <Campo etiqueta="Número de arancel" valor={detalle.nro_arancel} />
           <Campo etiqueta="Grupo" valor={detalle.grupo} />
           <Campo
             etiqueta="Monto variable"
-            valor={detalle.monto_variable ? "Sí" : "No"}
+            valor={
+              <Chip
+                label={detalle.monto_variable ? "Sí" : "No"}
+                size="small"
+                variant="outlined"
+                color={detalle.monto_variable ? "primary" : "default"}
+                sx={{ height: 22, fontSize: "0.72rem", fontWeight: 600 }}
+              />
+            }
           />
           <Campo
-            etiqueta="Monto fijo"
-            valor={detalle.monto ? `Bs. ${detalle.monto}` : "No definido"}
+            etiqueta="Monto"
+            valor={
+              detalle.monto ? (
+                <Box
+                  component="span"
+                  sx={{ fontWeight: 700, color: "primary.main" }}
+                >
+                  Bs. {detalle.monto}
+                </Box>
+              ) : (
+                "No definido"
+              )
+            }
           />
         </GrillaCampos>
       </Box>
@@ -99,9 +196,7 @@ export function DetalleContenido({
 
       {/* Unidad ejecutora */}
       <Box>
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
-          Unidad ejecutora
-        </Typography>
+        <TituloSeccion titulo="Unidad ejecutora" />
         <GrillaCampos>
           <Campo etiqueta="Nombre" valor={detalle.unidad_ejecutora.nombre} />
           <Campo etiqueta="Código" valor={detalle.unidad_ejecutora.codigo} />
@@ -110,8 +205,8 @@ export function DetalleContenido({
             valor={detalle.unidad_ejecutora.tipo_arancel.nombre}
           />
           <Campo
-            etiqueta="Código tipo arancel"
-            valor={detalle.unidad_ejecutora.tipo_arancel.codigo}
+            etiqueta="Tipo arancel"
+            valor={detalle.unidad_ejecutora.tipo_arancel.nombre}
           />
           <Campo
             etiqueta="Tipo"
@@ -128,19 +223,31 @@ export function DetalleContenido({
 
       {/* Requisitos */}
       <Box>
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
-          Requisitos ({detalle.requisitos.length})
-        </Typography>
+        <TituloSeccion
+          titulo="Requisitos"
+          contador={detalle.requisitos.length}
+        />
         {detalle.requisitos.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            Sin requisitos registrados.
-          </Typography>
+          <MensajeVacio mensaje="Sin requisitos registrados." />
         ) : (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
             {[...detalle.requisitos]
               .sort((a, b) => a.orden - b.orden)
               .map((r) => (
-                <Paper key={r.id} variant="outlined" sx={{ p: 1.5 }}>
+                <Paper
+                  key={r.id}
+                  variant="outlined"
+                  sx={{
+                    p: 1.5,
+                    borderRadius: 2,
+                    transition: "border-color 0.2s, box-shadow 0.2s",
+                    "&:hover": {
+                      borderColor: "primary.main",
+                      boxShadow: (theme) =>
+                        `0 2px 8px ${theme.palette.action.hover}`,
+                    },
+                  }}
+                >
                   <Box
                     sx={{
                       display: "flex",
@@ -149,12 +256,16 @@ export function DetalleContenido({
                       gap: 2,
                     }}
                   >
-                    <Box>
+                    <Box sx={{ minWidth: 0 }}>
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>
                         {r.orden}. {r.nombre}
                       </Typography>
                       {r.descripcion && (
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ display: "block" }}
+                        >
                           {r.descripcion}
                         </Typography>
                       )}
@@ -169,73 +280,51 @@ export function DetalleContenido({
 
       <Divider />
 
-      {/* Tarifas */}
-      <Box>
-        <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
-          Tarifas ({detalle.tarifas.length})
-        </Typography>
-        {detalle.tarifas.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            Este detalle no tiene tarifas registradas.
-          </Typography>
-        ) : (
-          <TableContainer component={Paper} variant="outlined">
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Vigente desde</TableCell>
-                  <TableCell>Vigente hasta</TableCell>
-                  <TableCell align="right">Monto</TableCell>
-                  <TableCell>Estado</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {detalle.tarifas.map((t, i) => (
-                  <TableRow key={`${t.vigente_desde}-${i}`}>
-                    <TableCell>{t.vigente_desde}</TableCell>
-                    <TableCell>{t.vigente_hasta || "Indefinido"}</TableCell>
-                    <TableCell align="right">Bs. {t.monto}</TableCell>
-                    <TableCell>
-                      <EstadoChip estado={t.estado} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
+      {/* Tarifas — ahora componente reutilizable */}
+      <SeccionTarifas arancelDetalleId={detalle.id} tarifas={detalle.tarifas} />
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "1fr",
+            lg: "repeat(2, minmax(0, 1fr))",
+          },
+          gap: 2.5,
+          alignItems: "start",
+        }}
+      >
+        {/* Relaciones padre */}
+        <SeccionRelaciones
+          titulo="Aranceles padres"
+          relaciones={detalle.relaciones_padre}
+        />
+
+        {/* Relaciones hijo */}
+        <SeccionRelaciones
+          titulo="Aranceles hijos"
+          relaciones={detalle.relaciones_hijo}
+          accion={
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<Add />}
+              onClick={() => setDialogoHijosAbierto(true)}
+              sx={{
+                textTransform: "none",
+                fontWeight: 600,
+                borderRadius: 2,
+              }}
+            >
+              Gestionar hijos
+            </Button>
+          }
+        />
       </Box>
-      <Divider />
-
-      {/* Relaciones padre */}
-      <SeccionRelaciones
-        titulo="Relaciones padre"
-        relaciones={detalle.relaciones_padre}
-      />
-
-      <Divider />
-
-      {/* Relaciones hijo */}
-      <SeccionRelaciones
-        titulo="Relaciones hijo"
-        relaciones={detalle.relaciones_hijo}
-        accion={
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<Add />}
-            onClick={() => setDialogoAbierto(true)}
-            sx={{ textTransform: "none", fontWeight: 600 }}
-          >
-            Gestionar hijos
-          </Button>
-        }
-      />
 
       <DialogoGestionarHijosArancel
-        abierto={dialogoAbierto}
+        abierto={dialogoHijosAbierto}
         padreId={detalle.id}
-        onCerrar={() => setDialogoAbierto(false)}
+        onCerrar={() => setDialogoHijosAbierto(false)}
       />
     </Box>
   );

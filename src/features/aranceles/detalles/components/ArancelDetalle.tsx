@@ -7,7 +7,6 @@ import {
   Button,
   Chip,
   Divider,
-  ListItemIcon,
   Paper,
   Table,
   TableBody,
@@ -33,6 +32,7 @@ import type { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
 import { GrupoArancelDetalle, type ArancelDetalleIdResponse } from "../tipos";
 import { DialogoAgregarRequisitosBloque } from "../../arancel-general/components/DialogoAgregarRequisitosBloque";
 import { DialogoGestionarHijosArancel } from "./DialogoGestionarHijosArancel";
+import { SeccionTarifas } from "../../arancel-tarifa/components/SeccionTarifas";
 
 interface Props {
   datos: ArancelDetalleIdResponse;
@@ -153,11 +153,15 @@ export function DetalleArancel({ datos }: Props) {
 
   const tarifas = useMemo(
     () =>
-      [...(datos.tarifas ?? [])].sort(
-        (a, b) =>
-          new Date(b.vigente_desde).getTime() -
-          new Date(a.vigente_desde).getTime(),
-      ),
+      [...(datos.tarifas ?? [])]
+        .sort(
+          (a, b) =>
+            new Date(b.vigente_desde).getTime() -
+            new Date(a.vigente_desde).getTime(),
+        )
+        // Defensivo: si `monto` viniera como string, lo normalizamos a number.
+        // Si tu tipo ya es number, puedes eliminar este `.map`.
+        .map((t) => ({ ...t, monto: Number(t.monto) })),
     [datos.tarifas],
   );
 
@@ -310,7 +314,6 @@ export function DetalleArancel({ datos }: Props) {
           {/* PADRES */}
           <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
-              <ListItemIcon color="primary" />
               <Typography variant="subtitle1">Aranceles padres</Typography>
               <Chip
                 size="small"
@@ -427,40 +430,7 @@ export function DetalleArancel({ datos }: Props) {
       </Box>
 
       {/* TARIFAS */}
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <SeccionEncabezado titulo="Tarifas" contador={tarifas.length} />
-
-        {tarifas.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">
-            Sin tarifas registradas.
-          </Typography>
-        ) : (
-          <TableContainer component={Paper} variant="outlined">
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell>Vigente desde</TableCell>
-                  <TableCell>Vigente hasta</TableCell>
-                  <TableCell align="right">Monto</TableCell>
-                  <TableCell>Estado</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {tarifas.map((t) => (
-                  <TableRow key={t.id} hover>
-                    <TableCell>{t.vigente_desde}</TableCell>
-                    <TableCell>{t.vigente_hasta || "Indefinido"}</TableCell>
-                    <TableCell align="right">Bs. {t.monto}</TableCell>
-                    <TableCell>
-                      <EstadoChip estado={t.estado} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </Box>
+      <SeccionTarifas arancelDetalleId={datos.id} tarifas={tarifas} />
 
       {/* REQUISITOS */}
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>

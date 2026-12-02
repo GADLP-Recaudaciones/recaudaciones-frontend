@@ -2,8 +2,20 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Box, Button, Chip, Divider, Paper, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Chip,
+  Divider,
+  IconButton,
+  InputAdornment,
+  Paper,
+  TextField,
+  Typography,
+} from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
+import SearchIcon from "@mui/icons-material/Search";
+import ClearIcon from "@mui/icons-material/Clear";
 
 import { useToast } from "@/common/components/ToastProvider";
 import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
@@ -78,6 +90,9 @@ export function DetalleArancelGeneral({ datos }: Props) {
   const toast = useToast();
   const router = useRouter();
   const { puede } = useSession();
+
+  // ---- Búsqueda ----
+  const [busqueda, setBusqueda] = useState("");
 
   // ---- Detalle seleccionado para agregar requisitos (bulk) ----
   const [detalleParaRequisitos, setDetalleParaRequisitos] =
@@ -177,8 +192,7 @@ export function DetalleArancelGeneral({ datos }: Props) {
 
         return {
           id: d.id,
-          titulo: `ARANCEL ${d.nro_arancel} — ${d.grupo}`,
-          subtitulo: d.descripcion || "Sin descripción",
+          titulo: `ARANCEL ${d.nro_arancel} — ${d.descripcion}`,
           estado: d.estado,
           chipExtra: (
             <Chip
@@ -209,6 +223,30 @@ export function DetalleArancelGeneral({ datos }: Props) {
       }),
     [datos.detalles, puede, cargarRequisitos],
   );
+
+  // ---- Filtrado por búsqueda ----
+  const itemsFiltrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return items;
+
+    return items.filter((item) => {
+      const d = item.detalle;
+      const texto = [
+        d.nro_arancel,
+        d.descripcion,
+        d.grupo,
+        d.unidad_ejecutora?.nombre,
+        d.unidad_ejecutora?.codigo,
+        ...d.requisitos.map(
+          (r) => `${r.orden} ${r.nombre} ${r.descripcion ?? ""}`,
+        ),
+      ]
+        .join(" ")
+        .toLowerCase();
+
+      return texto.includes(q);
+    });
+  }, [items, busqueda]);
 
   // ---- Submit del bloque de requisitos ----
   const guardarRequisitosBloque = async (payload: ArancelRequisitoBulkDto) => {
@@ -244,6 +282,8 @@ export function DetalleArancelGeneral({ datos }: Props) {
       setGuardandoBloque(false);
     }
   };
+
+  const hayBusqueda = busqueda.trim().length > 0;
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -300,31 +340,86 @@ export function DetalleArancelGeneral({ datos }: Props) {
             <Typography variant="h6" sx={{ fontWeight: 700 }}>
               Detalles del arancel
             </Typography>
-
             <Typography variant="body2" color="text.secondary">
               Administra los detalles, valores y requisitos de este arancel.
             </Typography>
           </Box>
 
-          {puede(PERMISOS.arancelDetalleGestionar) &&
-            datos.estado === "ACTIVO" && (
-              <Button
-                variant="contained"
-                startIcon={<AddIcon />}
-                onClick={() => {
-                  setDialogoDetalleAbierto(true);
-                  void cargarUnidades("");
-                }}
-              >
-                Nuevo detalle
-              </Button>
-            )}
+          <Box
+            sx={{
+              display: "flex",
+              gap: 1.5,
+              alignItems: "center",
+              flexWrap: "wrap",
+              width: { xs: "100%", sm: "auto" },
+            }}
+          >
+            <TextField
+              size="small"
+              placeholder="Buscar detalle..."
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              sx={{ minWidth: { xs: "100%", sm: 280 } }}
+              slotProps={{
+                input: {
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon fontSize="small" />
+                    </InputAdornment>
+                  ),
+                  endAdornment: busqueda ? (
+                    <InputAdornment position="end">
+                      <IconButton
+                        size="small"
+                        onClick={() => setBusqueda("")}
+                        edge="end"
+                        aria-label="Limpiar búsqueda"
+                      >
+                        <ClearIcon fontSize="small" />
+                      </IconButton>
+                    </InputAdornment>
+                  ) : null,
+                },
+              }}
+            />
+
+            {puede(PERMISOS.arancelDetalleGestionar) &&
+              datos.estado === "ACTIVO" && (
+                <Button
+                  variant="contained"
+                  startIcon={<AddIcon />}
+                  onClick={() => {
+                    setDialogoDetalleAbierto(true);
+                    void cargarUnidades("");
+                  }}
+                >
+                  Nuevo detalle
+                </Button>
+              )}
+          </Box>
         </Box>
 
+        {/* Contador de resultados cuando hay búsqueda */}
+        {hayBusqueda && (
+          <Typography variant="caption" color="text.secondary">
+            {itemsFiltrados.length} resultado
+            {itemsFiltrados.length === 1 ? "" : "s"} para “{busqueda.trim()}”
+          </Typography>
+        )}
+
         <AcordeonRecurso<Item>
-          items={items}
-          idInicial={items[0]?.id ?? null}
-          vacio="No existen detalles registrados."
+          key={hayBusqueda ? `busqueda-${busqueda.trim()}` : "sin-busqueda"}
+          items={itemsFiltrados}
+          idInicial={
+            hayBusqueda
+              ? (itemsFiltrados[0]?.id ?? null)
+              : (items[0]?.id ?? null)
+          }
+          vacio={
+            hayBusqueda
+              ? "No se encontraron detalles que coincidan con la búsqueda."
+              : "No existen detalles registrados."
+          }
           renderContenido={(item) => (
             <DetalleContenido detalle={item.detalle} />
           )}
@@ -343,6 +438,7 @@ export function DetalleArancelGeneral({ datos }: Props) {
           setOpcionesUnidades([]);
         }}
       />
+
       {/* ---------- Diálogo "Agregar requisitos en bloque" ---------- */}
       <DialogoAgregarRequisitosBloque
         abierto={bloqueRequisitosAbierto}

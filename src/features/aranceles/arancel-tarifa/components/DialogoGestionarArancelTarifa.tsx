@@ -18,17 +18,23 @@ import { SaveOutlined } from "@mui/icons-material";
 
 import { useToast } from "@/common/components/ToastProvider";
 
-import type { ArancelTarifa, ArancelTarifaDto } from "../tipos";
+import type { ArancelTarifaDto } from "../tipos";
 
 import {
   crearArancelTarifaAction,
   actualizarArancelTarifaAction,
 } from "../acciones";
 
-type TarifaFormulario = Pick<
-  ArancelTarifa,
-  "id" | "vigente_desde" | "vigente_hasta" | "monto"
->;
+/**
+ * Tipo de la tarifa que el diálogo necesita para editar.
+ * Solo los campos que realmente usa el formulario.
+ */
+export type TarifaFormulario = {
+  id: string;
+  vigente_desde: string;
+  vigente_hasta: string | null;
+  monto: number;
+};
 
 interface Props {
   abierto: boolean;
@@ -64,14 +70,11 @@ export function DialogoGestionarArancelTarifa({
   const [formulario, setFormulario] = useState<FormularioTarifa>(() => ({
     vigente_desde: tarifa?.vigente_desde?.slice(0, 10) ?? "",
     vigente_hasta: tarifa?.vigente_hasta?.slice(0, 10) ?? "",
-    monto: String(tarifa?.monto ?? ""),
+    monto: tarifa?.monto != null ? String(tarifa.monto) : "",
   }));
 
   const esEdicion = Boolean(tarifa);
 
-  /**
-   * Actualizar campos.
-   */
   const cambiarCampo = (campo: keyof FormularioTarifa, valor: string) => {
     setFormulario((previo) => ({
       ...previo,
@@ -79,9 +82,6 @@ export function DialogoGestionarArancelTarifa({
     }));
   };
 
-  /**
-   * Cerrar diálogo y limpiar formulario.
-   */
   const cerrarDialogo = () => {
     if (guardando) return;
 
@@ -89,9 +89,6 @@ export function DialogoGestionarArancelTarifa({
     onCerrar();
   };
 
-  /**
-   * Guardar tarifa (crear o actualizar).
-   */
   const guardarTarifa = async () => {
     if (guardando) return;
 

@@ -71,7 +71,7 @@ export default async function FinalizacionVutPage({ params, searchParams }: { pa
           <Box><Typography variant="caption" color="text.secondary">LIQUIDACIÓN</Typography><Typography>{liquidacionResultado.liquidacion.nro_liquidacion}</Typography></Box>
           <Box><Typography variant="caption" color="text.secondary">TOTAL LIQUIDADO</Typography><Typography>Bs {moneda(liquidacionResultado.liquidacion.monto_total)}</Typography></Box>
           <Box><Typography variant="caption" color="text.secondary">COMPROBANTE</Typography><Typography>{pago.nro_comprobante || '—'}</Typography></Box>
-          <Box><Typography variant="caption" color="text.secondary">ESTADO DEL PAGO</Typography><Chip size="small" label={pago.estado} color="success" /></Box>
+          <Box><Typography variant="caption" color="text.secondary">ESTADO DEL PAGO</Typography><Chip size="small" label={pago.estado_pago} color={pago.estado_pago === 'PAGADO' ? 'success' : 'default'} /></Box>
         </Box>
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'flex-end', mt: 3, gap: 1 }}>
           <Button href="/tramite-vut/expedientes" variant="contained">Volver a trámites</Button>

@@ -35,7 +35,7 @@ export function crearTramite(
 export function avanzarTramiteVut(
   token: string,
   tramiteId: string,
-  estado_tramite: 'LIQUIDACION' | 'CONCLUIDO',
+  estado_tramite: 'LIQUIDACION' | 'CONCLUIDO' | 'FINALIZADO',
 ) {
   return solicitar<Tramite>(
     `/tramites/${encodeURIComponent(tramiteId)}/progreso`,

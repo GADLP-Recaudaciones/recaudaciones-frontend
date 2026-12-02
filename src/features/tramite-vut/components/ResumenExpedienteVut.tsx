@@ -32,6 +32,7 @@ const ORDEN_ESTADO: Record<string, number> = {
   PAGO: 3,
   FINALIZACION: 4,
   CONCLUIDO: 5,
+  FINALIZADO: 5,
 };
 
 function Campo({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }) {
@@ -73,7 +74,7 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
             <Chip
               size="small"
               label={tramite.estado_tramite.replaceAll('_', ' ')}
-              color={tramite.estado_tramite === 'CONCLUIDO' ? 'success' : 'default'}
+              color={['CONCLUIDO', 'FINALIZADO'].includes(tramite.estado_tramite) ? 'success' : 'default'}
             />
             <Chip
               size="small"
@@ -138,7 +139,7 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
                   {actual ? <Chip size="small" label="En curso" color="primary" /> : null}
                   {completado ? <Chip size="small" label="Completado" color="success" variant="outlined" /> : null}
                 </Stack>
-                {paso.ruta && index <= estadoActual + 1 ? (
+                {tramite.estado_tramite !== 'FINALIZADO' && paso.ruta && index <= estadoActual + 1 ? (
                   <Button
                     component={Link}
                     href={`${base}${paso.ruta}${ciclo}`}
@@ -156,9 +157,13 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
         <Divider sx={{ my: 2 }} />
         <Stack direction={{ xs: 'column-reverse', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
           <Button component={Link} href="/tramite-vut" color="inherit">← Volver al listado</Button>
-          <Button component={Link} href={rutaContinuar} variant="contained" endIcon={<ArrowForwardOutlinedIcon />}>
-            Continuar donde quedó
-          </Button>
+          {tramite.estado_tramite === 'FINALIZADO' ? (
+            <Chip icon={<CheckCircleOutlineOutlinedIcon />} color="success" label="Trámite finalizado definitivamente" />
+          ) : (
+            <Button component={Link} href={rutaContinuar} variant="contained" endIcon={<ArrowForwardOutlinedIcon />}>
+              Continuar donde quedó
+            </Button>
+          )}
         </Stack>
       </Paper>
     </Stack>

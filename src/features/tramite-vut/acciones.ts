@@ -48,13 +48,13 @@ export async function generarLiquidacionVutAction(ingresoId: string, conceptos: 
 
 export async function avanzarTramiteVutAction(
   tramiteId: string,
-  estado: 'LIQUIDACION' | 'CONCLUIDO',
+  estado: 'LIQUIDACION' | 'CONCLUIDO' | 'FINALIZADO',
 ) {
   return ejecutarAccion(PERMISOS.tramiteEditar, async ({ token }) => {
     const tramite = await avanzarTramiteVut(token, tramiteId, estado);
-    return tramite.estado_tramite === 'CONCLUIDO'
-      ? 'El trámite se finalizó correctamente.'
-      : 'El trámite avanzó a liquidación.';
+    if (tramite.estado_tramite === 'FINALIZADO') return 'El trámite se finalizó definitivamente.';
+    if (tramite.estado_tramite === 'CONCLUIDO') return 'La atención se concluyó correctamente.';
+    return 'El trámite avanzó a liquidación.';
   }, [RUTAS.tramiteVutExpedientes]);
 }
 

@@ -8,7 +8,8 @@ import { avanzarTramiteVutAction } from '../acciones';
 
 export function CerrarAtencionVut({ tramiteId, estado }: { tramiteId: string; estado: string }) {
   const toast = useToast();
-  const [concluido, setConcluido] = useState(estado === 'CONCLUIDO');
+  const finalizado = estado === 'FINALIZADO';
+  const [concluido, setConcluido] = useState(estado === 'CONCLUIDO' || finalizado);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
@@ -30,10 +31,10 @@ export function CerrarAtencionVut({ tramiteId, estado }: { tramiteId: string; es
     <Stack sx={{ alignItems: 'flex-start', mt: 3, gap: 1.5 }}>
       {error ? <Alert severity="error">{error}</Alert> : null}
       {concluido ? (
-        <Chip icon={<CheckCircleOutlineOutlinedIcon />} color="success" label="Trámite concluido" />
+        <Chip icon={<CheckCircleOutlineOutlinedIcon />} color="success" label={finalizado ? 'Trámite finalizado' : 'Atención concluida'} />
       ) : (
         <Button variant="contained" onClick={() => void finalizar()} disabled={guardando}>
-          {guardando ? 'Guardando estado…' : 'Finalizar trámite'}
+          {guardando ? 'Guardando estado…' : 'Concluir atención'}
         </Button>
       )}
     </Stack>

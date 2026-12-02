@@ -37,6 +37,7 @@ function colorPaso(valor: string | null | undefined): ColorEstado {
     case "PAGO":
       return "warning";
     case "FINALIZACION":
+    case "FINALIZADO":
       return "success";
     case "SOLICITUD":
     default:
@@ -136,6 +137,7 @@ export function TablaTransmisiones() {
         flex: 0.95,
         valueGetter: (_value, row) => {
           const paso = normalizar(row.estado_tramite) || "SOLICITUD";
+          if (paso === "FINALIZADO") return "Finalizado";
           return PASOS_ATENCION.find((item) => item.id.toUpperCase() === paso)?.titulo ?? "Solicitud y persona";
         },
         renderCell: ({ row, value }) => (
@@ -163,7 +165,7 @@ export function TablaTransmisiones() {
             variant="outlined"
             sx={{ whiteSpace: "nowrap", fontWeight: 650 }}
           >
-            Continuar
+            {normalizar(row.estado_tramite) === "FINALIZADO" ? "Ver trámite" : "Continuar"}
           </Button>
         ),
       },

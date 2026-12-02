@@ -23,6 +23,7 @@ import {
   iniciarAtencionTributariaAction,
   listarRequisitosAtencionAction,
   obtenerCalculoVigenteTributarioAction,
+  obtenerPagoTributarioAction,
 } from "../acciones-wizard";
 
 function fechaHoyLocal(): string {
@@ -48,8 +49,11 @@ function contenidoDelPaso(
   observaciones: string,
   onObservacionesChange: (valor: string) => void,
   onBienGuardadoChange: (guardado: boolean) => void,
+  pagoConfirmado: boolean,
   onPagoConfirmado: (confirmado: boolean) => void,
   onVolverDesdePago: () => void,
+  tramiteFinalizado: boolean,
+  onTramiteFinalizado: () => void,
 ) {
   switch (idPaso) {
     case "solicitud": return (
@@ -73,7 +77,14 @@ function contenidoDelPaso(
     case "bien_servicios": return <BienTransmisionStep transmisionId={transmisionId} onGuardadoChange={onBienGuardadoChange} />;
     case "liquidacion": return <ValoracionStep transmisionId={transmisionId} />;
     case "pago": return <PagoStep transmisionId={transmisionId} onPagoConfirmado={onPagoConfirmado} onVolver={onVolverDesdePago} />;
-    case "finalizacion": return <FinalizacionStep />;
+    case "finalizacion": return (
+      <FinalizacionStep
+        transmisionId={transmisionId}
+        pagoConfirmado={pagoConfirmado}
+        finalizado={tramiteFinalizado}
+        onFinalizado={onTramiteFinalizado}
+      />
+    );
     default:
       return <PasoPendiente titulo={PASOS_ATENCION.find((item) => item.id === idPaso)?.titulo ?? "Paso pendiente"} />;
   }
@@ -107,6 +118,7 @@ export function AtencionTributariaWizard({
   const [guardandoSolicitud, setGuardandoSolicitud] = useState(false);
   const [bienServiciosGuardado, setBienServiciosGuardado] = useState(false);
   const [pagoConfirmado, setPagoConfirmado] = useState(false);
+  const [tramiteFinalizado, setTramiteFinalizado] = useState(false);
   const [subtiposTramite, setSubtiposTramite] = useState<SubtipoTramiteAtencion[]>([]);
   const [participantes, setParticipantes] = useState<Record<GrupoRol, ParticipanteAtencion[]>>({
     ENAJENANTE: [],
@@ -135,6 +147,7 @@ export function AtencionTributariaWizard({
       setObservaciones("");
       setBienServiciosGuardado(false);
       setPagoConfirmado(false);
+      setTramiteFinalizado(false);
       setParticipantes({ ENAJENANTE: [], ADQUIRIENTE: [] });
       irA(0);
       return;
@@ -168,7 +181,17 @@ export function AtencionTributariaWizard({
       const normalizarPaso = (valor: string | null | undefined) =>
         valor?.trim().toUpperCase().replace(/[\s-]+/g, "_") ?? "";
       const estadoGuardado = normalizarPaso(actual.estado_tramite);
-      const pasoGuardado = pasos.findIndex((item) => item.id.toUpperCase() === estadoGuardado);
+      const pasoGuardado = estadoGuardado === "FINALIZADO"
+        ? pasos.findIndex((item) => item.id === "finalizacion")
+        : pasos.findIndex((item) => item.id.toUpperCase() === estadoGuardado);
+      setTramiteFinalizado(estadoGuardado === "FINALIZADO");
+      if (["FINALIZACION", "FINALIZADO"].includes(estadoGuardado)) {
+        void obtenerPagoTributarioAction(actual.tramite_id).then((resultadoPago) => {
+          if (vigente && resultadoPago.ok) {
+            setPagoConfirmado(resultadoPago.pago?.estado_pago === "PAGADO");
+          }
+        });
+      }
       if (pasoGuardado >= 0) {
         irA(pasoGuardado);
         setErrorProgreso("");
@@ -282,7 +305,7 @@ export function AtencionTributariaWizard({
             <Button
               key={item.id}
               onClick={() => void navegarA(itemIndex)}
-              disabled={itemIndex > indice || cargandoTransmision || guardandoProgreso || validandoDocumentos}
+              disabled={tramiteFinalizado || itemIndex > indice || cargandoTransmision || guardandoProgreso || validandoDocumentos}
               startIcon={itemIndex < indice ? <CheckCircleOutlineIcon color="success" /> : undefined}
               variant={itemIndex === indice ? "contained" : "text"}
               color={itemIndex === indice ? "primary" : "inherit"}
@@ -329,13 +352,16 @@ export function AtencionTributariaWizard({
           observaciones,
           setObservaciones,
           setBienServiciosGuardado,
+          pagoConfirmado,
           actualizarPagoConfirmado,
           () => void navegarA(indice - 1),
+          tramiteFinalizado,
+          () => setTramiteFinalizado(true),
         )}
 
         <Paper variant="outlined" sx={{ mt: 1.5, p: 1, borderRadius: 2 }}>
           <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}>
-              <Button size="small" disabled={wizard.esPrimero || guardandoProgreso || cargandoTransmision || validandoDocumentos} onClick={() => void navegarA(indice - 1)}>← Paso anterior</Button>
+              <Button size="small" disabled={tramiteFinalizado || wizard.esPrimero || guardandoProgreso || cargandoTransmision || validandoDocumentos} onClick={() => void navegarA(indice - 1)}>← Paso anterior</Button>
             <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
               {indice === 0 ? "Complete la solicitud para continuar." : "Guarde o complete este paso para avanzar."}
             </Typography>

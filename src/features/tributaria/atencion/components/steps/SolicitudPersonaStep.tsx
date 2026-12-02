@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Box, Button, MenuItem, Paper, Stack, TextField, Typography } from "@mui/material";
+import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import { PersonaCatalogoPicker, type PersonaSeleccionada } from "../PersonaCatalogoPicker";
 import { useToastError } from "../../hooks/useToastError";
 import { listarSubtiposTramiteAtencionAction, listarTiposTramiteAtencionAction } from "../../acciones";
@@ -142,13 +143,35 @@ export function SolicitudPersonaStep({
       <Paper variant="outlined" sx={{ p: 2, mt: 2.5, bgcolor: "action.hover" }}>
         <Typography sx={{ mb: 1, fontWeight: 700 }}>Solicitante</Typography>
         {solicitante && !cambiarSolicitante ? (
-          <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1 }}>
-            <Box>
-              <Typography sx={{ fontWeight: 700 }}>{solicitante.nombre}</Typography>
-              <Typography variant="body2" color="text.secondary">{solicitante.tipo === "NATURAL" ? "Persona natural" : "Persona jurídica"} · {solicitante.documento}</Typography>
-            </Box>
-            <Button variant="outlined" onClick={() => setCambiarSolicitante(true)}>Cambiar persona</Button>
-          </Stack>
+          <Paper
+            variant="outlined"
+            sx={{
+              p: 1.5,
+              borderColor: "success.main",
+              borderRadius: 1.5,
+              bgcolor: "rgba(46, 125, 50, 0.035)",
+            }}
+          >
+            <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1.5 }}>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", minWidth: 0 }}>
+                <CheckCircleOutlineOutlinedIcon color="success" />
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="success.dark" sx={{ display: "block", fontWeight: 800, letterSpacing: 0.35 }}>
+                    TITULAR SELECCIONADO
+                  </Typography>
+                  <Typography sx={{ fontWeight: 750, textTransform: "uppercase", overflowWrap: "anywhere" }}>
+                    {solicitante.nombre}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {solicitante.tipo === "NATURAL" ? "Persona natural" : "Persona jurídica"} · {solicitante.documento}
+                  </Typography>
+                </Box>
+              </Stack>
+              <Button variant="outlined" onClick={() => setCambiarSolicitante(true)} sx={{ flexShrink: 0 }}>
+                Cambiar persona
+              </Button>
+            </Stack>
+          </Paper>
         ) : (
           <>
             <PersonaCatalogoPicker compact onSeleccionar={(persona) => { onSolicitanteChange(persona); setCambiarSolicitante(false); }} />

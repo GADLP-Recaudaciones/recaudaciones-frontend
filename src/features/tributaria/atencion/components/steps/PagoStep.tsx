@@ -103,7 +103,7 @@ export function PagoStep({
       if (!resultadoPago.ok) setError((actualError) => actualError || resultadoPago.mensaje);
       else {
         setPago(resultadoPago.pago);
-      onPagoConfirmado(resultadoPago.pago?.estado === "PAGADO");
+      onPagoConfirmado(resultadoPago.pago?.estado_pago === "PAGADO");
       }
       if (!resultadoCuentas.ok) setError((actualError) => actualError || resultadoCuentas.mensaje);
       else setCuentas(resultadoCuentas.pagina.items.filter((item) => item.estado === "ACTIVO"));
@@ -127,6 +127,7 @@ export function PagoStep({
     const resultado = await registrarPagoTributarioAction({
       tramite_id: transmision.tramite_id,
       cuenta_bancaria_id: cuenta,
+      tipo_pago: "TRANSFERENCIA",
       monto: Number(montoARegistrar).toFixed(2),
       fecha,
       nro_comprobante: comprobante.trim() || undefined,
@@ -138,7 +139,7 @@ export function PagoStep({
       return null;
     }
     setPago(resultado.pago);
-    onPagoConfirmado(resultado.pago.estado === "PAGADO");
+    onPagoConfirmado(resultado.pago.estado_pago === "PAGADO");
     toast.success("El pago fue registrado para verificación.");
     return resultado.pago;
   }
@@ -166,7 +167,7 @@ export function PagoStep({
         return null;
       }
       setPago(resultado.pago);
-      onPagoConfirmado(resultado.pago.estado === "PAGADO");
+      onPagoConfirmado(resultado.pago.estado_pago === "PAGADO");
       toast.success(resultado.mensaje);
       return resultado.pago;
     } catch {
@@ -219,18 +220,18 @@ export function PagoStep({
           </Alert>
           <Button variant="outlined" onClick={onVolver}>← Volver a liquidación</Button>
         </Paper>
-      ) : calculo.puede_pagar === false && pago?.estado !== "PAGADO" ? (
+      ) : calculo.puede_pagar === false && pago?.estado_pago !== "PAGADO" ? (
         <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
           <Typography variant="h6" sx={{ mb: 1, fontWeight: 700 }}>Pago de la liquidación</Typography>
           <Alert severity="warning" sx={{ mb: 2 }}>
-            El plazo venció. El cálculo guardado es provisional y no incluye intereses ni multa, por lo que no se puede registrar ni simular el pago todavía.
+          El plazo venció. El cálculo guardado es provisional y no incluye intereses ni multa, por lo que no se puede registrar ni simular el pago todavía.
           </Alert>
           <Button variant="outlined" onClick={onVolver}>← Volver a liquidación</Button>
         </Paper>
       ) : pago ? (
         <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-          <Alert severity={pago.estado === "PAGADO" ? "success" : "warning"} sx={{ mb: 2 }}>
-            {pago.estado === "PAGADO"
+          <Alert severity={pago.estado_pago === "PAGADO" ? "success" : "warning"} sx={{ mb: 2 }}>
+            {pago.estado_pago === "PAGADO"
               ? "Pago confirmado. Puede continuar a la finalización."
               : "El pago se registró y está pendiente de confirmación."}
           </Alert>
@@ -240,9 +241,9 @@ export function PagoStep({
             <Typography>Fecha: {pago.fecha}</Typography>
             <Typography>Comprobante: {pago.nro_comprobante || "—"}</Typography>
             <Typography>Transacción: {pago.nro_transaccion || "—"}</Typography>
-            <Typography>Estado: {pago.estado}</Typography>
+            <Typography>Estado del pago: {pago.estado_pago}</Typography>
           </Stack>
-          {pago.estado === "PENDIENTE" ? (
+          {pago.estado_pago === "PENDIENTE" ? (
             <>
               <Alert severity="info" sx={{ mt: 2 }}>
                 Modo demostración: genera referencias ficticias y no contacta a Banco Unión.

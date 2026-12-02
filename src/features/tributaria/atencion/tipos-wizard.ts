@@ -42,17 +42,20 @@ export interface PagoTributario {
   id: string;
   tramite_id: string;
   cuenta_bancaria_id: string;
+  tipo_pago: "QR" | "TRANSFERENCIA" | "DEPOSITO" | "VENTANILLA" | "OTRO";
   monto: string;
   fecha: string;
   nro_comprobante: string | null;
   nro_transaccion: string | null;
   observacion: string | null;
+  estado_pago: string;
   estado: string;
 }
 
 export interface CrearPagoTributario {
   tramite_id: string;
   cuenta_bancaria_id: string;
+  tipo_pago: "QR" | "TRANSFERENCIA" | "DEPOSITO" | "VENTANILLA" | "OTRO";
   monto: string;
   fecha: string;
   nro_comprobante?: string;

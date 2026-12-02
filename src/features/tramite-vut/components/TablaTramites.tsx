@@ -5,6 +5,7 @@ import { useCallback, useMemo } from 'react';
 import type { GridColDef } from '@mui/x-data-grid';
 import { Alert, Button, Chip, IconButton, Stack } from '@mui/material';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import AddCircleOutlineOutlinedIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import { DataTable } from '@/common/components/DataTable';
 import { useListadoSeguridad } from '@/features/seguridad/comun/hooks/useListadoSeguridad';
 import type { ParametrosListado } from '@/features/seguridad/comun/tipos';
@@ -52,6 +53,18 @@ export function TablaTramites() {
       renderCell: ({ row }) => (
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
           <Button component={Link} href={rutaContinuar(row)} size="small" variant="outlined">Continuar</Button>
+          {row.estado_tramite === 'CONCLUIDO' ? (
+            <IconButton
+              size="small"
+              component={Link}
+              href={`/tramite-vut/expedientes/${encodeURIComponent(row.id)}/nueva-liquidacion`}
+              aria-label={`Nueva liquidación para el trámite ${row.nro_tramite}`}
+              title="Nueva liquidación"
+              color="primary"
+            >
+              <AddCircleOutlineOutlinedIcon fontSize="small" />
+            </IconButton>
+          ) : null}
           <IconButton
             size="small"
             component={Link}

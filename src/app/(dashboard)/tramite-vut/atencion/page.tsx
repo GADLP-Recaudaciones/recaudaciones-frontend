@@ -5,10 +5,15 @@ import { SolicitudTramiteVut } from '@/features/tramite-vut/components/Solicitud
 
 export const instant = false;
 
-export default async function SolicitudVutPage() {
+export default async function SolicitudVutPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ nuevo?: string }>;
+}) {
   await exigirModulo(MODULOS.tramitesVutCodigos);
+  const { nuevo } = await searchParams;
   return <>
     <PageHeader title="Iniciar atención VUT" subtitle="Complete la solicitud para registrar el trámite y comenzar la atención." />
-    <SolicitudTramiteVut />
+    <SolicitudTramiteVut key={nuevo ?? 'inicial'} />
   </>;
 }

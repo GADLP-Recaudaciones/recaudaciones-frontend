@@ -41,6 +41,7 @@ export interface PagoVut {
 
 export interface CrearPagoVut {
   tramite_id: string;
+  ingreso_tramite_id: string;
   cuenta_bancaria_id: string;
   monto: string;
   fecha?: string;
@@ -50,11 +51,15 @@ export interface CrearPagoVut {
   observacion?: string | null;
 }
 
-export function listarPagoVut(token: string, tramiteId: string, limit = 100) {
+export function listarPagoVut(token: string, tramiteId: string, limit = 100, ingresoId?: string) {
   return solicitar<Pagina<PagoVut>>("/pagos", {
     token,
-    query: { tramite_id: tramiteId, page: 1, limit },
+    query: { tramite_id: tramiteId, ...(ingresoId ? { ingreso_tramite_id: ingresoId } : {}), page: 1, limit },
   });
+}
+
+export function listarPagosPorTramiteVut(token: string, tramiteId: string) {
+  return solicitar<PagoVut[]>(`/pagos/tramite/${encodeURIComponent(tramiteId)}`, { token });
 }
 
 export function registrarPagoVut(token: string, datos: CrearPagoVut) {

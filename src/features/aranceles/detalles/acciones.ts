@@ -56,6 +56,7 @@ export async function listarArancelesDetalleAction(
   parametros: ParametrosListado,
   filtros?: {
     grupo?: string;
+    arancel_general_id?: string;
     tipo_relacion?: string;
     padre_id?: string;
     id?: string;
@@ -71,6 +72,7 @@ export async function listarArancelesDetalleAction(
         filtros?.tipo_relacion,
         filtros?.padre_id,
         filtros?.id,
+        filtros?.arancel_general_id,
       ),
   );
 

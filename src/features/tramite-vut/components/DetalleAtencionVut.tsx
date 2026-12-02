@@ -129,7 +129,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
       setError(resultado.mensaje);
       return;
     }
-    router.push(`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion`);
+    router.push(`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion?ingreso=${encodeURIComponent(atencion.ingreso_tramite_id)}`);
   }
 
   return (

@@ -7,10 +7,11 @@ import { DetalleAtencionVut } from '@/features/tramite-vut/components/DetalleAte
 
 export const instant = false;
 
-export default async function AtencionVutPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AtencionVutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ingreso?: string }> }) {
   await exigirModulo(MODULOS.tramitesVutCodigos);
   const { id } = await params;
-  const resultado = await obtenerAtencionVutAction(id);
+  const { ingreso } = await searchParams;
+  const resultado = await obtenerAtencionVutAction(id, ingreso);
 
   return <>
     <PageHeader title="Atención VUT" subtitle="Consulte los requisitos documentales asociados al trámite." />

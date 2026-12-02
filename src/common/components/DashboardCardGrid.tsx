@@ -8,6 +8,7 @@ export interface DashboardCardItem {
   title: string;
   description: string;
   icon: React.ReactNode;
+  reiniciarFormulario?: boolean;
 }
 
 /** Rejilla compartida para las portadas de los módulos principales. */
@@ -39,7 +40,7 @@ export function DashboardCardGrid({ items }: { items: DashboardCardItem[] }) {
             },
           }}
         >
-          <LinkCardActionArea href={item.href}>
+          <LinkCardActionArea href={item.href} reiniciarFormulario={item.reiniciarFormulario}>
             <CardContent
               sx={{
                 minHeight: 164,

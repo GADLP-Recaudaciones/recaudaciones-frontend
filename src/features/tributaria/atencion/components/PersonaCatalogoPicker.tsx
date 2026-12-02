@@ -36,6 +36,7 @@ export interface PersonaSeleccionada {
 interface PersonaCatalogoPickerProps {
   onSeleccionar: (persona: PersonaSeleccionada) => void;
   compact?: boolean;
+  soloNatural?: boolean;
 }
 
 type TipoPersona = "NATURAL" | "JURIDICA";
@@ -64,7 +65,7 @@ function seleccionarJuridica(persona: PersonaJuridica): PersonaSeleccionada {
   };
 }
 
-export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: PersonaCatalogoPickerProps) {
+export function PersonaCatalogoPicker({ onSeleccionar, compact = false, soloNatural = false }: PersonaCatalogoPickerProps) {
   const toast = useToast();
   const [tipo, setTipo] = useState<TipoPersona>("NATURAL");
   const [tipoDocumento, setTipoDocumento] = useState("CI");
@@ -232,8 +233,8 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
 
   return (
     <Stack spacing={1.5}>
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: tipo === "NATURAL" ? "150px 1fr auto" : "1fr auto" }, gap: 1 }}>
-        <TextField
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: soloNatural ? "1fr" : tipo === "NATURAL" ? "150px 1fr auto" : "1fr auto" }, gap: 1 }}>
+        {!soloNatural ? <TextField
           select
           label="Tipo de persona"
           value={tipo}
@@ -248,9 +249,9 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false }: Person
         >
           <MenuItem value="NATURAL">Natural</MenuItem>
           <MenuItem value="JURIDICA">Jurídica</MenuItem>
-        </TextField>
+        </TextField> : null}
         {tipo === "NATURAL" ? (
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "110px 1fr", sm: "110px 1fr 100px 90px" }, gap: 1, gridColumn: { xs: "1", sm: "auto" } }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "110px 1fr", sm: "110px 1fr 100px 90px" }, gap: 1, gridColumn: { xs: "1", sm: soloNatural ? "1 / -1" : "auto" } }}>
             <TextField select label="Documento" value={tipoDocumento} onChange={(event) => { setTipoDocumento(event.target.value); cambiarCriterio(); }} size={compact ? "small" : "medium"}>
               <MenuItem value="CI">CI</MenuItem>
               <MenuItem value="PASAPORTE">Pasaporte</MenuItem>

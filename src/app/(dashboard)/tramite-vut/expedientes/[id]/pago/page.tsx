@@ -9,10 +9,11 @@ import { PagoAtencionVut } from '@/features/tramite-vut/components/PagoAtencionV
 
 export const instant = false;
 
-export default async function PagoVutPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PagoVutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ingreso?: string }> }) {
   await exigirModulo(MODULOS.tramitesVutCodigos);
   const { id } = await params;
-  const atencionResultado = await obtenerAtencionVutAction(id);
+  const { ingreso } = await searchParams;
+  const atencionResultado = await obtenerAtencionVutAction(id, ingreso);
   if (!atencionResultado.ok) {
     return <><PageHeader title="Pago" subtitle="Registro del pago de la liquidación VUT." /><Alert severity="error">{atencionResultado.mensaje}</Alert></>;
   }
@@ -26,7 +27,7 @@ export default async function PagoVutPage({ params }: { params: Promise<{ id: st
   }
 
   const [pagoResultado, cuentasResultado] = await Promise.all([
-    obtenerPagoVutAction(id),
+    obtenerPagoVutAction(id, atencion.ingreso_tramite_id),
     listarCuentasBancariasAction({ page: 1, limit: 100, status: 'ACTIVO' }),
   ]);
   if (!pagoResultado.ok) {

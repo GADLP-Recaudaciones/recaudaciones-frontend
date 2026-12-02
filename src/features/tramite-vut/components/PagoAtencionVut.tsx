@@ -59,6 +59,7 @@ export function PagoAtencionVut({
   pagoInicial: PagoVut | null;
 }) {
   const toast = useToast();
+  const consultaIngreso = `?ingreso=${encodeURIComponent(atencion.ingreso_tramite_id)}`;
   const [pago, setPago] = useState(pagoInicial);
   const [cuenta, setCuenta] = useState("");
   const [fecha, setFecha] = useState(hoyLocal);
@@ -87,6 +88,7 @@ export function PagoAtencionVut({
     setError("");
     const resultado = await registrarPagoVutAction({
       tramite_id: atencion.tramite.id,
+      ingreso_tramite_id: atencion.ingreso_tramite_id,
       cuenta_bancaria_id: cuenta,
       monto: Number(monto).toFixed(2),
       fecha,
@@ -129,6 +131,7 @@ export function PagoAtencionVut({
     setError("");
     const registro = await registrarPagoVutAction({
       tramite_id: atencion.tramite.id,
+      ingreso_tramite_id: atencion.ingreso_tramite_id,
       cuenta_bancaria_id: cuenta,
       monto: Number(liquidacion.monto_total).toFixed(2),
       fecha,
@@ -181,7 +184,7 @@ export function PagoAtencionVut({
             const completado = numero < 4;
             const href =
               numero === 5 && pago
-                ? `/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion`
+                ? `/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`
                 : undefined;
             return (
               <Stack
@@ -282,7 +285,7 @@ export function PagoAtencionVut({
               <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 2 }}>
                 <Button
                   component={Link}
-                  href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion`}
+                  href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`}
                   variant="contained"
                 >
                   Continuar a finalización →
@@ -446,7 +449,7 @@ export function PagoAtencionVut({
             >
               <Button
                 component={Link}
-                href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion`}
+                href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
                 variant="outlined"
                 startIcon={<ArrowBackOutlinedIcon />}
               >

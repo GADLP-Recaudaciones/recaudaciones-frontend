@@ -26,6 +26,7 @@ async function listar<T>(
   tipo_relacion?: string,
   padre_id?: string,
   id?: string,
+  arancelGeneralId?: string,
 ): Promise<Pagina<T>> {
   return solicitar<Pagina<T>>(ruta, {
     token,
@@ -43,6 +44,7 @@ async function listar<T>(
           : (parametros.sortBy ?? sortBy),
       sortOrder: parametros.sortOrder ?? sortOrder,
       ...(id ? { id } : {}),
+      ...(arancelGeneralId ? { arancel_general_id: arancelGeneralId } : {}),
     },
   });
 }
@@ -115,6 +117,7 @@ export function listarArancelesDetalle(
   tipo_relacion?: string,
   padre_id?: string,
   id?: string,
+  arancelGeneralId?: string,
 ) {
   return listar<ArancelDetalle>(
     token,
@@ -126,6 +129,7 @@ export function listarArancelesDetalle(
     tipo_relacion,
     padre_id,
     id,
+    arancelGeneralId,
   );
 }
 

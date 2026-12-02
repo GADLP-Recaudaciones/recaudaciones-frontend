@@ -52,10 +52,11 @@ function fecha(valor: string | null | undefined) {
 export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
   const { tramite, servicio, requisitos } = atencion;
   const base = `/tramite-vut/expedientes/${encodeURIComponent(tramite.id)}`;
+  const ciclo = `?ingreso=${encodeURIComponent(atencion.ingreso_tramite_id)}`;
   const estadoActual = ORDEN_ESTADO[tramite.estado_tramite] ?? 0;
   const verificados = requisitos.filter((r: AtencionVut['requisitos'][number]) => r.estado_revision === 'VERIFICADO').length; 
   const siguientePaso = PASOS.find((paso, index) => index > estadoActual && paso.ruta) ?? null;
-  const rutaContinuar = siguientePaso ? `${base}${siguientePaso.ruta}` : base;
+  const rutaContinuar = siguientePaso ? `${base}${siguientePaso.ruta}${ciclo}` : `${base}${ciclo}`;
 
   return (
     <Stack spacing={2}>
@@ -140,7 +141,7 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
                 {paso.ruta && index <= estadoActual + 1 ? (
                   <Button
                     component={Link}
-                    href={`${base}${paso.ruta}`}
+                    href={`${base}${paso.ruta}${ciclo}`}
                     size="small"
                     variant={actual ? 'contained' : 'outlined'}
                     endIcon={<ArrowForwardOutlinedIcon />}

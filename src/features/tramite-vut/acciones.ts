@@ -4,11 +4,11 @@ import { PERMISOS, RUTAS } from '@/features/seguridad/comun/constantes';
 import type { ParametrosListado, ResultadoListado } from '@/features/seguridad/comun/tipos';
 import { ejecutarAccionConDato, ejecutarAccion, ejecutarLectura } from '@/features/seguridad/auth/services/accion-protegida';
 import type { AdjuntoVut, ConceptoLiquidacionVut, LiquidacionVut, LineaLiquidacionVut, RespuestaCrearTramite, ResultadoAtencionVut, ResultadoConceptosLiquidacionVut, ResultadoLiquidacionVut, Tramite } from './tipos';
-import { actualizarRequisitoEntregado, avanzarTramiteVut, crearTramite, generarLiquidacionVut, listarConceptosLiquidacionVut, listarTramitesVut, obtenerAtencionVut, obtenerLiquidacionVut, subirAdjunto } from './services/servicio-tramites';
+import { actualizarRequisitoEntregado, avanzarTramiteVut, crearNuevaLiquidacionVut, crearTramite, generarLiquidacionVut, listarConceptosLiquidacionVut, listarTramitesVut, obtenerAtencionVut, obtenerLiquidacionVut, subirAdjunto } from './services/servicio-tramites';
 import { listarArancelesGeneralesAction as listarArancelesGeneralesCatalogo, obtenerArancelGeneralPorIdAction as obtenerArancelGeneralCatalogo } from '@/features/aranceles/arancel-general/acciones';
 import { listarArancelesDetalleAction as listarDetallesCatalogo } from '@/features/aranceles/detalles/acciones';
 import type { ResultadoAranceles, ResultadoArancelSeleccionado, ResultadoDetallesArancel } from './tipos';
-import { listarPagoVut, registrarPagoVut, simularConfirmacionPagoVut, type CrearPagoVut, type PagoVut } from './services/servicio-pago-vut';
+import { listarPagoVut, listarPagosPorTramiteVut, registrarPagoVut, simularConfirmacionPagoVut, type CrearPagoVut, type PagoVut } from './services/servicio-pago-vut';
 import {
   crearPersonaTramite,
   obtenerResumenPersonasTramite,
@@ -20,8 +20,8 @@ export async function listarTramitesVutAction(params: ParametrosListado): Promis
   return r.ok ? { ok: true, pagina: r.datos } : { ok: false, mensaje: r.mensaje };
 }
 
-export async function obtenerAtencionVutAction(id: string): Promise<ResultadoAtencionVut> {
-  const resultado = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) => obtenerAtencionVut(token, id));
+export async function obtenerAtencionVutAction(id: string, ingresoId?: string): Promise<ResultadoAtencionVut> {
+  const resultado = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) => obtenerAtencionVut(token, id, ingresoId));
   return resultado.ok ? { ok: true, atencion: resultado.datos } : { ok: false, mensaje: resultado.mensaje };
 }
 
@@ -35,7 +35,7 @@ export async function listarConceptosLiquidacionVutAction(ingresoId: string): Pr
   return r.ok ? { ok: true, conceptos: r.datos as ConceptoLiquidacionVut[] } : { ok: false, mensaje: r.mensaje };
 }
 
-export async function generarLiquidacionVutAction(ingresoId: string, conceptos: Pick<LineaLiquidacionVut, 'arancel_detalle_id' | 'cantidad'>[]): Promise<
+export async function generarLiquidacionVutAction(ingresoId: string, conceptos: Pick<LineaLiquidacionVut, 'arancel_detalle_id' | 'cantidad' | 'monto_base' | 'precio_unitario' | 'sub_total'>[]): Promise<
   | { ok: true; liquidacion: LiquidacionVut; mensaje: string }
   | { ok: false; mensaje: string }
 > {
@@ -58,16 +58,44 @@ export async function avanzarTramiteVutAction(
   }, [RUTAS.tramiteVutExpedientes]);
 }
 
-export async function obtenerPagoVutAction(tramiteId: string): Promise<
+export async function obtenerPagoVutAction(
+  tramiteId: string,
+  ingresoId?: string,
+  recuperarUltimoPagoConfirmado = false,
+): Promise<
   | { ok: true; pago: PagoVut | null }
   | { ok: false; mensaje: string }
 > {
   const resultado = await ejecutarLectura(PERMISOS.pagoVer, ({ token }) =>
-    listarPagoVut(token, tramiteId),
+    listarPagoVut(token, tramiteId, 100, ingresoId),
   );
-  return resultado.ok
-    ? { ok: true, pago: resultado.datos.items[0] ?? null }
-    : { ok: false, mensaje: resultado.mensaje };
+  if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
+  const pagoDelIngreso = resultado.datos.items.find((pago) => pago.estado_pago === 'PAGADO');
+  if (pagoDelIngreso || !recuperarUltimoPagoConfirmado) {
+    return { ok: true, pago: pagoDelIngreso ?? resultado.datos.items[0] ?? null };
+  }
+
+  // La tabla pago se relaciona con tramite_id, no con ingreso/liquidación.
+  // Cuando el trámite ya está en FINALIZACION, el último pago PAGADO del
+  // trámite es el que disparó ese avance, aunque el filtro temporal del ciclo
+  // no lo haya recuperado.
+  const pagosTramite = await ejecutarLectura(PERMISOS.pagoVer, ({ token }) =>
+    listarPagosPorTramiteVut(token, tramiteId),
+  );
+  if (!pagosTramite.ok) return { ok: false, mensaje: pagosTramite.mensaje };
+  const ultimoPagoConfirmado = pagosTramite.datos
+    .filter((pago) => pago.estado_pago === 'PAGADO')
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
+  return { ok: true, pago: ultimoPagoConfirmado ?? resultado.datos.items[0] ?? null };
+}
+
+export async function crearNuevaLiquidacionVutAction(tramiteId: string, arancelDetalleId: string) {
+  if (!tramiteId || !arancelDetalleId) return { ok: false as const, mensaje: 'Seleccione un arancel adicional.' };
+  const r = await ejecutarAccionConDato(PERMISOS.tramiteEditar, async ({ token }) => {
+    const ingreso = await crearNuevaLiquidacionVut(token, tramiteId, arancelDetalleId);
+    return { dato: ingreso, mensaje: 'Se inició la nueva liquidación del trámite.' };
+  }, [RUTAS.tramiteVutExpedientes]);
+  return r.ok ? { ok: true as const, ingreso: r.dato, mensaje: r.mensaje } : { ok: false as const, mensaje: r.mensaje };
 }
 
 export async function registrarPagoVutAction(datos: CrearPagoVut): Promise<
@@ -132,8 +160,12 @@ export async function obtenerArancelVutAction(id: string): Promise<ResultadoAran
   return resultado.ok ? { ok: true, arancel: resultado.datos } : { ok: false, mensaje: resultado.mensaje };
 }
 
-export async function listarDetallesArancelVutAction(): Promise<ResultadoDetallesArancel> {
-  const resultado = await listarDetallesCatalogo({ page: 1, limit: 100, status: 'ACTIVO', sortOrder: 'ASC' });
+export async function listarDetallesArancelVutAction(arancelGeneralId: string): Promise<ResultadoDetallesArancel> {
+  if (!arancelGeneralId) return { ok: true, opciones: [] };
+  const resultado = await listarDetallesCatalogo(
+    { page: 1, limit: 100, status: 'ACTIVO', sortOrder: 'ASC', search: '' },
+    { grupo: 'REQUISITOS', arancel_general_id: arancelGeneralId },
+  );
   return resultado.ok ? { ok: true, opciones: resultado.pagina.items } : { ok: false, mensaje: resultado.mensaje };
 }
 
@@ -144,14 +176,15 @@ export async function crearTramiteAction(data: {
   persona_juridica_id?: string;
   fecha_ingreso: string;
   observaciones?: string;
-  /** Representante legal o solicitante distinto al titular. Si se omite, el titular del trámite es la persona indicada arriba. */
-  representante_natural_id?: string;
+  /** Personas naturales que actúan como representantes o solicitantes adicionales. */
+  representantes_naturales_ids?: string[];
 }): Promise<RespuestaCrearTramite> {
   if (!data.tipo_tramite_id || !data.arancel_detalle_id || (!data.persona_natural_id && !data.persona_juridica_id)) {
     return { ok: false, mensaje: 'Seleccione el tipo de atención, el servicio y una persona solicitante.' };
   }
-  if (data.representante_natural_id && data.representante_natural_id === data.persona_natural_id) {
-    return { ok: false, mensaje: 'El representante no puede ser la misma persona que el titular.' };
+  const representantes = [...new Set(data.representantes_naturales_ids ?? [])];
+  if (data.persona_natural_id && representantes.includes(data.persona_natural_id)) {
+    return { ok: false, mensaje: 'El titular no puede repetirse como representante o solicitante adicional.' };
   }
   const r = await ejecutarAccionConDato(PERMISOS.tramiteCrear, async ({ token }) => {
     const tramite = await crearTramite(token, {
@@ -168,10 +201,10 @@ export async function crearTramiteAction(data: {
       persona_juridica_id: data.persona_juridica_id ?? undefined,
       titular: true,
     });
-    // Si hay representante, se registra como no titular.
-    if (data.representante_natural_id) {
+    // Registrar a cada representante o solicitante natural como persona vinculada no titular.
+    for (const representanteId of representantes) {
       await crearPersonaTramite(token, tramite.id, {
-        persona_natural_id: data.representante_natural_id,
+        persona_natural_id: representanteId,
         titular: false,
       });
     }

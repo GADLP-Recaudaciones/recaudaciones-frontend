@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Box,
@@ -32,6 +32,7 @@ import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import { ConfirmDialog } from '@/common/components/ConfirmDialog';
 import { useToast } from '@/common/components/ToastProvider';
 import { generarLiquidacionVutAction } from '../acciones';
+import { calcularArancelAction, tieneConfiguracionArancelAction } from '@/features/aranceles/arancel-calculo/acciones';
 import type {
   AtencionVut,
   ConceptoLiquidacionVut,
@@ -103,6 +104,7 @@ export function LiquidacionAtencionVut({
   conceptos: ConceptoLiquidacionVut[];
 }) {
   const toast = useToast();
+  const consultaIngreso = `?ingreso=${encodeURIComponent(atencion.ingreso_tramite_id)}`;
   const [liquidacion, setLiquidacion] = useState(liquidacionInicial);
   const [lineas, setLineas] = useState(() =>
     crearLineasIniciales(liquidacionInicial, atencion, conceptos),
@@ -113,6 +115,36 @@ export function LiquidacionAtencionVut({
   const [confirmacionAbierta, setConfirmacionAbierta] = useState(false);
   const [impresionAbierta, setImpresionAbierta] = useState(false);
   const [error, setError] = useState('');
+  const [configuracionesCalculo, setConfiguracionesCalculo] = useState<Record<string, 'CONSULTANDO' | 'SI' | 'NO' | 'ERROR'>>({});
+  const [calculosCompletos, setCalculosCompletos] = useState<Record<string, boolean>>({});
+  const [calculandoId, setCalculandoId] = useState<string | null>(null);
+  const [consultandoConcepto, setConsultandoConcepto] = useState(false);
+
+  useEffect(() => {
+    if (liquidacion || !atencion.servicio.id) return;
+    let vigente = true;
+    setConfiguracionesCalculo((actuales) => ({ ...actuales, [atencion.servicio.id]: 'CONSULTANDO' }));
+    void tieneConfiguracionArancelAction(atencion.servicio.id).then((resultado) => {
+      if (!vigente) return;
+      if (!resultado.ok) {
+        setConfiguracionesCalculo((actuales) => ({ ...actuales, [atencion.servicio.id]: 'ERROR' }));
+        toast.error(resultado.mensaje);
+        return;
+      }
+      const permiteCalculo = resultado.datos.permite_calculo;
+      setConfiguracionesCalculo((actuales) => ({ ...actuales, [atencion.servicio.id]: permiteCalculo ? 'SI' : 'NO' }));
+      if (permiteCalculo) {
+        setLineas((actuales) => actuales.map((linea) => linea.arancel_detalle_id === atencion.servicio.id
+          ? { ...linea, monto_base: '', precio_unitario: 0 }
+          : linea));
+      }
+    }).catch(() => {
+      if (!vigente) return;
+      setConfiguracionesCalculo((actuales) => ({ ...actuales, [atencion.servicio.id]: 'ERROR' }));
+      toast.error('No se pudo verificar si el arancel tiene configuración de cálculo.');
+    });
+    return () => { vigente = false; };
+  }, [atencion.servicio.id, liquidacion, toast]);
   const puedeGenerar = atencion.requisitos.every(
     (requisito) => requisito.estado_revision === 'VERIFICADO',
   );
@@ -128,8 +160,18 @@ export function LiquidacionAtencionVut({
       ),
     [lineas],
   );
+  const faltanConfiguraciones = !liquidacion && lineas.some((linea) => {
+    const estado = configuracionesCalculo[linea.arancel_detalle_id];
+    return estado === undefined || estado === 'CONSULTANDO' || estado === 'ERROR';
+  });
+  const faltaCalcular = !liquidacion && lineas.some((linea) =>
+    configuracionesCalculo[linea.arancel_detalle_id] === 'SI' && !calculosCompletos[linea.clave],
+  );
+  const hayConceptosCalculables = lineas.some((linea) =>
+    ['SI', 'CONSULTANDO', 'ERROR'].includes(configuracionesCalculo[linea.arancel_detalle_id] ?? ''),
+  );
 
-  function agregarConcepto() {
+  async function agregarConcepto() {
     const concepto = conceptos.find(
       (item) => item.arancel_detalle_id === arancelSeleccionado,
     );
@@ -151,19 +193,74 @@ export function LiquidacionAtencionVut({
       toast.error('La cantidad debe ser un número entero mayor a cero.');
       return;
     }
+    setConsultandoConcepto(true);
+    let configuracion: Awaited<ReturnType<typeof tieneConfiguracionArancelAction>>;
+    try {
+      configuracion = await tieneConfiguracionArancelAction(concepto.arancel_detalle_id);
+    } catch {
+      toast.error('No se pudo verificar la configuración de cálculo del arancel.');
+      setConsultandoConcepto(false);
+      return;
+    }
+    setConsultandoConcepto(false);
+    if (!configuracion.ok) { toast.error(configuracion.mensaje); return; }
+    const permiteCalculo = configuracion.datos.permite_calculo;
+    const clave = `nuevo-${Date.now()}-${lineas.length}`;
+    setConfiguracionesCalculo((actuales) => ({ ...actuales, [concepto.arancel_detalle_id]: permiteCalculo ? 'SI' : 'NO' }));
+    setCalculosCompletos((actuales) => ({ ...actuales, [clave]: !permiteCalculo }));
     setLineas((actuales) => [
       ...actuales,
       {
-        clave: `nuevo-${Date.now()}-${actuales.length}`,
+        clave,
         arancel_detalle_id: concepto.arancel_detalle_id,
         nro_arancel: concepto.nro_arancel,
         descripcion: concepto.descripcion,
         cantidad: cantidadNueva,
-        precio_unitario: Number(concepto.monto),
+        monto_base: permiteCalculo ? '' : null,
+        precio_unitario: permiteCalculo ? 0 : Number(concepto.monto),
       },
     ]);
     setArancelSeleccionado('');
     setCantidadNueva(1);
+  }
+
+  async function calcularLinea(linea: LineaEdicion) {
+    const base = Number(linea.monto_base);
+    if (linea.monto_base === '' || !Number.isFinite(base) || base < 0) {
+      toast.error('Ingrese un monto base válido para calcular el arancel.');
+      return;
+    }
+    setCalculandoId(linea.clave);
+    let resultado: Awaited<ReturnType<typeof calcularArancelAction>>;
+    try {
+      resultado = await calcularArancelAction({
+        arancel_detalle_id: linea.arancel_detalle_id,
+        monto_contrato: base,
+      });
+    } catch {
+      setCalculandoId(null);
+      setCalculosCompletos((actuales) => ({ ...actuales, [linea.clave]: false }));
+      toast.error('No se pudo calcular el importe. Intente nuevamente.');
+      return;
+    }
+    setCalculandoId(null);
+    if (!resultado.ok) {
+      setCalculosCompletos((actuales) => ({ ...actuales, [linea.clave]: false }));
+      toast.error(resultado.mensaje);
+      return;
+    }
+    setLineas((actuales) => actuales.map((item) => item.clave === linea.clave
+      ? { ...item, precio_unitario: resultado.datos.monto_a_pagar }
+      : item));
+    setCalculosCompletos((actuales) => ({ ...actuales, [linea.clave]: true }));
+    toast.success(`Importe calculado: Bs ${moneda(resultado.datos.monto_a_pagar)} por unidad.`);
+  }
+
+  function cambiarMontoBase(clave: string, valor: string) {
+    setLineas((actuales) => actuales.map((linea) => linea.clave === clave
+      ? { ...linea, monto_base: valor, precio_unitario: 0 }
+      : linea));
+    setCalculosCompletos((actuales) => ({ ...actuales, [clave]: false }));
   }
 
   function cambiarCantidad(clave: string, cantidad: number) {
@@ -179,9 +276,12 @@ export function LiquidacionAtencionVut({
     setError('');
     const resultado = await generarLiquidacionVutAction(
       atencion.ingreso_tramite_id,
-      lineas.map(({ arancel_detalle_id, cantidad }) => ({
+      lineas.map(({ arancel_detalle_id, cantidad, monto_base, precio_unitario }) => ({
         arancel_detalle_id,
         cantidad: Number(cantidad),
+        monto_base: Number(monto_base ?? 0),
+        precio_unitario: Number(precio_unitario),
+        sub_total: Math.round(Number(precio_unitario) * Number(cantidad) * 100) / 100,
       })),
     );
     setGenerando(false);
@@ -219,10 +319,20 @@ export function LiquidacionAtencionVut({
       toast.error('Agregue conceptos y verifique que cada cantidad sea válida.');
       return;
     }
+    if (faltanConfiguraciones) {
+      toast.error('Espere a que se verifique la configuración de cálculo de cada arancel.');
+      return;
+    }
+    if (faltaCalcular) {
+      toast.error('Calcule el importe de cada arancel que tenga configuración antes de generar la liquidación.');
+      return;
+    }
     setConfirmacionAbierta(true);
   }
 
   const fechaRecepcion = fechaVisible(atencion.tramite.fecha_ingreso);
+  const configuracionServicio = configuracionesCalculo[atencion.servicio.id];
+  const lineaServicio = lineas.find((linea) => linea.arancel_detalle_id === atencion.servicio.id);
 
   return (
     <>
@@ -244,7 +354,7 @@ export function LiquidacionAtencionVut({
               const completado = numero < 3;
               const activo = numero === 3;
               const href = numero === 4 && liquidacion
-                ? `/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/pago`
+                ? `/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/pago${consultaIngreso}`
                 : undefined;
               return (
                 <Stack
@@ -288,7 +398,7 @@ export function LiquidacionAtencionVut({
           <Divider sx={{ my: 1.5 }} />
           <Button
             component={Link}
-            href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}`}
+            href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}${consultaIngreso}`}
             size="small"
             startIcon={<ArrowBackOutlinedIcon />}
           >
@@ -331,8 +441,12 @@ export function LiquidacionAtencionVut({
                 <Typography>{atencion.servicio.nro_arancel} · {atencion.servicio.descripcion}</Typography>
               </Box>
               <Box>
-                <Typography variant="caption" color="text.secondary">TARIFA POR UNIDAD</Typography>
-                <Typography>Bs {moneda(conceptoActual?.monto ?? atencion.servicio.monto ?? 0)} / Servicio</Typography>
+                <Typography variant="caption" color="text.secondary">{configuracionServicio === 'SI' ? 'CÁLCULO POR UNIDAD' : 'TARIFA POR UNIDAD'}</Typography>
+                <Typography>
+                  {configuracionServicio === 'CONSULTANDO' ? 'Verificando cálculo…' : configuracionServicio === 'SI'
+                    ? calculosCompletos[lineaServicio?.clave ?? ''] ? `Bs ${moneda(lineaServicio?.precio_unitario ?? 0)} / Servicio` : 'Ingrese la base para calcular'
+                    : `Bs ${moneda(conceptoActual?.monto ?? atencion.servicio.monto ?? 0)} / Servicio`}
+                </Typography>
               </Box>
               <Box>
                 <Typography variant="caption" color="text.secondary">FECHA DE RECEPCIÓN</Typography>
@@ -351,7 +465,7 @@ export function LiquidacionAtencionVut({
                   Conceptos de la liquidación
                 </Typography>
                 <Typography color="text.secondary">
-                  Agregue los aranceles que correspondan y revise cantidades y subtotales.
+                  Agregue los aranceles que correspondan. Para los configurados, ingrese la base y calcule el importe; el subtotal se multiplica por la cantidad.
                 </Typography>
               </Box>
               <Chip label={liquidacion ? liquidacion.nro_liquidacion : 'Borrador'} color={liquidacion ? 'success' : 'warning'} />
@@ -365,7 +479,7 @@ export function LiquidacionAtencionVut({
             ) : null}
             {!conceptos.length && !liquidacion ? (
               <Alert severity="warning" sx={{ mt: 2 }}>
-                No hay otros aranceles con tarifa vigente disponibles para agregar.
+                El arancel seleccionado en la solicitud no tiene aranceles hijos tipo VALORES con tarifa vigente para agregar.
               </Alert>
             ) : null}
 
@@ -398,8 +512,8 @@ export function LiquidacionAtencionVut({
                   value={cantidadNueva}
                   onChange={(event) => setCantidadNueva(Number(event.target.value))}
                 />
-                <Button variant="outlined" startIcon={<AddOutlinedIcon />} onClick={agregarConcepto} disabled={!conceptos.length}>
-                  Agregar concepto
+                <Button variant="outlined" startIcon={<AddOutlinedIcon />} onClick={() => void agregarConcepto()} disabled={!conceptos.length || consultandoConcepto}>
+                  {consultandoConcepto ? 'Verificando…' : 'Agregar concepto'}
                 </Button>
               </Box>
             ) : null}
@@ -411,8 +525,10 @@ export function LiquidacionAtencionVut({
                     <TableRow>
                       <TableCell>Concepto</TableCell>
                       <TableCell sx={{ minWidth: 130 }}>Cantidad</TableCell>
+                      {hayConceptosCalculables ? <TableCell sx={{ minWidth: 210 }}>Monto base</TableCell> : null}
                       <TableCell>Precio</TableCell>
                       <TableCell>Subtotal</TableCell>
+                      {hayConceptosCalculables && !liquidacion ? <TableCell>Calcular</TableCell> : null}
                       {!liquidacion ? <TableCell align="right">Acciones</TableCell> : null}
                     </TableRow>
                   </TableHead>
@@ -431,8 +547,38 @@ export function LiquidacionAtencionVut({
                             />
                           )}
                         </TableCell>
+                        {hayConceptosCalculables ? (
+                          <TableCell>
+                            {configuracionesCalculo[linea.arancel_detalle_id] === 'SI' && !liquidacion ? (
+                              <TextField
+                                size="small"
+                                type="number"
+                                label="Monto base"
+                                slotProps={{ htmlInput: { min: 0, step: 0.01 } }}
+                                value={linea.monto_base ?? ''}
+                                disabled={calculandoId === linea.clave}
+                                onChange={(event) => cambiarMontoBase(linea.clave, event.target.value)}
+                                helperText="Base usada por la fórmula"
+                              />
+                            ) : configuracionesCalculo[linea.arancel_detalle_id] === 'CONSULTANDO' ? 'Verificando…' : '—'}
+                          </TableCell>
+                        ) : null}
                         <TableCell>Bs {moneda(linea.precio_unitario)}</TableCell>
                         <TableCell>Bs {moneda(Number(linea.precio_unitario) * Number(linea.cantidad))}</TableCell>
+                        {hayConceptosCalculables && !liquidacion ? (
+                          <TableCell>
+                            {configuracionesCalculo[linea.arancel_detalle_id] === 'SI' ? (
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                onClick={() => void calcularLinea(linea)}
+                                disabled={calculandoId !== null || !String(linea.monto_base ?? '').trim()}
+                              >
+                                {calculandoId === linea.clave ? 'Calculando…' : calculosCompletos[linea.clave] ? 'Recalcular' : 'Calcular'}
+                              </Button>
+                            ) : configuracionesCalculo[linea.arancel_detalle_id] === 'CONSULTANDO' ? '—' : 'Tarifa'}
+                          </TableCell>
+                        ) : null}
                         {!liquidacion ? (
                           <TableCell align="right">
                             <Button color="inherit" size="small" onClick={() => setLineas((actuales) => actuales.filter((item) => item.clave !== linea.clave))}>
@@ -465,7 +611,7 @@ export function LiquidacionAtencionVut({
             <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
               <Button
                 component={Link}
-                href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}`}
+                href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}${consultaIngreso}`}
                 startIcon={<ArrowBackOutlinedIcon />}
               >
                 Volver a documentos
@@ -481,7 +627,7 @@ export function LiquidacionAtencionVut({
                     </Button>
                     <Button
                       component={Link}
-                      href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/pago`}
+                      href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/pago${consultaIngreso}`}
                       variant="contained"
                     >
                       Continuar al pago →
@@ -491,7 +637,7 @@ export function LiquidacionAtencionVut({
                   <Button
                     variant="contained"
                     onClick={solicitarGeneracion}
-                    disabled={!puedeGenerar || generando || !lineas.length}
+                    disabled={!puedeGenerar || generando || !lineas.length || faltanConfiguraciones || faltaCalcular}
                     startIcon={<ReceiptLongOutlinedIcon />}
                   >
                     Generar liquidación

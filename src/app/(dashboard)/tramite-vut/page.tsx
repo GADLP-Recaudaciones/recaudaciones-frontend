@@ -10,6 +10,7 @@ export const instant = false;
 const SECCIONES = [
   {
     href: RUTAS.tramiteVutAtencion,
+    reiniciarFormulario: true,
     title: 'Iniciar atención VUT',
     description: 'Registre la solicitud, el servicio arancelario y la persona solicitante.',
     icon: <AssignmentTurnedInOutlinedIcon fontSize="large" />,

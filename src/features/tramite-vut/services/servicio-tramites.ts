@@ -43,8 +43,18 @@ export function avanzarTramiteVut(
   );
 }
 
-export function obtenerAtencionVut(token: string, id: string) {
-  return solicitar<AtencionVut>(`/tramites/${encodeURIComponent(id)}/atencion`, { token });
+export function obtenerAtencionVut(token: string, id: string, ingresoId?: string) {
+  return solicitar<AtencionVut>(`/tramites/${encodeURIComponent(id)}/atencion`, {
+    token,
+    query: ingresoId ? { ingreso_id: ingresoId } : undefined,
+  });
+}
+
+export function crearNuevaLiquidacionVut(token: string, tramiteId: string, arancelDetalleId: string) {
+  return solicitar<{ tramite_id: string; ingreso_tramite_id: string; arancel_detalle_id: string; estado_tramite: string }>(
+    `/tramite-vut/ingresos/${encodeURIComponent(tramiteId)}/nueva-liquidacion`,
+    { method: 'POST', token, body: { arancel_detalle_id: arancelDetalleId } },
+  );
 }
 
 export function actualizarRequisitoEntregado(
@@ -74,7 +84,7 @@ export function listarConceptosLiquidacionVut(token: string, ingresoId: string) 
   return solicitar<ConceptoLiquidacionVut[]>(`/ingresos-tramite/${encodeURIComponent(ingresoId)}/liquidacion/conceptos`, { token });
 }
 
-export function generarLiquidacionVut(token: string, ingresoId: string, conceptos: Pick<LineaLiquidacionVut, 'arancel_detalle_id' | 'cantidad'>[]) {
+export function generarLiquidacionVut(token: string, ingresoId: string, conceptos: Pick<LineaLiquidacionVut, 'arancel_detalle_id' | 'cantidad' | 'monto_base' | 'precio_unitario' | 'sub_total'>[]) {
   return solicitar<LiquidacionVut>(`/ingresos-tramite/${encodeURIComponent(ingresoId)}/liquidacion`, {
     method: 'POST',
     token,

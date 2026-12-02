@@ -7,6 +7,7 @@ export type { PagoVut } from './services/servicio-pago-vut';
 export interface AtencionVut {
   tramite: Tramite;
   ingreso_tramite_id: string;
+  servicio_origen_id: string;
   servicio: {
     id: string;
     nro_arancel: string;
@@ -56,6 +57,7 @@ export interface LineaLiquidacionVut {
   nro_arancel: string;
   descripcion: string;
   cantidad: number;
+  monto_base?: string | number | null;
   precio_unitario: string | number;
   sub_total?: string | number;
 }

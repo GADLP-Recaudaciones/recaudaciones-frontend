@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Alert, Box, Button, Card, CardActionArea, CardContent, Checkbox, CircularProgress, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, Card, CardActionArea, CardContent, Checkbox, Chip, CircularProgress, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material';
 import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import { useToast } from '@/common/components/ToastProvider';
@@ -25,12 +25,13 @@ export function SolicitudTramiteVut() {
   const [tipoId, setTipoId] = useState('');
   const [aranceles, setAranceles] = useState<ArancelGeneral[]>([]);
   const [detalles, setDetalles] = useState<ArancelDetalle[]>([]);
+  const [cargandoDetalles, setCargandoDetalles] = useState(false);
   const [arancelGeneralId, setArancelGeneralId] = useState('');
   const [arancelDetalleId, setArancelDetalleId] = useState('');
-  const [busquedaServicio, setBusquedaServicio] = useState('');
   const [persona, setPersona] = useState<PersonaSeleccionada | null>(null);
   const [esRepresentante, setEsRepresentante] = useState(false);
-  const [representante, setRepresentante] = useState<PersonaSeleccionada | null>(null);
+  const [representantes, setRepresentantes] = useState<PersonaSeleccionada[]>([]);
+  const [agregandoRepresentante, setAgregandoRepresentante] = useState(false);
   const [fecha, setFecha] = useState(fechaLocalActual);
   const [observaciones, setObservaciones] = useState('');
   const [error, setError] = useState('');
@@ -40,9 +41,9 @@ export function SolicitudTramiteVut() {
 
   useEffect(() => {
     let vigente = true;
-    void Promise.all([listarTiposTramiteAction('VUT'), listarArancelesVutAction(), listarDetallesArancelVutAction()]).then(([resultadoTipos, resultadoAranceles, resultadoDetalles]) => {
+    void Promise.all([listarTiposTramiteAction('VUT'), listarArancelesVutAction()]).then(([resultadoTipos, resultadoAranceles]) => {
       if (!vigente) return;
-      const errorCarga = [resultadoTipos, resultadoAranceles, resultadoDetalles].find((resultado) => !resultado.ok);
+      const errorCarga = [resultadoTipos, resultadoAranceles].find((resultado) => !resultado.ok);
       if (errorCarga && !errorCarga.ok) setError(errorCarga.mensaje);
       else {
         if (resultadoTipos.ok) {
@@ -51,7 +52,6 @@ export function SolicitudTramiteVut() {
           if (tiposVut.length === 1) setTipoId(tiposVut[0].id);
         }
         if (resultadoAranceles.ok) setAranceles(resultadoAranceles.opciones);
-        if (resultadoDetalles.ok) setDetalles(resultadoDetalles.opciones);
         setError('');
       }
       setCargando(false);
@@ -65,18 +65,35 @@ export function SolicitudTramiteVut() {
   }, [version]);
 
   const detallesVisibles = useMemo(() => detalles.filter((detalle) =>
-    detalle.arancel_general_id === arancelGeneralId &&
-    (!busquedaServicio.trim() || `${detalle.nro_arancel} ${detalle.descripcion}`.toLocaleLowerCase().includes(busquedaServicio.trim().toLocaleLowerCase())),
-  ), [arancelGeneralId, busquedaServicio, detalles]);
+    detalle.arancel_general_id === arancelGeneralId && detalle.grupo?.trim().toLocaleUpperCase() === 'REQUISITOS',
+  ), [arancelGeneralId, detalles]);
   const detalleSeleccionado = detalles.find((detalle) => detalle.id === arancelDetalleId);
+
+  async function seleccionarArancelGeneral(arancel: ArancelGeneral | null) {
+    setArancelGeneralId(arancel?.id ?? '');
+    setArancelDetalleId('');
+    setDetalles([]);
+    setError('');
+    if (!arancel) return;
+    setCargandoDetalles(true);
+    try {
+      const resultado = await listarDetallesArancelVutAction(arancel.id);
+      if (!resultado.ok) setError(resultado.mensaje);
+      else setDetalles(resultado.opciones);
+    } catch {
+      setError('No se pudieron cargar los requisitos del arancel seleccionado.');
+    } finally {
+      setCargandoDetalles(false);
+    }
+  }
 
   async function registrar() {
         if (!tipoId || !fecha || !arancelGeneralId || !arancelDetalleId || !persona) {
       setError('Complete el tipo de atención, fecha, servicio y titular.');
       return;
     }
-    if (esRepresentante && !representante) {
-      setError('Indique el representante legal o solicitante distinto al titular.');
+    if (esRepresentante && representantes.length === 0) {
+      setError('Agregue al menos una persona natural como representante o solicitante.');
       return;
     }
     setGuardando(true);
@@ -88,7 +105,7 @@ export function SolicitudTramiteVut() {
       persona_juridica_id: persona.tipo === 'JURIDICA' ? persona.id : undefined,
       fecha_ingreso: fecha,
       observaciones: observaciones.trim() || undefined,
-      representante_natural_id: esRepresentante && representante ? representante.id : undefined,
+      representantes_naturales_ids: esRepresentante ? representantes.map(({ id }) => id) : [],
     });
     setGuardando(false);
     if (!resultado.ok) {
@@ -121,15 +138,26 @@ export function SolicitudTramiteVut() {
             ) : <Alert severity="warning" sx={{ mb: 2 }}>No hay tipos de atención configurados.</Alert>}
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
               <TextField required type="date" label="Fecha de recepción" value={fecha} onChange={(event) => setFecha(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-              <TextField select required label="Arancel general" value={arancelGeneralId} onChange={(event) => { setArancelGeneralId(event.target.value); setArancelDetalleId(''); setBusquedaServicio(''); }}>
-                <MenuItem value=""><em>Seleccione el grupo de aranceles</em></MenuItem>
-                {aranceles.map((arancel) => <MenuItem key={arancel.id} value={arancel.id}>{arancel.nombre}</MenuItem>)}
-              </TextField>
-              <TextField label="Buscar arancel detallado" value={busquedaServicio} onChange={(event) => setBusquedaServicio(event.target.value)} disabled={!arancelGeneralId} helperText="Puede escribir el número o parte de la descripción." />
-              <TextField select required label="Arancel detallado / servicio" value={arancelDetalleId} onChange={(event) => setArancelDetalleId(event.target.value)} disabled={!arancelGeneralId}>
-                <MenuItem value=""><em>{arancelGeneralId ? 'Seleccione el servicio' : 'Primero seleccione el arancel general'}</em></MenuItem>
-                {detallesVisibles.map((detalle) => <MenuItem key={detalle.id} value={detalle.id}>{detalle.nro_arancel} · {detalle.descripcion}</MenuItem>)}
-              </TextField>
+              <Autocomplete
+                options={aranceles}
+                value={aranceles.find((arancel) => arancel.id === arancelGeneralId) ?? null}
+                onChange={(_, arancel) => { void seleccionarArancelGeneral(arancel); }}
+                getOptionLabel={(arancel) => arancel.nombre}
+                isOptionEqualToValue={(opcion, valor) => opcion.id === valor.id}
+                renderInput={(params) => <TextField {...params} required label="Arancel general" placeholder="Buscar arancel general…" />}
+              />
+              <Autocomplete
+                options={detallesVisibles}
+                value={detallesVisibles.find((detalle) => detalle.id === arancelDetalleId) ?? null}
+                onChange={(_, detalle) => setArancelDetalleId(detalle?.id ?? '')}
+                getOptionLabel={(detalle) => `${detalle.nro_arancel} · ${detalle.descripcion}`}
+                isOptionEqualToValue={(opcion, valor) => opcion.id === valor.id}
+                groupBy={(detalle) => detalle.grupo}
+                disabled={!arancelGeneralId}
+                loading={cargandoDetalles}
+                noOptionsText={arancelGeneralId ? 'No hay detalles del grupo REQUISITOS para este arancel.' : 'Primero seleccione el arancel general.'}
+                renderInput={(params) => <TextField {...params} required label="Arancel detallado / requisito" placeholder="Buscar por número o descripción…" helperText={cargandoDetalles ? 'Cargando requisitos…' : 'Se muestran los detalles del grupo REQUISITOS.'} />}
+              />
             </Box>
             {detalleSeleccionado ? <Alert severity="info" sx={{ mt: 2 }}>Servicio seleccionado: {detalleSeleccionado.descripcion}{detalleSeleccionado.monto != null ? ` · Bs ${detalleSeleccionado.monto}` : ''}</Alert> : null}
             {aranceles.length === 0 ? <Alert severity="warning" sx={{ mt: 2 }}>No hay aranceles generales activos disponibles.</Alert> : null}
@@ -155,7 +183,7 @@ export function SolicitudTramiteVut() {
                       </Typography>
                     </Box>
                   </Stack>
-                  <Button variant="outlined" onClick={() => { setPersona(null); setEsRepresentante(false); setRepresentante(null); }}>Cambiar persona</Button>
+                  <Button variant="outlined" onClick={() => { setPersona(null); setEsRepresentante(false); setRepresentantes([]); setAgregandoRepresentante(false); }}>Cambiar persona</Button>
                 </Stack>
               </Paper>
             ) : (
@@ -167,26 +195,38 @@ export function SolicitudTramiteVut() {
 
             <FormControlLabel
               sx={{ mt: 2 }}
-              control={<Checkbox checked={esRepresentante} onChange={(event) => { setEsRepresentante(event.target.checked); if (!event.target.checked) setRepresentante(null); }} />}
-              label="El trámite será presentado por un representante legal o solicitante distinto al titular"
+              control={<Checkbox checked={esRepresentante} onChange={(event) => { setEsRepresentante(event.target.checked); if (event.target.checked) setAgregandoRepresentante(true); else { setRepresentantes([]); setAgregandoRepresentante(false); } }} />}
+              label="Agregar representantes o solicitantes adicionales (personas naturales)"
             />
 
             {esRepresentante ? (
               <Box sx={{ mt: 1.5 }}>
-                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 700 }}>Representante / solicitante</Typography>
-                {representante ? (
-                  <Paper variant="outlined" sx={{ p: 1.75, borderColor: 'info.main', bgcolor: 'action.hover' }}>
-                    <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 1.5 }}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                  <Box>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Representantes / solicitantes</Typography>
+                    <Typography variant="caption" color="text.secondary">Agregue una o más personas naturales.</Typography>
+                  </Box>
+                  {!agregandoRepresentante ? <Button variant="outlined" onClick={() => setAgregandoRepresentante(true)}>Agregar persona</Button> : null}
+                </Stack>
+                <Stack spacing={1}>
+                  {representantes.map((representante) => (
+                    <Paper key={representante.id} variant="outlined" sx={{ p: 1.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                       <Box>
                         <Typography sx={{ fontWeight: 700 }}>{representante.nombre}</Typography>
-                        <Typography variant="body2" color="text.secondary">{representante.tipo === 'NATURAL' ? 'Persona natural' : 'Persona jurídica'} · {representante.documento}</Typography>
+                        <Typography variant="body2" color="text.secondary">Persona natural · {representante.documento}</Typography>
                       </Box>
-                      <Button variant="outlined" onClick={() => setRepresentante(null)}>Cambiar representante</Button>
-                    </Stack>
-                  </Paper>
-                ) : (
-                  <PersonaCatalogoPicker compact onSeleccionar={setRepresentante} />
-                )}
+                      <Chip label="Quitar" onDelete={() => setRepresentantes((actuales) => actuales.filter(({ id }) => id !== representante.id))} />
+                    </Paper>
+                  ))}
+                  {agregandoRepresentante ? <PersonaCatalogoPicker soloNatural compact onSeleccionar={(seleccionada) => {
+                    if (seleccionada.id === persona?.id || representantes.some(({ id }) => id === seleccionada.id)) {
+                      toast.error('Esta persona ya está seleccionada como titular o representante.');
+                      return;
+                    }
+                    setRepresentantes((actuales) => [...actuales, seleccionada]);
+                    setAgregandoRepresentante(false);
+                  }} /> : null}
+                </Stack>
               </Box>
             ) : null}
           </Paper>

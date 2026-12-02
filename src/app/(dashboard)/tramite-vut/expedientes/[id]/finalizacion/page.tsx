@@ -14,18 +14,21 @@ function moneda(valor: string) {
   return new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(valor) || 0);
 }
 
-export default async function FinalizacionVutPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function FinalizacionVutPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ingreso?: string }> }) {
   await exigirModulo(MODULOS.tramitesVutCodigos);
   const { id } = await params;
-  const atencionResultado = await obtenerAtencionVutAction(id);
+  const { ingreso } = await searchParams;
+  const atencionResultado = await obtenerAtencionVutAction(id, ingreso);
   if (!atencionResultado.ok) {
     return <><PageHeader title="Finalización" subtitle="Cierre del flujo de atención VUT." /><Alert severity="error">{atencionResultado.mensaje}</Alert></>;
   }
   const atencion = atencionResultado.atencion;
-  const [liquidacionResultado, pagoResultado] = await Promise.all([
-    obtenerLiquidacionVutAction(atencion.ingreso_tramite_id),
-    obtenerPagoVutAction(id),
-  ]);
+  const liquidacionResultado = await obtenerLiquidacionVutAction(atencion.ingreso_tramite_id);
+  const pagoResultado = await obtenerPagoVutAction(
+    id,
+    atencion.ingreso_tramite_id,
+    ['FINALIZACION', 'CONCLUIDO'].includes(atencion.tramite.estado_tramite),
+  );
   if (!liquidacionResultado.ok || !liquidacionResultado.liquidacion || !pagoResultado.ok || !pagoResultado.pago) {
     const mensaje = !liquidacionResultado.ok
       ? liquidacionResultado.mensaje

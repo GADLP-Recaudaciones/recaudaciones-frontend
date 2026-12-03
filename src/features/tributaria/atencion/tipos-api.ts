@@ -1,6 +1,7 @@
 export interface TipoTramiteAtencion {
   id: string;
   nombre: string;
+  descripcion?: string | null;
   grupo: "TRIBUTARIO";
   estado: string;
 }

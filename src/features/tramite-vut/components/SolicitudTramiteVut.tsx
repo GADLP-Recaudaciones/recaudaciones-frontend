@@ -114,6 +114,7 @@ export function SolicitudTramiteVut() {
   const detalleSeleccionado = detalles.find(
     (detalle) => detalle.id === arancelDetalleId,
   );
+  const pasos = ["Solicitud y persona", "Documentos", "Liquidación", "Pago", "Finalización"];
 
   async function seleccionarArancelGeneral(arancel: ArancelGeneral | null) {
     setArancelGeneralId(arancel?.id ?? "");
@@ -178,7 +179,30 @@ export function SolicitudTramiteVut() {
   }
 
   return (
-    <Stack spacing={2}>
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "230px minmax(0, 1fr)" }, gap: 2 }}>
+      <Paper variant="outlined" sx={{ p: 1.5, alignSelf: "start", borderRadius: 2 }}>
+        <Typography sx={{ mb: 1, px: 0.5, fontWeight: 700 }}>Pasos de esta atención</Typography>
+        <Stack spacing={0.25}>
+          {pasos.map((paso, index) => (
+            <Button
+              key={paso}
+              disabled={index > 0 || guardando}
+              variant={index === 0 ? "contained" : "text"}
+              color={index === 0 ? "primary" : "inherit"}
+              startIcon={<Box component="span" sx={{ fontSize: 12, width: 18 }}>{index + 1}</Box>}
+              sx={{ justifyContent: "flex-start", textAlign: "left", minHeight: 38, px: 1, textTransform: "none" }}
+            >
+              {paso}
+            </Button>
+          ))}
+        </Stack>
+      </Paper>
+
+      <Box sx={{ minWidth: 0 }}>
+      <Typography variant="overline" color="primary.main" sx={{ fontWeight: 800 }}>PASO 1 DE 5</Typography>
+      <Typography variant="h5" sx={{ mb: 0.25, fontWeight: 750 }}>Solicitud y persona</Typography>
+      <Typography color="text.secondary" sx={{ mb: 1.5 }}>Complete la solicitud para registrar el trámite e iniciar la atención VUT.</Typography>
+      <Stack spacing={2}>
       {error ? (
         <Alert
           severity="error"
@@ -557,9 +581,10 @@ export function SolicitudTramiteVut() {
                 gap: 1,
               }}
             >
-              <Button href="/tramite-vut" color="inherit">
-                Cancelar
-              </Button>
+              <Button href="/tramite-vut" color="inherit">Cancelar</Button>
+              <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
+                Complete la solicitud para continuar a documentos.
+              </Typography>
               <Button
                 variant="contained"
                 onClick={() => void registrar()}
@@ -576,12 +601,14 @@ export function SolicitudTramiteVut() {
               >
                 {guardando
                   ? "Registrando atención…"
-                  : "Registrar e iniciar atención"}
+                  : "Siguiente paso →"}
               </Button>
             </Stack>
           </Paper>
         </>
       )}
-    </Stack>
+      </Stack>
+      </Box>
+    </Box>
   );
 }

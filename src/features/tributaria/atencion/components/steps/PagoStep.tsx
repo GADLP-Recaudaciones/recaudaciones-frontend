@@ -16,6 +16,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useToast } from "@/common/components/ToastProvider";
+import { DateField } from "@/common/components/DateField";
 import { useToastError } from "../../hooks/useToastError";
 import { listarCuentasBancariasAction } from "@/features/catalogos/cuentas-bancarias/acciones";
 import type { CuentaBancaria } from "@/features/catalogos/cuentas-bancarias/tipos";
@@ -287,7 +288,7 @@ export function PagoStep({
             <TextField select required label="Cuenta bancaria destino" value={cuenta} onChange={(event) => setCuenta(event.target.value)}>
               {cuentas.map((item) => <MenuItem key={item.id} value={item.id}>{item.nro_cuenta} · {item.nombre_cuenta}</MenuItem>)}
             </TextField>
-            <TextField required type="date" label="Fecha de pago" value={fecha} onChange={(event) => setFecha(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+            <DateField required label="Fecha de pago" value={fecha} onChange={setFecha} />
             {modoPago === "MANUAL" ? <>
               <TextField required type="number" label="Monto pagado (Bs)" value={monto} onChange={(event) => setMonto(event.target.value)} slotProps={{ htmlInput: { min: 0.01, step: "0.01" } }} />
               <TextField label="N.º de comprobante" value={comprobante} onChange={(event) => setComprobante(event.target.value)} />

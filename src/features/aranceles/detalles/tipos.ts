@@ -36,8 +36,6 @@ export interface ArancelDetalle {
   id: string;
   arancel_general_id: string;
   arancel_general: string;
-  unidad_ejecutora_id: string;
-  unidad_ejecutora: string;
 
   nro_arancel: string;
   grupo: string;
@@ -55,7 +53,6 @@ export interface ArancelDetalle {
 
 export interface ArancelDetalleDto {
   arancel_general_id: string;
-  unidad_ejecutora_id: string;
   nro_arancel: string;
   descripcion: string;
   monto_variable: boolean;

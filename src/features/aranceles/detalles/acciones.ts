@@ -99,7 +99,6 @@ export async function crearArancelDetalleAction(
 
   const datos = {
     arancel_general_id: texto(valores.arancel_general_id),
-    unidad_ejecutora_id: texto(valores.unidad_ejecutora_id),
     nro_arancel: texto(valores.nro_arancel),
     grupo: texto(valores.grupo),
     descripcion: texto(valores.descripcion),
@@ -107,11 +106,7 @@ export async function crearArancelDetalleAction(
     monto: valores.monto_variable === true ? obtenerMonto(valores.monto) : null,
   };
 
-  if (
-    !datos.arancel_general_id ||
-    !datos.unidad_ejecutora_id ||
-    !datos.nro_arancel
-  ) {
+  if (!datos.arancel_general_id || !datos.nro_arancel) {
     return {
       ok: false,
       mensaje:
@@ -152,7 +147,6 @@ export async function actualizarArancelDetalleAction(
 
   const datos = {
     arancel_general_id: texto(valores.arancel_general_id),
-    unidad_ejecutora_id: texto(valores.unidad_ejecutora_id),
     nro_arancel: texto(valores.nro_arancel),
     grupo: texto(valores.grupo),
     descripcion: texto(valores.descripcion),

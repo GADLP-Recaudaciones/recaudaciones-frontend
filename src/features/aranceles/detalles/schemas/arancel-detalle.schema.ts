@@ -5,7 +5,6 @@ import { idRequerido, textoRequerido } from "@/features/shared/schemas/zod";
 export const arancelDetalleSchema = z
   .object({
     arancel_general_id: idRequerido("El arancel general"),
-    unidad_ejecutora_id: idRequerido("La unidad ejecutora"),
 
     nro_arancel: textoRequerido("El número de arancel", 50),
     grupo: textoRequerido("El grupo del detalle de arancel", 50),

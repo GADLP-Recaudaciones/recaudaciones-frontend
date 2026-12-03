@@ -33,11 +33,14 @@ export function useListadoSeguridad<T extends { id: string }>(
     sortOrder: sortOrderInicial,
   };
 
-  const [parametros, setParametros] = useState<ParametrosListado>({
+  // Inicialización perezosa: al montarse el componente se crea un estado nuevo
+  // y limpio, evitando que Next.js o React reutilicen la memoria de la búsqueda.
+  const [parametros, setParametros] = useState<ParametrosListado>(() => ({
     page: 1,
     limit: limiteInicial,
     ...ordenInicial,
-  });
+    search: "",
+  }));
   const [busqueda, setBusqueda] = useState("");
   const busquedaDiferida = useDebounce(busqueda, 400);
 
@@ -53,6 +56,18 @@ export function useListadoSeguridad<T extends { id: string }>(
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
+
+  // Forzar la limpieza al montar el componente (cuando el usuario entra a la vista)
+  useEffect(() => {
+    setBusqueda("");
+    setParametros({
+      page: 1,
+      limit: limiteInicial,
+      ...ordenInicial,
+      search: "",
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // La búsqueda se aplica con retardo y siempre vuelve a la primera página.
   useEffect(() => {

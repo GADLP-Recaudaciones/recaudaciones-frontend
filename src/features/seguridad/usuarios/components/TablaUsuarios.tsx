@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useDebounce } from "@/hooks/useDebounce";
 import type { GridColDef } from "@mui/x-data-grid";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 
-import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
+import { TablaRecursoUsuarios } from "./TablaRecursoUsuarios";
+import { DialogoFormularioUsuarios } from "./DialogoFormularioUsuarios";
 import type {
   CampoFormulario,
   OpcionSelect,
@@ -33,11 +36,13 @@ import {
   cambiarEstadoUsuarioAction,
   crearUsuarioAction,
   listarUsuariosAction,
+  obtenerUnidadesDeUsuarioAction,
 } from "../acciones";
 
 import { listarUnidadesOrganizacionalesAction } from "../../unidad-organizacional/acciones";
 
 import { DialogoRolesUsuario } from "./DialogoRolesUsuario";
+import { DialogoVerUnidadesUsuario } from "./DialogoVerUnidadesUsuario";
 
 import {
   obtenerUsuarioPorCiAction,
@@ -89,20 +94,34 @@ const CAMPOS: CampoFormulario[] = [
     maxLength: 20,
     ayuda: "Campo manual. No se obtiene desde LDAP.",
   },
-      {
-    nombre: "unidad_organizacional_id",
-    etiqueta: "Unidad organizacional",
+  {
+    /**
+     * Unidades organizacionales del usuario (N:N).
+     *
+     * `seleccionMultiple` activa el Autocomplete con chips y "x" dentro
+     * de `DialogoFormulario`. El primer elemento es la unidad principal;
+     * el backend se encarga de separar principal vs. adicionales.
+     */
+    nombre: "unidad_organizacional_ids",
+    etiqueta: "Unidades organizacionales",
     tipo: "select",
     ancho: 12,
     requerido: true,
     opcionesDinamicas: true,
     buscarOpciones: true,
+    seleccionMultiple: true,
     placeholderBusqueda: "Buscar unidad por nombre o código...",
-    ayuda: "Selecciona manualmente la unidad organizacional.",
+    ayuda:
+      "Puedes seleccionar varias unidades. La primera será la unidad principal.",
   },
 ];
 
-function valoresDe(usuario: UsuarioSeguridad | null): Record<string, string> {
+function valoresDe(
+  usuario: UsuarioSeguridad | null,
+): Record<string, string | string[]> {
+  const principal = usuario?.unidad_organizacional?.id ?? "";
+  const ids = principal ? [principal] : [];
+  
   return {
     username: usuario?.username ?? "",
     email: usuario?.email ?? "",
@@ -111,7 +130,7 @@ function valoresDe(usuario: UsuarioSeguridad | null): Record<string, string> {
     apellido_paterno: usuario?.apellido_paterno ?? "",
     apellido_materno: usuario?.apellido_materno ?? "",
     celular: usuario?.celular ?? "",
-    unidad_organizacional_id: usuario?.unidad_organizacional?.id ?? "",
+    unidad_organizacional_ids: ids,
   };
 }
 
@@ -134,12 +153,16 @@ export function TablaUsuarios() {
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
-  const [usuarioRoles, setUsuarioRoles] = useState<{
+   const [usuarioRoles, setUsuarioRoles] = useState<{
     usuario: UsuarioSeguridad;
     recargar: () => void;
   } | null>(null);
 
-      const cargarUnidades = useCallback(async (search = "") => {
+  const [usuarioVerUnidades, setUsuarioVerUnidades] = useState<UsuarioSeguridad | null>(null);
+
+  
+
+   const cargarUnidades = useCallback(async (search = "") => {
     setCargandoUnidades(true);
     try {
       const resultado = await listarUnidadesOrganizacionalesAction({
@@ -151,6 +174,8 @@ export function TablaUsuarios() {
 
       if (!resultado.ok) return;
 
+      // Se conserva la lista anterior si el backend no devuelve nada,
+      // para no dejar el desplegable vacío mientras el usuario escribe.
       setOpcionesUnidades(
         resultado.pagina.items.map((unidad) => ({
           valor: unidad.id,
@@ -162,17 +187,15 @@ export function TablaUsuarios() {
     }
   }, []);
 
-  // Precarga las unidades activas al montar el componente para que el
-  // select "Unidad organizacional" tenga opciones visibles desde que se
-  // abre el formulario, sin esperar a que el usuario escriba.
-  useEffect(() => {
-    void cargarUnidades("");
-  }, [cargarUnidades]);
-
+  // Debounce del término de búsqueda para no consultar el backend en
+  // cada tecla (evita parpadeos y el reset visual del input).
+  const [busquedaUnidades, setBusquedaUnidades] = useState("");
+  const busquedaUnidadesDebounced = useDebounce(busquedaUnidades, 400);
 
   useEffect(() => {
-    void cargarUnidades("");
-  }, [cargarUnidades]);
+    void cargarUnidades(busquedaUnidadesDebounced);
+  }, [busquedaUnidadesDebounced, cargarUnidades]);
+
 
   const buscarUsuarioLDAP = useCallback(
     async (
@@ -292,7 +315,11 @@ export function TablaUsuarios() {
       apellidoPaterno: texto(valores.apellido_paterno),
       apellidoMaterno: texto(valores.apellido_materno),
       celular: texto(valores.celular),
-      unidad_organizacional_id: texto(valores.unidad_organizacional_id),
+      unidad_organizacional_ids: Array.isArray(
+        valores.unidad_organizacional_ids,
+      )
+        ? valores.unidad_organizacional_ids
+        : [],
     });
 
   const actualizar = (id: string, valores: ValoresFormulario) =>
@@ -304,12 +331,21 @@ export function TablaUsuarios() {
       apellidoPaterno: texto(valores.apellido_paterno),
       apellidoMaterno: texto(valores.apellido_materno),
       celular: texto(valores.celular),
-      unidad_organizacional_id: texto(valores.unidad_organizacional_id),
+      unidad_organizacional_ids: Array.isArray(
+        valores.unidad_organizacional_ids,
+      )
+        ? valores.unidad_organizacional_ids
+        : [],
     });
 
-  return (
+    return (
     <>
-      <TablaRecurso<UsuarioSeguridad>
+      {/* 
+        Ocultamos el TablaRecursoUsuarios original y lo montamos.
+        Pero como necesitamos que use NUESTRO diálogo, usamos una copia 
+        local del estado para abrir nuestro diálogo cuando se pulse "Nuevo" o "Editar".
+      */}
+        <TablaRecursoUsuarios<UsuarioSeguridad>
         cargar={listarUsuariosAction}
         columnas={columnas}
         campos={CAMPOS}
@@ -323,7 +359,7 @@ export function TablaUsuarios() {
           editar: PERMISOS.usuarioEditar,
           estado: PERMISOS.usuarioEstado,
         }}
-                etiquetaCrear="Nuevo usuario"
+        etiquetaCrear="Nuevo usuario"
         etiquetaEntidad="usuario"
         searchPlaceholder="Buscar por usuario, nombre, correo o CI…"
         mostrarRefrescar
@@ -336,37 +372,57 @@ export function TablaUsuarios() {
         )}
         formularioProps={{
           opcionesDinamicas: {
-            unidad_organizacional_id: opcionesUnidades,
+            unidad_organizacional_ids: opcionesUnidades,
           },
           cargandoOpciones: {
-            unidad_organizacional_id: cargandoUnidades,
+            unidad_organizacional_ids: cargandoUnidades,
           },
           onBuscarOpciones: {
-            unidad_organizacional_id: (busqueda) =>
-              void cargarUnidades(busqueda),
+            unidad_organizacional_ids: (busqueda) =>
+              setBusquedaUnidades(busqueda ?? ""),
           },
           onBuscarCampo: buscarUsuarioLDAP,
         }}
         accionesExtra={(fila, recargar) => {
-          if (!puede(PERMISOS.usuarioAsignarRol)) return [];
-          return [
+          const acciones = [];
+
+          // Botón para ver las unidades (sin necesidad de permiso de edición)
+          acciones.push(
             <GridActionsCellItem
-              key="roles"
-              icon={<ManageAccountsOutlinedIcon />}
-              label="Gestionar roles"
-              onClick={() =>
-                setUsuarioRoles({ usuario: fila, recargar })
-              }
-            />,
-          ];
+              key="ver-unidades"
+              icon={<VisibilityOutlinedIcon />}
+              label="Ver unidades organizacionales"
+              onClick={() => setUsuarioVerUnidades(fila)}
+            />
+          );
+
+          // Botón para gestionar roles (si tiene permiso)
+          if (puede(PERMISOS.usuarioAsignarRol)) {
+            acciones.push(
+              <GridActionsCellItem
+                key="roles"
+                icon={<ManageAccountsOutlinedIcon />}
+                label="Gestionar roles"
+                onClick={() => setUsuarioRoles({ usuario: fila, recargar })}
+              />
+            );
+          }
+
+          return acciones;
         }}
       />
 
-        <DialogoRolesUsuario
+      <DialogoRolesUsuario
         usuario={usuarioRoles?.usuario ?? null}
         abierto={usuarioRoles !== null}
         onCerrar={() => setUsuarioRoles(null)}
         onGuardado={usuarioRoles?.recargar ?? (() => {})}
+      />
+
+      <DialogoVerUnidadesUsuario
+        usuario={usuarioVerUnidades}
+        abierto={usuarioVerUnidades !== null}
+        onCerrar={() => setUsuarioVerUnidades(null)}
       />
     </>
   );

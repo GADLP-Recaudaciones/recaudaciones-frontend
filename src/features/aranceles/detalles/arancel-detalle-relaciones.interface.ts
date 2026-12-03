@@ -33,10 +33,13 @@ export interface ArancelDetalleRelacionInterface {
 }
 
 export interface ArancelDetalleRequisitoInterface {
+  id: string;
   requisito_id: string;
   codigo: string;
-  descripcion: string;
+  nombre: string;
+  descripcion: string | null;
   orden: number;
+  estado: string;
 }
 
 export interface ArancelDetalleRelacionesResponse {

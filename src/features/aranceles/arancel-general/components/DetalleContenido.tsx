@@ -1,4 +1,4 @@
-import { Box, Button, Chip, Divider, Paper, Typography } from "@mui/material";
+import { Box, Button, Chip, Divider, Typography } from "@mui/material";
 import { Add } from "@mui/icons-material";
 import { useState } from "react";
 
@@ -7,8 +7,7 @@ import { ArancelGeneralDetalleResponse } from "../tipos";
 import { DialogoGestionarHijosArancel } from "../../detalles/components/DialogoGestionarHijosArancel";
 
 import { SeccionTarifas } from "../../arancel-tarifa/components/SeccionTarifas";
-
-const esActivo = (estado: string) => estado.toUpperCase() === "ACTIVO";
+import { SeccionRequisitosArancel } from "../../requisitos/components/SeccionRequisitosArancel";
 
 function Campo({
   etiqueta,
@@ -65,24 +64,6 @@ function GrillaCampos({ children }: { children: React.ReactNode }) {
   );
 }
 
-function EstadoChip({ estado }: { estado: string }) {
-  const activo = esActivo(estado);
-  return (
-    <Chip
-      label={estado}
-      size="small"
-      variant={activo ? "filled" : "outlined"}
-      color={activo ? "success" : "default"}
-      sx={{
-        fontWeight: 600,
-        textTransform: "capitalize",
-        height: 22,
-        fontSize: "0.72rem",
-      }}
-    />
-  );
-}
-
 function TituloSeccion({
   titulo,
   contador,
@@ -120,26 +101,6 @@ function TituloSeccion({
         )}
       </Box>
       {accion}
-    </Box>
-  );
-}
-
-function MensajeVacio({ mensaje }: { mensaje: string }) {
-  return (
-    <Box
-      sx={{
-        py: 3,
-        px: 2,
-        textAlign: "center",
-        border: "1px dashed",
-        borderColor: "divider",
-        borderRadius: 2,
-        bgcolor: "action.hover",
-      }}
-    >
-      <Typography variant="body2" color="text.secondary">
-        {mensaje}
-      </Typography>
     </Box>
   );
 }
@@ -226,67 +187,13 @@ export function DetalleContenido({
 
       <Divider />
 
-      {/* Requisitos */}
-      <Box>
-        <TituloSeccion
-          titulo="Requisitos"
-          contador={detalle.requisitos.length}
-        />
-        {detalle.requisitos.length === 0 ? (
-          <MensajeVacio mensaje="Sin requisitos registrados." />
-        ) : (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            {[...detalle.requisitos]
-              .sort((a, b) => a.orden - b.orden)
-              .map((r) => (
-                <Paper
-                  key={r.id}
-                  variant="outlined"
-                  sx={{
-                    p: 1.5,
-                    borderRadius: 2,
-                    transition: "border-color 0.2s, box-shadow 0.2s",
-                    "&:hover": {
-                      borderColor: "primary.main",
-                      boxShadow: (theme) =>
-                        `0 2px 8px ${theme.palette.action.hover}`,
-                    },
-                  }}
-                >
-                  <Box
-                    sx={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      gap: 2,
-                    }}
-                  >
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {r.orden}. {r.nombre}
-                      </Typography>
-                      {r.descripcion && (
-                        <Typography
-                          variant="caption"
-                          color="text.secondary"
-                          sx={{ display: "block" }}
-                        >
-                          {r.descripcion}
-                        </Typography>
-                      )}
-                    </Box>
-                    <EstadoChip estado={r.estado} />
-                  </Box>
-                </Paper>
-              ))}
-          </Box>
-        )}
-      </Box>
+      <SeccionRequisitosArancel requisitos={detalle.requisitos} />
 
       <Divider />
 
-      {/* Tarifas — ahora componente reutilizable */}
+      {/* Tarifas — componente reutilizable */}
       <SeccionTarifas arancelDetalleId={detalle.id} tarifas={detalle.tarifas} />
+
       <Box
         sx={{
           display: "grid",

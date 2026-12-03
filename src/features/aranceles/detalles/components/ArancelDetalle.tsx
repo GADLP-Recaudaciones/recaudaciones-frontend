@@ -2,20 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Box,
-  Button,
-  Chip,
-  Divider,
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Chip, Divider, Paper, Typography } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 
 import { useToast } from "@/common/components/ToastProvider";
@@ -28,13 +15,12 @@ import { crearArancelRequisitoEnBloqueAction } from "../../requisitos/acciones";
 import type { ArancelRequisitoBulkDto } from "../../requisitos/tipos";
 import { listarRequisitosCatalogoAction } from "@/features/catalogos/requisitos/acciones";
 import type { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
-
-import { GrupoArancelDetalle } from "../tipos";
 import { DialogoAgregarRequisitosBloque } from "../../arancel-general/components/DialogoAgregarRequisitosBloque";
 import { DialogoGestionarHijosArancel } from "./DialogoGestionarHijosArancel";
 import { SeccionTarifas } from "../../arancel-tarifa/components/SeccionTarifas";
 import { SeccionRelaciones } from "../../arancel-general/components/SeccionRelaciones";
 import { ArancelDetalleRelacionesResponse } from "../arancel-detalle-relaciones.interface";
+import { SeccionRequisitosArancel } from "../../requisitos/components/SeccionRequisitosArancel";
 
 interface Props {
   datos: ArancelDetalleRelacionesResponse;
@@ -70,69 +56,6 @@ function EstadoChip({ estado }: { estado: string }) {
       variant="outlined"
       sx={{ fontWeight: 600, borderRadius: 2 }}
     />
-  );
-}
-
-function SeccionEncabezado({
-  titulo,
-  subtitulo,
-  contador,
-  accion,
-}: {
-  titulo: string;
-  subtitulo?: string;
-  contador?: number;
-  accion?: React.ReactNode;
-}) {
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: { xs: "column", sm: "row" },
-        justifyContent: "space-between",
-        alignItems: { xs: "flex-start", sm: "center" },
-        gap: 2,
-      }}
-    >
-      <Box>
-        <Typography variant="h6" sx={{ fontWeight: 700 }}>
-          {titulo}
-        </Typography>
-        {subtitulo && (
-          <Typography variant="body2" color="text.secondary">
-            {subtitulo}
-          </Typography>
-        )}
-      </Box>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        {typeof contador === "number" && (
-          <Chip
-            label={`${contador} ${contador === 1 ? "registro" : "registros"}`}
-            color="primary"
-            variant="outlined"
-            size="small"
-          />
-        )}
-        {accion}
-      </Box>
-    </Box>
-  );
-}
-
-function EstadoVacio({ mensaje }: { mensaje: string }) {
-  return (
-    <Paper
-      elevation={0}
-      sx={{
-        p: 5,
-        textAlign: "center",
-        border: "1px dashed",
-        borderColor: "divider",
-        borderRadius: 3,
-      }}
-    >
-      <Typography color="text.secondary">{mensaje}</Typography>
-    </Paper>
   );
 }
 
@@ -327,74 +250,26 @@ export function DetalleArancel({ datos }: Props) {
       {/* TARIFAS */}
       <SeccionTarifas arancelDetalleId={datos.id} tarifas={tarifas} />
 
-      {/* REQUISITOS */}
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <SeccionEncabezado
-          titulo="Requisitos del arancel"
-          subtitulo="Documentacion necesaria para este tramite"
-          contador={requisitos.length}
-          accion={
-            puede(PERMISOS.arancelRequisitoGestionar) &&
-            datos.grupo !== GrupoArancelDetalle.VALORES ? (
-              <Button
-                size="small"
-                variant="contained"
-                startIcon={<AddIcon />}
-                onClick={() => {
-                  setBloqueRequisitosAbierto(true);
-                  void cargarRequisitos("");
-                }}
-              >
-                Agregar requisitos
-              </Button>
-            ) : null
-          }
-        />
-
-        {requisitos.length === 0 ? (
-          <EstadoVacio mensaje="Este arancel no tiene requisitos registrados." />
-        ) : (
-          <TableContainer component={Paper} variant="outlined">
-            <Table size="small">
-              <TableHead>
-                <TableRow>
-                  <TableCell align="center" sx={{ width: 80 }}>
-                    Orden
-                  </TableCell>
-                  <TableCell>Codigo</TableCell>
-                  <TableCell>Descripcion del requisito</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {requisitos.map((requisito) => (
-                  <TableRow key={requisito.requisito_id} hover>
-                    <TableCell align="center">
-                      <Chip
-                        label={requisito.orden}
-                        size="small"
-                        color="primary"
-                        variant="outlined"
-                        sx={{ fontWeight: 700 }}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        {requisito.codigo}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">
-                        {requisito.descripcion}
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </Box>
-
+      <SeccionRequisitosArancel
+        requisitos={datos.requisitos}
+        accion={
+          puede(PERMISOS.arancelRequisitoGestionar) &&
+          datos.estado === "ACTIVO" ? (
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<AddIcon />}
+              onClick={() => {
+                setBloqueRequisitosAbierto(true);
+                void cargarRequisitos("");
+              }}
+              sx={{ textTransform: "none" }}
+            >
+              Agregar requisitos
+            </Button>
+          ) : null
+        }
+      />
       {/* DIALOGO BULK */}
       <DialogoAgregarRequisitosBloque
         abierto={bloqueRequisitosAbierto}

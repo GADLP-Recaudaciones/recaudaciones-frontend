@@ -25,9 +25,11 @@ export interface ArancelDetalleRelacion {
  */
 export interface ArancelDetalleRelacionItem {
   id: string;
+  relacion_id: string;
   nro_arancel: string;
   descripcion: string;
-  tipo_relacion: string;
+  tipo_relacion: TipoRelacionArancel;
+  estado: string;
 }
 
 export interface ArancelDetalle {

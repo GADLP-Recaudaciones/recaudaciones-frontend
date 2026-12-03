@@ -26,9 +26,6 @@ interface Props {
 export function DialogoNuevoDetalleArancel({
   abierto,
   arancelGeneralId,
-  opcionesUnidades,
-  cargandoUnidades,
-  onBuscarUnidades,
   onCerrar,
 }: Props) {
   const toast = useToast();
@@ -37,15 +34,6 @@ export function DialogoNuevoDetalleArancel({
 
   const camposDetalle = useMemo<CampoFormulario[]>(
     () => [
-      {
-        nombre: "unidad_ejecutora_id",
-        etiqueta: "Unidad ejecutora",
-        tipo: "select",
-        requerido: true,
-        opcionesDinamicas: true,
-        buscarOpciones: true,
-        placeholderBusqueda: "Buscar unidad ejecutora...",
-      },
       {
         nombre: "nro_arancel",
         etiqueta: "N° arancel",
@@ -143,15 +131,6 @@ export function DialogoNuevoDetalleArancel({
       onCerrar={() => {
         if (guardando) return;
         onCerrar();
-      }}
-      opcionesDinamicas={{
-        unidad_ejecutora_id: opcionesUnidades,
-      }}
-      cargandoOpciones={{
-        unidad_ejecutora_id: cargandoUnidades,
-      }}
-      onBuscarOpciones={{
-        unidad_ejecutora_id: onBuscarUnidades,
       }}
       onGuardar={guardarDetalle}
     />

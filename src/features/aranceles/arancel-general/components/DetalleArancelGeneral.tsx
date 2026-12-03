@@ -235,8 +235,6 @@ export function DetalleArancelGeneral({ datos }: Props) {
         d.nro_arancel,
         d.descripcion,
         d.grupo,
-        d.unidad_ejecutora?.nombre,
-        d.unidad_ejecutora?.codigo,
         ...d.requisitos.map(
           (r) => `${r.orden} ${r.nombre} ${r.descripcion ?? ""}`,
         ),
@@ -305,6 +303,7 @@ export function DetalleArancelGeneral({ datos }: Props) {
               Código: {datos.codigo}
             </Typography>
           </Box>
+
           <EstadoChip estado={datos.estado} />
         </Box>
 
@@ -313,15 +312,42 @@ export function DetalleArancelGeneral({ datos }: Props) {
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "2fr 1fr" },
-            gap: 2,
+            gridTemplateColumns: {
+              xs: "1fr",
+              sm: "repeat(2, 1fr)",
+              md: "repeat(3, 1fr)",
+            },
+            gap: 2.5,
           }}
         >
+          <Campo
+            etiqueta="Unidad ejecutora"
+            valor={
+              datos.unidad_ejecutora
+                ? `${datos.unidad_ejecutora.codigo} - ${datos.unidad_ejecutora.nombre}`
+                : "—"
+            }
+          />
+
+          <Campo
+            etiqueta="Tipo de arancel"
+            valor={datos.unidad_ejecutora?.tipo_arancel?.nombre ?? "—"}
+          />
+
+          <Campo
+            etiqueta="Código tipo de arancel"
+            valor={datos.unidad_ejecutora?.tipo_arancel?.codigo ?? "—"}
+          />
+
           <Campo
             etiqueta="Descripción"
             valor={datos.descripcion || "Sin descripción"}
           />
-          <Campo etiqueta="Detalles" valor={datos.detalles.length} />
+
+          <Campo
+            etiqueta="Detalles registrados"
+            valor={datos.detalles.length}
+          />
         </Box>
       </Paper>
 

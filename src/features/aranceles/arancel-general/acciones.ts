@@ -19,10 +19,7 @@ import {
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { texto, opcional } from "@/features/shared/schemas/campos";
 
-import type {
-  ArancelGeneral,
-  ArancelGeneralCompletoResponse,
-} from "./tipos";
+import type { ArancelGeneral, ArancelGeneralCompletoResponse } from "./tipos";
 
 import {
   listarArancelesGenerales,
@@ -37,7 +34,12 @@ import {
 -------------------------------------------------------- */
 
 export async function listarArancelesGeneralesAction(
-  parametros: ParametrosListado,
+  parametros: ParametrosListado & {
+    estado?: "TODOS" | "ACTIVOS" | "INACTIVOS";
+    unidad_ejecutora_id?: string;
+    nombre?: string;
+    codigo?: string;
+  },
 ): Promise<ResultadoListado<ArancelGeneral>> {
   const resultado = await ejecutarLectura(
     PERMISOS.arancelGeneralVer,
@@ -67,10 +69,18 @@ export async function crearArancelGeneralAction(
   }
 
   const datos = {
+    unidad_ejecutora_id: texto(valores.unidad_ejecutora_id),
     nombre: texto(valores.nombre),
-    descripcion: opcional(valores.descripcion),
     codigo: texto(valores.codigo),
+    descripcion: opcional(valores.descripcion),
   };
+
+  if (!datos.unidad_ejecutora_id) {
+    return {
+      ok: false,
+      mensaje: "La unidad ejecutora es obligatoria.",
+    };
+  }
 
   if (!datos.nombre) {
     return {
@@ -108,13 +118,17 @@ export async function actualizarArancelGeneralAction(
     };
   }
 
+  const datos = {
+    unidad_ejecutora_id: texto(valores.unidad_ejecutora_id),
+    nombre: texto(valores.nombre),
+    codigo: texto(valores.codigo),
+    descripcion: opcional(valores.descripcion),
+  };
+
   return ejecutarAccion(
     PERMISOS.arancelGeneralGestionar,
     async ({ token }) => {
-      const respuesta = await actualizarArancelGeneral(token, id, {
-        nombre: texto(valores.nombre),
-        descripcion: opcional(valores.descripcion),
-      });
+      const respuesta = await actualizarArancelGeneral(token, id, datos);
 
       return respuesta.message || "Arancel general actualizado correctamente.";
     },
@@ -139,6 +153,10 @@ export async function cambiarEstadoArancelGeneralAction(
     [RUTAS.arancelGeneral],
   );
 }
+
+/* --------------------------------------------------------
+   Obtener por ID
+-------------------------------------------------------- */
 
 export async function obtenerArancelGeneralPorIdAction(id: string): Promise<
   | {

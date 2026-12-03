@@ -5,10 +5,13 @@
 
 export interface ArancelGeneral {
   id: string;
+  unidad_ejecutora_id: string;
+  unidad_ejecutora: UnidadEjecutoraResponse;
   nombre: string;
   descripcion: string | null;
   codigo: string;
   estado: string;
+
   _created_at: Date;
   _updated_at: Date | null;
   _deleted_at: Date | null;
@@ -19,9 +22,21 @@ export interface ArancelGeneral {
 }
 
 export interface ArancelGeneralDto {
+  unidad_ejecutora_id: string;
   nombre: string;
   codigo: string;
   descripcion?: string | null;
+}
+
+export interface UnidadEjecutoraResponse {
+  nombre: string;
+  codigo: string;
+  tipo_arancel: {
+    codigo: string;
+    nombre: string;
+    tipo: string;
+    grupo: string;
+  };
 }
 
 export interface ArancelGeneralDetalleResponse {
@@ -33,17 +48,6 @@ export interface ArancelGeneralDetalleResponse {
   monto_variable: boolean;
   monto: string | null;
   estado: string;
-
-  unidad_ejecutora: {
-    nombre: string;
-    codigo: string;
-    tipo_arancel: {
-      codigo: string;
-      nombre: string;
-      tipo: string;
-      grupo: string;
-    };
-  };
 
   tarifas: {
     id: string;
@@ -61,6 +65,9 @@ export interface ArancelGeneralDetalleResponse {
 
 export interface ArancelGeneralCompletoResponse {
   id: string;
+  unidad_ejecutora_id: string;
+  unidad_ejecutora: UnidadEjecutoraResponse;
+
   nombre: string;
   codigo: string;
   descripcion: string | null;

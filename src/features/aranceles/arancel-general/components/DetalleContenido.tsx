@@ -160,33 +160,6 @@ export function DetalleContenido({
 
       <Divider />
 
-      {/* Unidad ejecutora */}
-      <Box>
-        <TituloSeccion titulo="Unidad ejecutora" />
-        <GrillaCampos>
-          <Campo etiqueta="Nombre" valor={detalle.unidad_ejecutora.nombre} />
-          <Campo etiqueta="Código" valor={detalle.unidad_ejecutora.codigo} />
-          <Campo
-            etiqueta="Tipo de arancel"
-            valor={detalle.unidad_ejecutora.tipo_arancel.nombre}
-          />
-          <Campo
-            etiqueta="Tipo arancel"
-            valor={detalle.unidad_ejecutora.tipo_arancel.nombre}
-          />
-          <Campo
-            etiqueta="Tipo"
-            valor={detalle.unidad_ejecutora.tipo_arancel.tipo}
-          />
-          <Campo
-            etiqueta="Grupo tributario"
-            valor={detalle.unidad_ejecutora.tipo_arancel.grupo}
-          />
-        </GrillaCampos>
-      </Box>
-
-      <Divider />
-
       <SeccionRequisitosArancel requisitos={detalle.requisitos} />
 
       <Divider />

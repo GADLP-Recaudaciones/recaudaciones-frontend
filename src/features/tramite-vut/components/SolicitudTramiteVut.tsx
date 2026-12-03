@@ -1,79 +1,125 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Alert, Autocomplete, Box, Button, Card, CardActionArea, CardContent, Checkbox, Chip, CircularProgress, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material';
-import ArrowForwardOutlinedIcon from '@mui/icons-material/ArrowForwardOutlined';
-import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
-import { useToast } from '@/common/components/ToastProvider';
-import { PersonaCatalogoPicker, type PersonaSeleccionada } from '@/features/tributaria/atencion/components/PersonaCatalogoPicker';
-import type { ArancelGeneral } from '@/features/aranceles/arancel-general/tipos';
-import type { ArancelDetalle } from '@/features/aranceles/detalles/tipos';
-import { listarTiposTramiteAction } from '@/features/tramites/acciones';
-import { crearTramiteAction, listarArancelesVutAction, listarDetallesArancelVutAction } from '../acciones';
-import type { TipoTramite } from '../tipos';
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Alert,
+  Autocomplete,
+  Box,
+  Button,
+  Card,
+  CardActionArea,
+  CardContent,
+  Checkbox,
+  Chip,
+  CircularProgress,
+  FormControlLabel,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
+import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
+import { useToast } from "@/common/components/ToastProvider";
+import {
+  PersonaCatalogoPicker,
+  type PersonaSeleccionada,
+} from "@/features/tributaria/atencion/components/PersonaCatalogoPicker";
+import type { ArancelGeneral } from "@/features/aranceles/arancel-general/tipos";
+import type { ArancelDetalle } from "@/features/aranceles/detalles/tipos";
+import { listarTiposTramiteAction } from "@/features/tramites/acciones";
+import {
+  crearTramiteAction,
+  listarArancelesVutAction,
+  listarDetallesArancelVutAction,
+} from "../acciones";
+import type { TipoTramite } from "../tipos";
 
 function fechaLocalActual(): string {
   const ahora = new Date();
-  return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+  return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
 }
 
 export function SolicitudTramiteVut() {
   const router = useRouter();
   const toast = useToast();
   const [tipos, setTipos] = useState<TipoTramite[]>([]);
-  const [tipoId, setTipoId] = useState('');
+  const [tipoId, setTipoId] = useState("");
   const [aranceles, setAranceles] = useState<ArancelGeneral[]>([]);
   const [detalles, setDetalles] = useState<ArancelDetalle[]>([]);
   const [cargandoDetalles, setCargandoDetalles] = useState(false);
-  const [arancelGeneralId, setArancelGeneralId] = useState('');
-  const [arancelDetalleId, setArancelDetalleId] = useState('');
+  const [arancelGeneralId, setArancelGeneralId] = useState("");
+  const [arancelDetalleId, setArancelDetalleId] = useState("");
   const [persona, setPersona] = useState<PersonaSeleccionada | null>(null);
   const [esRepresentante, setEsRepresentante] = useState(false);
-  const [representantes, setRepresentantes] = useState<PersonaSeleccionada[]>([]);
+  const [representantes, setRepresentantes] = useState<PersonaSeleccionada[]>(
+    [],
+  );
   const [agregandoRepresentante, setAgregandoRepresentante] = useState(false);
   const [fecha, setFecha] = useState(fechaLocalActual);
-  const [observaciones, setObservaciones] = useState('');
-  const [error, setError] = useState('');
+  const [observaciones, setObservaciones] = useState("");
+  const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let vigente = true;
-    void Promise.all([listarTiposTramiteAction('VUT'), listarArancelesVutAction()]).then(([resultadoTipos, resultadoAranceles]) => {
-      if (!vigente) return;
-      const errorCarga = [resultadoTipos, resultadoAranceles].find((resultado) => !resultado.ok);
-      if (errorCarga && !errorCarga.ok) setError(errorCarga.mensaje);
-      else {
-        if (resultadoTipos.ok) {
-          const tiposVut = resultadoTipos.tipos.filter((tipo) => tipo.grupo === 'VUT');
-          setTipos(tiposVut);
-          if (tiposVut.length === 1) setTipoId(tiposVut[0].id);
+    void Promise.all([
+      listarTiposTramiteAction("ARANCEL"),
+      listarArancelesVutAction(),
+    ])
+      .then(([resultadoTipos, resultadoAranceles]) => {
+        if (!vigente) return;
+        const errorCarga = [resultadoTipos, resultadoAranceles].find(
+          (resultado) => !resultado.ok,
+        );
+        if (errorCarga && !errorCarga.ok) setError(errorCarga.mensaje);
+        else {
+          if (resultadoTipos.ok) {
+            const tiposVut = resultadoTipos.tipos.filter(
+              (tipo) => tipo.grupo === "ARANCEL",
+            );
+            setTipos(tiposVut);
+            if (tiposVut.length === 1) setTipoId(tiposVut[0].id);
+          }
+          if (resultadoAranceles.ok) setAranceles(resultadoAranceles.opciones);
+          setError("");
         }
-        if (resultadoAranceles.ok) setAranceles(resultadoAranceles.opciones);
-        setError('');
-      }
-      setCargando(false);
-    }).catch(() => {
-      if (vigente) {
-        setError('No se pudieron cargar las opciones para iniciar la atención.');
         setCargando(false);
-      }
-    });
-    return () => { vigente = false; };
+      })
+      .catch(() => {
+        if (vigente) {
+          setError(
+            "No se pudieron cargar las opciones para iniciar la atención.",
+          );
+          setCargando(false);
+        }
+      });
+    return () => {
+      vigente = false;
+    };
   }, [version]);
 
-  const detallesVisibles = useMemo(() => detalles.filter((detalle) =>
-    detalle.arancel_general_id === arancelGeneralId && detalle.grupo?.trim().toLocaleUpperCase() === 'REQUISITOS',
-  ), [arancelGeneralId, detalles]);
-  const detalleSeleccionado = detalles.find((detalle) => detalle.id === arancelDetalleId);
+  const detallesVisibles = useMemo(
+    () =>
+      detalles.filter(
+        (detalle) =>
+          detalle.arancel_general_id === arancelGeneralId &&
+          detalle.grupo?.trim().toLocaleUpperCase() === "REQUISITOS",
+      ),
+    [arancelGeneralId, detalles],
+  );
+  const detalleSeleccionado = detalles.find(
+    (detalle) => detalle.id === arancelDetalleId,
+  );
 
   async function seleccionarArancelGeneral(arancel: ArancelGeneral | null) {
-    setArancelGeneralId(arancel?.id ?? '');
-    setArancelDetalleId('');
+    setArancelGeneralId(arancel?.id ?? "");
+    setArancelDetalleId("");
     setDetalles([]);
-    setError('');
+    setError("");
     if (!arancel) return;
     setCargandoDetalles(true);
     try {
@@ -81,31 +127,43 @@ export function SolicitudTramiteVut() {
       if (!resultado.ok) setError(resultado.mensaje);
       else setDetalles(resultado.opciones);
     } catch {
-      setError('No se pudieron cargar los requisitos del arancel seleccionado.');
+      setError(
+        "No se pudieron cargar los requisitos del arancel seleccionado.",
+      );
     } finally {
       setCargandoDetalles(false);
     }
   }
 
   async function registrar() {
-        if (!tipoId || !fecha || !arancelGeneralId || !arancelDetalleId || !persona) {
-      setError('Complete el tipo de atención, fecha, servicio y titular.');
+    if (
+      !tipoId ||
+      !fecha ||
+      !arancelGeneralId ||
+      !arancelDetalleId ||
+      !persona
+    ) {
+      setError("Complete el tipo de atención, fecha, servicio y titular.");
       return;
     }
     if (esRepresentante && representantes.length === 0) {
-      setError('Agregue al menos una persona natural como representante o solicitante.');
+      setError(
+        "Agregue al menos una persona natural como representante o solicitante.",
+      );
       return;
     }
     setGuardando(true);
-    setError('');
+    setError("");
     const resultado = await crearTramiteAction({
       tipo_tramite_id: tipoId,
       arancel_detalle_id: arancelDetalleId,
-      persona_natural_id: persona.tipo === 'NATURAL' ? persona.id : undefined,
-      persona_juridica_id: persona.tipo === 'JURIDICA' ? persona.id : undefined,
+      persona_natural_id: persona.tipo === "NATURAL" ? persona.id : undefined,
+      persona_juridica_id: persona.tipo === "JURIDICA" ? persona.id : undefined,
       fecha_ingreso: fecha,
       observaciones: observaciones.trim() || undefined,
-      representantes_naturales_ids: esRepresentante ? representantes.map(({ id }) => id) : [],
+      representantes_naturales_ids: esRepresentante
+        ? representantes.map(({ id }) => id)
+        : [],
     });
     setGuardando(false);
     if (!resultado.ok) {
@@ -114,133 +172,411 @@ export function SolicitudTramiteVut() {
       return;
     }
     toast.success(`Se inició la atención ${resultado.tramite.nro_tramite}.`);
-    router.push(`/tramite-vut/expedientes/${encodeURIComponent(resultado.tramite.id)}`);
+    router.push(
+      `/tramite-vut/expedientes/${encodeURIComponent(resultado.tramite.id)}`,
+    );
   }
 
   return (
     <Stack spacing={2}>
-      {error ? <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => { setCargando(true); setError(''); setVersion((value) => value + 1); }}>Reintentar</Button>}>{error}</Alert> : null}
-      {cargando ? <Paper variant="outlined" sx={{ p: 4, display: 'flex', justifyContent: 'center' }}><CircularProgress size={28} /></Paper> : (
+      {error ? (
+        <Alert
+          severity="error"
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => {
+                setCargando(true);
+                setError("");
+                setVersion((value) => value + 1);
+              }}
+            >
+              Reintentar
+            </Button>
+          }
+        >
+          {error}
+        </Alert>
+      ) : null}
+      {cargando ? (
+        <Paper
+          variant="outlined"
+          sx={{ p: 4, display: "flex", justifyContent: "center" }}
+        >
+          <CircularProgress size={28} />
+        </Paper>
+      ) : (
         <>
-          <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 700 }}>Solicitud y persona</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Seleccione el tipo de atención y el servicio que se registrarán en el trámite VUT.</Typography>
+          <Paper
+            variant="outlined"
+            sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}
+          >
+            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 700 }}>
+              Solicitud y persona
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              Seleccione el tipo de atención y el servicio que se registrarán en
+              el trámite VUT.
+            </Typography>
             {tipos.length ? (
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5, mb: 2 }}>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: {
+                    xs: "1fr",
+                    sm: "repeat(2, minmax(0, 1fr))",
+                  },
+                  gap: 1.5,
+                  mb: 2,
+                }}
+              >
                 {tipos.map((tipo) => (
-                  <Card key={tipo.id} variant="outlined" sx={{ borderColor: tipoId === tipo.id ? 'primary.main' : 'divider', bgcolor: tipoId === tipo.id ? 'action.selected' : 'background.paper' }}>
+                  <Card
+                    key={tipo.id}
+                    variant="outlined"
+                    sx={{
+                      borderColor:
+                        tipoId === tipo.id ? "primary.main" : "divider",
+                      bgcolor:
+                        tipoId === tipo.id
+                          ? "action.selected"
+                          : "background.paper",
+                    }}
+                  >
                     <CardActionArea onClick={() => setTipoId(tipo.id)}>
-                      <CardContent sx={{ p: 1.5 }}><Typography sx={{ fontWeight: 700 }}>{tipo.nombre}</Typography><Typography variant="body2" color="text.secondary">{tipo.descripcion || 'Atención de trámites y servicios.'}</Typography></CardContent>
+                      <CardContent sx={{ p: 1.5 }}>
+                        <Typography sx={{ fontWeight: 700 }}>
+                          {tipo.nombre}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {tipo.descripcion ||
+                            "Atención de trámites y servicios."}
+                        </Typography>
+                      </CardContent>
                     </CardActionArea>
                   </Card>
                 ))}
               </Box>
-            ) : <Alert severity="warning" sx={{ mb: 2 }}>No hay tipos de atención configurados.</Alert>}
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-              <TextField required type="date" label="Fecha de recepción" value={fecha} onChange={(event) => setFecha(event.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+            ) : (
+              <Alert severity="warning" sx={{ mb: 2 }}>
+                No hay tipos de atención configurados.
+              </Alert>
+            )}
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                gap: 2,
+              }}
+            >
+              <TextField
+                required
+                type="date"
+                label="Fecha de recepción"
+                value={fecha}
+                onChange={(event) => setFecha(event.target.value)}
+                slotProps={{ inputLabel: { shrink: true } }}
+              />
               <Autocomplete
                 options={aranceles}
-                value={aranceles.find((arancel) => arancel.id === arancelGeneralId) ?? null}
-                onChange={(_, arancel) => { void seleccionarArancelGeneral(arancel); }}
+                value={
+                  aranceles.find(
+                    (arancel) => arancel.id === arancelGeneralId,
+                  ) ?? null
+                }
+                onChange={(_, arancel) => {
+                  void seleccionarArancelGeneral(arancel);
+                }}
                 getOptionLabel={(arancel) => arancel.nombre}
                 isOptionEqualToValue={(opcion, valor) => opcion.id === valor.id}
-                renderInput={(params) => <TextField {...params} required label="Arancel general" placeholder="Buscar arancel general…" />}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    required
+                    label="Arancel general"
+                    placeholder="Buscar arancel general…"
+                  />
+                )}
               />
               <Autocomplete
                 options={detallesVisibles}
-                value={detallesVisibles.find((detalle) => detalle.id === arancelDetalleId) ?? null}
-                onChange={(_, detalle) => setArancelDetalleId(detalle?.id ?? '')}
-                getOptionLabel={(detalle) => `${detalle.nro_arancel} · ${detalle.descripcion}`}
+                value={
+                  detallesVisibles.find(
+                    (detalle) => detalle.id === arancelDetalleId,
+                  ) ?? null
+                }
+                onChange={(_, detalle) =>
+                  setArancelDetalleId(detalle?.id ?? "")
+                }
+                getOptionLabel={(detalle) =>
+                  `${detalle.nro_arancel} · ${detalle.descripcion}`
+                }
                 isOptionEqualToValue={(opcion, valor) => opcion.id === valor.id}
                 groupBy={(detalle) => detalle.grupo}
                 disabled={!arancelGeneralId}
                 loading={cargandoDetalles}
-                noOptionsText={arancelGeneralId ? 'No hay detalles del grupo REQUISITOS para este arancel.' : 'Primero seleccione el arancel general.'}
-                renderInput={(params) => <TextField {...params} required label="Arancel detallado / requisito" placeholder="Buscar por número o descripción…" helperText={cargandoDetalles ? 'Cargando requisitos…' : 'Se muestran los detalles del grupo REQUISITOS.'} />}
+                noOptionsText={
+                  arancelGeneralId
+                    ? "No hay detalles del grupo REQUISITOS para este arancel."
+                    : "Primero seleccione el arancel general."
+                }
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    required
+                    label="Arancel detallado / requisito"
+                    placeholder="Buscar por número o descripción…"
+                    helperText={
+                      cargandoDetalles
+                        ? "Cargando requisitos…"
+                        : "Se muestran los detalles del grupo REQUISITOS."
+                    }
+                  />
+                )}
               />
             </Box>
-            {detalleSeleccionado ? <Alert severity="info" sx={{ mt: 2 }}>Servicio seleccionado: {detalleSeleccionado.descripcion}{detalleSeleccionado.monto != null ? ` · Bs ${detalleSeleccionado.monto}` : ''}</Alert> : null}
-            {aranceles.length === 0 ? <Alert severity="warning" sx={{ mt: 2 }}>No hay aranceles generales activos disponibles.</Alert> : null}
+            {detalleSeleccionado ? (
+              <Alert severity="info" sx={{ mt: 2 }}>
+                Servicio seleccionado: {detalleSeleccionado.descripcion}
+                {detalleSeleccionado.monto != null
+                  ? ` · Bs ${detalleSeleccionado.monto}`
+                  : ""}
+              </Alert>
+            ) : null}
+            {aranceles.length === 0 ? (
+              <Alert severity="warning" sx={{ mt: 2 }}>
+                No hay aranceles generales activos disponibles.
+              </Alert>
+            ) : null}
           </Paper>
 
-                    <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 700 }}>Titular del trámite</Typography>
+          <Paper
+            variant="outlined"
+            sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}
+          >
+            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 700 }}>
+              Titular del trámite
+            </Typography>
             {persona ? (
               <Paper
                 variant="outlined"
-                sx={{ p: 1.75, borderColor: 'success.main', bgcolor: 'action.hover' }}
+                sx={{
+                  p: 1.75,
+                  borderColor: "success.main",
+                  bgcolor: "action.hover",
+                }}
               >
-                <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 1.5 }}>
-                  <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  sx={{
+                    alignItems: { sm: "center" },
+                    justifyContent: "space-between",
+                    gap: 1.5,
+                  }}
+                >
+                  <Stack
+                    direction="row"
+                    spacing={1.25}
+                    sx={{ alignItems: "center" }}
+                  >
                     <CheckCircleOutlinedIcon color="success" />
                     <Box>
-                      <Typography variant="caption" color="success.dark" sx={{ fontWeight: 800, textTransform: 'uppercase' }}>
+                      <Typography
+                        variant="caption"
+                        color="success.dark"
+                        sx={{ fontWeight: 800, textTransform: "uppercase" }}
+                      >
                         Titular seleccionado
                       </Typography>
-                      <Typography sx={{ fontWeight: 700 }}>{persona.nombre}</Typography>
+                      <Typography sx={{ fontWeight: 700 }}>
+                        {persona.nombre}
+                      </Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {persona.tipo === 'NATURAL' ? 'Persona natural' : 'Persona jurídica'} · {persona.documento}
+                        {persona.tipo === "NATURAL"
+                          ? "Persona natural"
+                          : "Persona jurídica"}{" "}
+                        · {persona.documento}
                       </Typography>
                     </Box>
                   </Stack>
-                  <Button variant="outlined" onClick={() => { setPersona(null); setEsRepresentante(false); setRepresentantes([]); setAgregandoRepresentante(false); }}>Cambiar persona</Button>
+                  <Button
+                    variant="outlined"
+                    onClick={() => {
+                      setPersona(null);
+                      setEsRepresentante(false);
+                      setRepresentantes([]);
+                      setAgregandoRepresentante(false);
+                    }}
+                  >
+                    Cambiar persona
+                  </Button>
                 </Stack>
               </Paper>
             ) : (
               <>
                 <PersonaCatalogoPicker compact onSeleccionar={setPersona} />
-                <Typography variant="caption" color="text.secondary">Busque antes de registrar una nueva persona. La ficha podrá reutilizarse en cualquier atención.</Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Busque antes de registrar una nueva persona. La ficha podrá
+                  reutilizarse en cualquier atención.
+                </Typography>
               </>
             )}
 
             <FormControlLabel
               sx={{ mt: 2 }}
-              control={<Checkbox checked={esRepresentante} onChange={(event) => { setEsRepresentante(event.target.checked); if (event.target.checked) setAgregandoRepresentante(true); else { setRepresentantes([]); setAgregandoRepresentante(false); } }} />}
+              control={
+                <Checkbox
+                  checked={esRepresentante}
+                  onChange={(event) => {
+                    setEsRepresentante(event.target.checked);
+                    if (event.target.checked) setAgregandoRepresentante(true);
+                    else {
+                      setRepresentantes([]);
+                      setAgregandoRepresentante(false);
+                    }
+                  }}
+                />
+              }
               label="Agregar representantes o solicitantes adicionales (personas naturales)"
             />
 
             {esRepresentante ? (
               <Box sx={{ mt: 1.5 }}>
-                <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  sx={{
+                    alignItems: { sm: "center" },
+                    justifyContent: "space-between",
+                    gap: 1,
+                    mb: 1,
+                  }}
+                >
                   <Box>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Representantes / solicitantes</Typography>
-                    <Typography variant="caption" color="text.secondary">Agregue una o más personas naturales.</Typography>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                      Representantes / solicitantes
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Agregue una o más personas naturales.
+                    </Typography>
                   </Box>
-                  {!agregandoRepresentante ? <Button variant="outlined" onClick={() => setAgregandoRepresentante(true)}>Agregar persona</Button> : null}
+                  {!agregandoRepresentante ? (
+                    <Button
+                      variant="outlined"
+                      onClick={() => setAgregandoRepresentante(true)}
+                    >
+                      Agregar persona
+                    </Button>
+                  ) : null}
                 </Stack>
                 <Stack spacing={1}>
                   {representantes.map((representante) => (
-                    <Paper key={representante.id} variant="outlined" sx={{ p: 1.25, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                    <Paper
+                      key={representante.id}
+                      variant="outlined"
+                      sx={{
+                        p: 1.25,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 1,
+                      }}
+                    >
                       <Box>
-                        <Typography sx={{ fontWeight: 700 }}>{representante.nombre}</Typography>
-                        <Typography variant="body2" color="text.secondary">Persona natural · {representante.documento}</Typography>
+                        <Typography sx={{ fontWeight: 700 }}>
+                          {representante.nombre}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          Persona natural · {representante.documento}
+                        </Typography>
                       </Box>
-                      <Chip label="Quitar" onDelete={() => setRepresentantes((actuales) => actuales.filter(({ id }) => id !== representante.id))} />
+                      <Chip
+                        label="Quitar"
+                        onDelete={() =>
+                          setRepresentantes((actuales) =>
+                            actuales.filter(
+                              ({ id }) => id !== representante.id,
+                            ),
+                          )
+                        }
+                      />
                     </Paper>
                   ))}
-                  {agregandoRepresentante ? <PersonaCatalogoPicker soloNatural compact onSeleccionar={(seleccionada) => {
-                    if (seleccionada.id === persona?.id || representantes.some(({ id }) => id === seleccionada.id)) {
-                      toast.error('Esta persona ya está seleccionada como titular o representante.');
-                      return;
-                    }
-                    setRepresentantes((actuales) => [...actuales, seleccionada]);
-                    setAgregandoRepresentante(false);
-                  }} /> : null}
+                  {agregandoRepresentante ? (
+                    <PersonaCatalogoPicker
+                      soloNatural
+                      compact
+                      onSeleccionar={(seleccionada) => {
+                        if (
+                          seleccionada.id === persona?.id ||
+                          representantes.some(
+                            ({ id }) => id === seleccionada.id,
+                          )
+                        ) {
+                          toast.error(
+                            "Esta persona ya está seleccionada como titular o representante.",
+                          );
+                          return;
+                        }
+                        setRepresentantes((actuales) => [
+                          ...actuales,
+                          seleccionada,
+                        ]);
+                        setAgregandoRepresentante(false);
+                      }}
+                    />
+                  ) : null}
                 </Stack>
               </Box>
             ) : null}
           </Paper>
 
-          <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 700 }}>Información adicional</Typography>
-            <TextField fullWidth multiline minRows={3} label="Observaciones" value={observaciones} onChange={(event) => setObservaciones(event.target.value)} />
+          <Paper
+            variant="outlined"
+            sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}
+          >
+            <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 700 }}>
+              Información adicional
+            </Typography>
+            <TextField
+              fullWidth
+              multiline
+              minRows={3}
+              label="Observaciones"
+              value={observaciones}
+              onChange={(event) => setObservaciones(event.target.value)}
+            />
           </Paper>
 
           <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-            <Stack direction={{ xs: 'column-reverse', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-              <Button href="/tramite-vut" color="inherit">Cancelar</Button>
-              <Button variant="contained" onClick={() => void registrar()} disabled={guardando || tipos.length === 0 || aranceles.length === 0} endIcon={guardando ? <CircularProgress size={16} color="inherit" /> : <ArrowForwardOutlinedIcon />}>
-                {guardando ? 'Registrando atención…' : 'Registrar e iniciar atención'}
+            <Stack
+              direction={{ xs: "column-reverse", sm: "row" }}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 1,
+              }}
+            >
+              <Button href="/tramite-vut" color="inherit">
+                Cancelar
+              </Button>
+              <Button
+                variant="contained"
+                onClick={() => void registrar()}
+                disabled={
+                  guardando || tipos.length === 0 || aranceles.length === 0
+                }
+                endIcon={
+                  guardando ? (
+                    <CircularProgress size={16} color="inherit" />
+                  ) : (
+                    <ArrowForwardOutlinedIcon />
+                  )
+                }
+              >
+                {guardando
+                  ? "Registrando atención…"
+                  : "Registrar e iniciar atención"}
               </Button>
             </Stack>
           </Paper>

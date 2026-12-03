@@ -97,7 +97,7 @@ export function TablaArancelesRequisito() {
             search,
             status: "ACTIVO",
           },
-          GrupoArancelDetalle.REQUISITOS,
+          { grupo: GrupoArancelDetalle.REQUISITOS },
         );
 
         if (!resultado.ok) {

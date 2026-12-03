@@ -1,16 +1,23 @@
-import type { Pagina } from '@/features/seguridad/comun/tipos';
-import type { PagoVut } from '@/features/tramite-vut/services/servicio-pago-vut';
+import type { Pagina } from "@/features/seguridad/comun/tipos";
+import type { PagoVut } from "@/features/tramite-vut/services/servicio-pago-vut";
 
 export interface TipoTramite {
   id: string;
   nombre: string;
-  grupo: 'VUT' | 'TRIBUTARIO';
+  grupo: "ARANCEL" | "TRIBUTARIO";
   descripcion: string | null;
+  unidad_organizacional_id: string | null;
+  unidad_organizacional: {
+    id: string;
+    codigo: string;
+    nombre: string;
+  } | null;
   estado: string;
 }
 
 export type TipoTramiteDto = Pick<TipoTramite, "nombre" | "grupo"> & {
   descripcion?: string | null;
+  unidad_organizacional_id?: string | null;
 };
 
 export interface Tramite {
@@ -38,7 +45,7 @@ export type ResultadoTiposTramite =
 export interface TipoTramiteResumen {
   id: string;
   nombre: string;
-  grupo: 'VUT' | 'TRIBUTARIO' | string;
+  grupo: "ARANCEL" | "TRIBUTARIO" | string;
 }
 
 export interface TramiteResumenPago {

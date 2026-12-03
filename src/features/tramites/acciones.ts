@@ -15,6 +15,7 @@ import {
   cambiarEstadoTipoTramite,
   crearTipoTramite,
   listarTiposTramite,
+  listarTiposTramitePorUnidad,
   listarTramites,
 } from "./services/servicio-tramites";
 import type {
@@ -138,5 +139,17 @@ export async function listarPagosTramitesAction(
   );
   return result.ok
     ? { ok: true, pagina: result.datos }
+    : { ok: false, mensaje: result.mensaje };
+}
+
+export async function listarTiposTramitePorUnidadAction(
+  unidadesIds: string | string[],
+): Promise<ResultadoTiposTramite> {
+  const result = await ejecutarLectura(PERMISOS.tipoTramiteVer, ({ token }) =>
+    listarTiposTramitePorUnidad(token, unidadesIds),
+  );
+
+  return result.ok
+    ? { ok: true, tipos: result.datos }
     : { ok: false, mensaje: result.mensaje };
 }

@@ -84,8 +84,8 @@ export interface UnidadDeUsuario {
 }
 
 /** Respuesta de GET /usuario-unidad-organizacional/usuario/:id. */
-export interface UnidadesDeUsuario {
-  usuario_id: string;
-  principal: UnidadDeUsuario | null;
-  adicionales: UnidadDeUsuario[];
+export interface UnidadUsuarioResponse {
+  id: string;
+  codigo: string;
+  nombre: string;
 }

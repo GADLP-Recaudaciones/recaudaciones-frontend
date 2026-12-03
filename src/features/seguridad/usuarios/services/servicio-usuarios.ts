@@ -8,6 +8,7 @@ import type {
   RolDeUsuario,
   RolesDeUsuario,
   UnidadesDeUsuario,
+  UnidadUsuarioResponse,
   UsuarioSeguridad,
 } from "../tipos";
 
@@ -134,8 +135,8 @@ export async function desactivarRolesDeUsuario(
 export async function obtenerUnidadesDeUsuario(
   token: string,
   usuarioId: string,
-): Promise<UnidadesDeUsuario> {
-  return solicitar<UnidadesDeUsuario>(
+): Promise<UnidadUsuarioResponse[]> {
+  return solicitar<UnidadUsuarioResponse[]>(
     `/usuario-unidad-organizacional/usuario/${encodeURIComponent(usuarioId)}`,
     { token },
   );

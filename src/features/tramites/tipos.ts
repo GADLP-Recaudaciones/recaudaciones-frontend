@@ -62,3 +62,27 @@ export interface PagoTramite extends PagoVut {
 export type ResultadoPagosTramites =
   | { ok: true; pagina: Pagina<PagoTramite> }
   | { ok: false; mensaje: string };
+
+export interface UnidadOrganizacional {
+  id: string;
+  nombre: string;
+  estado: string;
+}
+
+export interface TipoTramiteUnidad {
+  id: string;
+  unidad_organizacional_id: string;
+  nombre: string;
+  grupo: string;
+  descripcion: string;
+  estado: string;
+  user_created: string;
+  user_update: string | null;
+  user_delete: string | null;
+  created_at: string;
+  updated_at: string | null;
+  deleted_at: string | null;
+  unidad_organizacional: UnidadOrganizacional;
+}
+
+export type TipoTramiteUnidadResponse = TipoTramiteUnidad[];

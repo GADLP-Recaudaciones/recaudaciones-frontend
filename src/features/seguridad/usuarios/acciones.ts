@@ -1,13 +1,21 @@
 "use server";
 
 import { PERMISOS, RUTAS } from "../comun/constantes";
-import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "../comun/tipos";
-import { ejecutarAccion, ejecutarLectura } from "../auth/services/accion-protegida";
+import type {
+  ParametrosListado,
+  ResultadoAccion,
+  ResultadoListado,
+} from "../comun/tipos";
+import {
+  ejecutarAccion,
+  ejecutarLectura,
+} from "../auth/services/accion-protegida";
 import type {
   ActualizarUsuarioDto,
   CrearUsuarioDto,
   RolDeUsuario,
   UnidadesDeUsuario,
+  UnidadUsuarioResponse,
   UsuarioSeguridad,
 } from "./tipos";
 import {
@@ -62,7 +70,10 @@ export async function crearUsuarioAction(
     };
   }
   if (!email || !ci) {
-    return { ok: false, mensaje: "El correo electrónico y la CI son obligatorios." };
+    return {
+      ok: false,
+      mensaje: "El correo electrónico y la CI son obligatorios.",
+    };
   }
 
   return ejecutarAccion(
@@ -127,7 +138,9 @@ export async function cambiarEstadoUsuarioAction(
 /** Roles asignados, para precargar el diálogo de gestión. */
 export async function obtenerRolesDeUsuarioAction(
   usuarioId: string,
-): Promise<{ ok: true; roles: RolDeUsuario[] } | { ok: false; mensaje: string }> {
+): Promise<
+  { ok: true; roles: RolDeUsuario[] } | { ok: false; mensaje: string }
+> {
   const resultado = await ejecutarLectura(PERMISOS.usuarioVer, ({ token }) =>
     obtenerRolesDeUsuario(token, usuarioId),
   );
@@ -140,14 +153,16 @@ export async function obtenerRolesDeUsuarioAction(
 export async function listarRolesDisponiblesAction(): Promise<
   { ok: true; roles: RolDeUsuario[] } | { ok: false; mensaje: string }
 > {
-  const resultado = await ejecutarLectura(PERMISOS.usuarioAsignarRol, ({ token }) =>
-    listarRoles(token, {
-      page: 1,
-      limit: 100,
-      status: "ACTIVO",
-      sortBy: "codigo",
-      sortOrder: "ASC",
-    }),
+  const resultado = await ejecutarLectura(
+    PERMISOS.usuarioAsignarRol,
+    ({ token }) =>
+      listarRoles(token, {
+        page: 1,
+        limit: 100,
+        status: "ACTIVO",
+        sortBy: "codigo",
+        sortOrder: "ASC",
+      }),
   );
 
   if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
@@ -193,7 +208,6 @@ export async function guardarRolesDeUsuarioAction(
   );
 }
 
-
 /**
  * Unidades organizacionales del usuario: principal + adicionales.
  * La principal no se modifica desde aquí.
@@ -201,11 +215,13 @@ export async function guardarRolesDeUsuarioAction(
 export async function obtenerUnidadesDeUsuarioAction(
   usuarioId: string,
 ): Promise<
-  { ok: true; unidades: UnidadesDeUsuario } | { ok: false; mensaje: string }
+  | { ok: true; unidades: UnidadUsuarioResponse[] }
+  | { ok: false; mensaje: string }
 > {
   const resultado = await ejecutarLectura(PERMISOS.usuarioVer, ({ token }) =>
     obtenerUnidadesDeUsuario(token, usuarioId),
   );
+
   return resultado.ok
     ? { ok: true, unidades: resultado.datos }
     : { ok: false, mensaje: resultado.mensaje };

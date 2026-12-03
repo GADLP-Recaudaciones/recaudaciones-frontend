@@ -17,7 +17,7 @@ const ESTADOS_PAGO = [
   'PAGADO',
 ] as const;
 
-const GRUPOS = ['TODOS', 'VUT', 'TRIBUTARIO'] as const;
+const GRUPOS = ['TODOS', 'ARANCEL', 'TRIBUTARIO'] as const;
 
 function colorEstado(estado: string): 'success' | 'warning' | 'error' | 'default' {
   const e = estado.toUpperCase();
@@ -137,7 +137,7 @@ export function TablaPagos() {
       filterable: false,
       renderCell: ({ row }) => {
         const grupoTramite = row.tramite?.tipo_tramite?.grupo?.toUpperCase();
-        if (grupoTramite !== 'VUT' || !row.tramite?.id) return null;
+        if (grupoTramite !== 'ARANCEL' || !row.tramite?.id) return null;
         return (
           <IconButton
             size="small"

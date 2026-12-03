@@ -14,7 +14,10 @@ import { useSession } from "@/features/seguridad/auth/components/SessionProvider
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import type { ResultadoAccion } from "@/features/seguridad/comun/tipos";
-import type { ValorFormulario } from "@/features/shared/crud/tipos";
+import type {
+  OpcionSelect,
+  ValorFormulario,
+} from "@/features/shared/crud/tipos";
 import {
   actualizarTipoTramiteAction,
   cambiarEstadoTipoTramiteAction,
@@ -23,6 +26,7 @@ import {
 } from "../acciones";
 import type { TipoTramite } from "../tipos";
 import { TipoTramiteForm } from "./TipoTramiteForm";
+import { listarUnidadesOrganizacionalesAction } from "@/features/seguridad/unidad-organizacional/acciones";
 
 type EstadoFiltro = "TODOS" | "ACTIVO" | "INACTIVO";
 
@@ -35,7 +39,10 @@ export function GestionTiposTramite() {
   const [busqueda, setBusqueda] = useState("");
   const [estado, setEstado] = useState<EstadoFiltro>("TODOS");
   const [version, setVersion] = useState(0);
-  const [form, setForm] = useState<{ abierto: boolean; fila: TipoTramite | null }>({
+  const [form, setForm] = useState<{
+    abierto: boolean;
+    fila: TipoTramite | null;
+  }>({
     abierto: false,
     fila: null,
   });
@@ -44,6 +51,8 @@ export function GestionTiposTramite() {
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
   const [porCambiar, setPorCambiar] = useState<TipoTramite | null>(null);
   const [cambiando, setCambiando] = useState(false);
+  const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
+  const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
   useEffect(() => {
     let vigente = true;
@@ -72,80 +81,140 @@ export function GestionTiposTramite() {
     };
   }, [version]);
 
+  const cargarUnidades = async () => {
+    setCargandoUnidades(true);
+
+    try {
+      const resultado = await listarUnidadesOrganizacionalesAction({
+        page: 1,
+        limit: 50,
+        search: "",
+        status: "ACTIVO",
+      });
+
+      if (!resultado.ok) {
+        toast.error(resultado.mensaje);
+        return;
+      }
+
+      setOpcionesUnidades(
+        resultado.pagina.items.map((unidad) => ({
+          valor: unidad.id,
+          etiqueta: `${unidad.codigo} - ${unidad.nombre}`,
+        })),
+      );
+    } finally {
+      setCargandoUnidades(false);
+    }
+  };
+
   const filasVisibles = useMemo(() => {
     const termino = busqueda.trim().toLocaleLowerCase("es");
     return filas.filter((fila) => {
       const coincideEstado = estado === "TODOS" || fila.estado === estado;
       const coincideBusqueda =
         !termino ||
-        [fila.nombre, fila.grupo, fila.descripcion ?? ""]
-          .some((valor) => valor.toLocaleLowerCase("es").includes(termino));
+        [
+          fila.nombre,
+          fila.grupo,
+          fila.descripcion ?? "",
+          fila.unidad_organizacional
+            ? `${fila.unidad_organizacional.codigo} - ${fila.unidad_organizacional.nombre}`
+            : "",
+        ].some((valor) => valor.toLocaleLowerCase("es").includes(termino));
       return coincideEstado && coincideBusqueda;
     });
   }, [busqueda, estado, filas]);
 
-  const abrirNuevo = () => {
+  // ✅ Cargar opciones ANTES de abrir el modal para que el Autocomplete
+  // resuelva el value al primer render.
+  const abrirNuevo = async () => {
     setErrorFormulario(null);
     setErroresCampo({});
+    await cargarUnidades();
     setForm({ abierto: true, fila: null });
   };
 
-  const abrirEdicion = (fila: TipoTramite) => {
+  const abrirEdicion = async (fila: TipoTramite) => {
     setErrorFormulario(null);
     setErroresCampo({});
+    await cargarUnidades();
     setForm({ abierto: true, fila });
   };
 
-  const columnas = useMemo<GridColDef<TipoTramite>[]>(() => [
-    { field: "nombre", headerName: "Nombre", minWidth: 220, flex: 1 },
-    { field: "grupo", headerName: "Grupo", minWidth: 150, width: 170 },
-    {
-      field: "descripcion",
-      headerName: "Descripción",
-      minWidth: 280,
-      flex: 1.5,
-      valueGetter: (_value, row) => row.descripcion || "—",
-    },
-    {
-      field: "estado",
-      headerName: "Estado",
-      minWidth: 120,
-      sortable: false,
-      renderCell: (params) => <EtiquetaEstado estado={params.row.estado} />,
-    },
-    {
-      field: "acciones",
-      type: "actions",
-      headerName: "Acciones",
-      width: 100,
-      sortable: false,
-      filterable: false,
-      getActions: (params) => {
-        const acciones = [];
-        if (params.row.estado === "ACTIVO" && puede(PERMISOS.tipoTramiteEditar)) {
-          acciones.push(
-            <GridActionsCellItem
-              key="editar"
-              icon={<EditOutlinedIcon />}
-              label="Editar"
-              onClick={() => abrirEdicion(params.row)}
-            />,
-          );
-        }
-        if (puede(PERMISOS.tipoTramiteEstado)) {
-          acciones.push(
-            <GridActionsCellItem
-              key="estado"
-              icon={params.row.estado === "ACTIVO" ? <BlockOutlinedIcon /> : <CheckCircleOutlineOutlinedIcon />}
-              label={params.row.estado === "ACTIVO" ? "Inactivar" : "Activar"}
-              onClick={() => setPorCambiar(params.row)}
-            />,
-          );
-        }
-        return acciones;
+  const columnas = useMemo<GridColDef<TipoTramite>[]>(
+    () => [
+      { field: "nombre", headerName: "Nombre", minWidth: 220, flex: 1 },
+      { field: "grupo", headerName: "Grupo", minWidth: 150, width: 170 },
+      {
+        field: "unidad_organizacional",
+        headerName: "Unidad organizacional",
+        minWidth: 240,
+        flex: 1,
+        sortable: false,
+        valueGetter: (_value, row) =>
+          row.unidad_organizacional
+            ? `${row.unidad_organizacional.codigo} - ${row.unidad_organizacional.nombre}`
+            : "—",
       },
-    },
-  ], [puede]);
+      {
+        field: "descripcion",
+        headerName: "Descripción",
+        minWidth: 280,
+        flex: 1.5,
+        valueGetter: (_value, row) => row.descripcion || "—",
+      },
+      {
+        field: "estado",
+        headerName: "Estado",
+        minWidth: 120,
+        sortable: false,
+        renderCell: (params) => <EtiquetaEstado estado={params.row.estado} />,
+      },
+      {
+        field: "acciones",
+        type: "actions",
+        headerName: "Acciones",
+        width: 100,
+        sortable: false,
+        filterable: false,
+        getActions: (params) => {
+          const acciones = [];
+          if (
+            params.row.estado === "ACTIVO" &&
+            puede(PERMISOS.tipoTramiteEditar)
+          ) {
+            acciones.push(
+              <GridActionsCellItem
+                key="editar"
+                icon={<EditOutlinedIcon />}
+                label="Editar"
+                onClick={() => abrirEdicion(params.row)}
+              />,
+            );
+          }
+          if (puede(PERMISOS.tipoTramiteEstado)) {
+            acciones.push(
+              <GridActionsCellItem
+                key="estado"
+                icon={
+                  params.row.estado === "ACTIVO" ? (
+                    <BlockOutlinedIcon />
+                  ) : (
+                    <CheckCircleOutlineOutlinedIcon />
+                  )
+                }
+                label={params.row.estado === "ACTIVO" ? "Inactivar" : "Activar"}
+                onClick={() => setPorCambiar(params.row)}
+              />,
+            );
+          }
+          return acciones;
+        },
+      },
+    ],
+    [puede],
+  );
 
   const recargar = useCallback(() => {
     setCargando(true);
@@ -194,7 +263,7 @@ export function GestionTiposTramite() {
         paginationMode="client"
         search={busqueda}
         onSearchChange={setBusqueda}
-        searchPlaceholder="Buscar por nombre, grupo o descripción…"
+        searchPlaceholder="Buscar por nombre, grupo, unidad o descripción…"
         onCreate={puede(PERMISOS.tipoTramiteCrear) ? abrirNuevo : undefined}
         createLabel="Nuevo tipo de trámite"
         extraToolbar={
@@ -203,7 +272,9 @@ export function GestionTiposTramite() {
             size="small"
             label="Estado"
             value={estado}
-            onChange={(evento) => setEstado(evento.target.value as EstadoFiltro)}
+            onChange={(evento) =>
+              setEstado(evento.target.value as EstadoFiltro)
+            }
             sx={{ minWidth: 150 }}
           >
             <MenuItem value="TODOS">Todos</MenuItem>
@@ -214,9 +285,13 @@ export function GestionTiposTramite() {
         onRefresh={recargar}
         minHeight={360}
       />
-      {errorListado ? <Alert severity="error" sx={{ mt: 2 }}>{errorListado}</Alert> : null}
+      {errorListado ? (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          {errorListado}
+        </Alert>
+      ) : null}
       <TipoTramiteForm
-        key={form.abierto ? form.fila?.id ?? "nuevo" : "cerrado"}
+        key={form.abierto ? (form.fila?.id ?? "nuevo") : "cerrado"}
         abierto={form.abierto}
         fila={form.fila}
         guardando={guardando}
@@ -226,13 +301,21 @@ export function GestionTiposTramite() {
           if (!guardando) setForm({ abierto: false, fila: null });
         }}
         onGuardar={guardar}
+        opcionesUnidades={opcionesUnidades}
+        cargandoUnidades={cargandoUnidades}
       />
       <ConfirmDialog
         open={porCambiar !== null}
-        title={porCambiar?.estado === "ACTIVO" ? "Inactivar tipo de trámite" : "Activar tipo de trámite"}
-        message={porCambiar
-          ? `¿Confirma ${porCambiar.estado === "ACTIVO" ? "inactivar" : "activar"} «${porCambiar.nombre}»?`
-          : ""}
+        title={
+          porCambiar?.estado === "ACTIVO"
+            ? "Inactivar tipo de trámite"
+            : "Activar tipo de trámite"
+        }
+        message={
+          porCambiar
+            ? `¿Confirma ${porCambiar.estado === "ACTIVO" ? "inactivar" : "activar"} «${porCambiar.nombre}»?`
+            : ""
+        }
         confirmLabel={porCambiar?.estado === "ACTIVO" ? "Inactivar" : "Activar"}
         confirmColor={porCambiar?.estado === "ACTIVO" ? "error" : "success"}
         loading={cambiando}

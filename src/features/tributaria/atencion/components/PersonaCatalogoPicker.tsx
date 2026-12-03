@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useToast } from "@/common/components/ToastProvider";
 import { useToastError } from "../hooks/useToastError";
+import { DateField } from "@/common/components/DateField";
 import {
   Box,
   Button,
@@ -37,6 +38,8 @@ interface PersonaCatalogoPickerProps {
   onSeleccionar: (persona: PersonaSeleccionada) => void;
   compact?: boolean;
   soloNatural?: boolean;
+  idsSeleccionados?: string[];
+  limpiarAlSeleccionar?: boolean;
 }
 
 type TipoPersona = "NATURAL" | "JURIDICA";
@@ -65,7 +68,7 @@ function seleccionarJuridica(persona: PersonaJuridica): PersonaSeleccionada {
   };
 }
 
-export function PersonaCatalogoPicker({ onSeleccionar, compact = false, soloNatural = false }: PersonaCatalogoPickerProps) {
+export function PersonaCatalogoPicker({ onSeleccionar, compact = false, soloNatural = false, idsSeleccionados = [], limpiarAlSeleccionar = false }: PersonaCatalogoPickerProps) {
   const toast = useToast();
   const [tipo, setTipo] = useState<TipoPersona>("NATURAL");
   const [tipoDocumento, setTipoDocumento] = useState("CI");
@@ -118,9 +121,28 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false, soloNatu
     setErroresCampo({});
   }
 
+  function confirmarSeleccion(persona: PersonaSeleccionada) {
+    onSeleccionar(persona);
+    if (!limpiarAlSeleccionar) return;
+    setDocumento("");
+    setComplemento("");
+    setExpedido("");
+    cambiarCriterio();
+  }
+
+  function actualizarDocumento(valor: string) {
+    const admiteLetras = tipo === "NATURAL" && tipoDocumento !== "CI";
+    setDocumento(admiteLetras ? valor : valor.replace(/\D/g, ""));
+    cambiarCriterio();
+  }
+
   async function buscar() {
     if (!documento.trim()) {
       setError(tipo === "NATURAL" ? "Ingrese el número de CI." : "Ingrese el NIT.");
+      return;
+    }
+    if ((tipo === "JURIDICA" || tipoDocumento === "CI") && !/^\d+$/.test(documento.trim())) {
+      setError("El número de CI o NIT debe contener solo dígitos.");
       return;
     }
     setCargando(true);
@@ -205,7 +227,7 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false, soloNatu
           domicilio: domicilio.trim() || null,
         });
         if (!resultado.ok) throw new Error(resultado.mensaje);
-        onSeleccionar({
+        confirmarSeleccion({
           id: resultado.id,
           tipo: "NATURAL",
           documento: `${tipoDocumento} ${documento.trim()}${complemento.trim() ? `-${complemento.trim()}` : ""}`,
@@ -220,7 +242,7 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false, soloNatu
           domicilio: datosJuridicos.domicilio || null,
         });
         if (!resultado.ok) throw new Error(resultado.mensaje);
-        onSeleccionar({ id: resultado.id, tipo: "JURIDICA", documento: `NIT ${documento.trim()}`, nombre: nombre.trim() });
+        confirmarSeleccion({ id: resultado.id, tipo: "JURIDICA", documento: `NIT ${documento.trim()}`, nombre: nombre.trim() });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo registrar la persona.");
@@ -252,17 +274,34 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false, soloNatu
         </TextField> : null}
         {tipo === "NATURAL" ? (
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "110px 1fr", sm: "110px 1fr 100px 90px" }, gap: 1, gridColumn: { xs: "1", sm: soloNatural ? "1 / -1" : "auto" } }}>
-            <TextField select label="Documento" value={tipoDocumento} onChange={(event) => { setTipoDocumento(event.target.value); cambiarCriterio(); }} size={compact ? "small" : "medium"}>
+            <TextField select label="Documento" value={tipoDocumento} onChange={(event) => {
+              const nuevoTipo = event.target.value;
+              setTipoDocumento(nuevoTipo);
+              if (nuevoTipo === "CI") setDocumento((actual) => actual.replace(/\D/g, ""));
+              cambiarCriterio();
+            }} size={compact ? "small" : "medium"}>
               <MenuItem value="CI">CI</MenuItem>
               <MenuItem value="PASAPORTE">Pasaporte</MenuItem>
               <MenuItem value="OTRO">Otro</MenuItem>
             </TextField>
-            <TextField label="Número de CI" value={documento} onChange={(event) => { setDocumento(event.target.value); cambiarCriterio(); }} size={compact ? "small" : "medium"} />
+            <TextField
+              label={tipoDocumento === "CI" ? "Número de CI" : "Número de documento"}
+              value={documento}
+              onChange={(event) => actualizarDocumento(event.target.value)}
+              size={compact ? "small" : "medium"}
+              slotProps={tipoDocumento === "CI" ? { htmlInput: { inputMode: "numeric", pattern: "[0-9]*" } } : undefined}
+            />
             <TextField label="Complemento" value={complemento} onChange={(event) => { setComplemento(event.target.value); cambiarCriterio(); }} size={compact ? "small" : "medium"} />
             <TextField label="Expedido" value={expedido} onChange={(event) => { setExpedido(event.target.value); cambiarCriterio(); }} size={compact ? "small" : "medium"} />
           </Box>
         ) : (
-          <TextField label="NIT" value={documento} onChange={(event) => { setDocumento(event.target.value); cambiarCriterio(); }} size={compact ? "small" : "medium"} />
+          <TextField
+            label="NIT"
+            value={documento}
+            onChange={(event) => actualizarDocumento(event.target.value)}
+            size={compact ? "small" : "medium"}
+            slotProps={{ htmlInput: { inputMode: "numeric", pattern: "[0-9]*" } }}
+          />
         )}
         <Button variant="contained" onClick={buscar} disabled={cargando || guardando} sx={{ minWidth: 110 }}>
           {cargando ? <CircularProgress size={20} color="inherit" /> : "Buscar"}
@@ -276,8 +315,8 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false, soloNatu
               <Typography sx={{ fontWeight: 700 }}>{nombreNatural(persona)}</Typography>
               <Typography variant="body2" color="text.secondary">{persona.tipo_documento} {persona.numero_documento}{persona.complemento ? `-${persona.complemento}` : ""} · {persona.estado}</Typography>
             </Box>
-            <Button variant="outlined" disabled={persona.estado.toUpperCase() !== "ACTIVO"} onClick={() => onSeleccionar(seleccionarNatural(persona))}>
-              {persona.estado.toUpperCase() === "ACTIVO" ? "Seleccionar" : "Persona inactiva"}
+            <Button variant="outlined" disabled={persona.estado.toUpperCase() !== "ACTIVO" || idsSeleccionados.includes(persona.id)} onClick={() => confirmarSeleccion(seleccionarNatural(persona))}>
+              {idsSeleccionados.includes(persona.id) ? "Ya seleccionada" : persona.estado.toUpperCase() === "ACTIVO" ? "Seleccionar" : "Persona inactiva"}
             </Button>
           </Stack>
         </Paper>
@@ -286,8 +325,8 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false, soloNatu
         <Paper variant="outlined" sx={{ p: 1.5 }}>
           <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1 }}>
             <Box><Typography sx={{ fontWeight: 700 }}>{juridica.razon_social}</Typography><Typography variant="body2" color="text.secondary">NIT {juridica.nit} · {juridica.estado}</Typography></Box>
-            <Button variant="outlined" disabled={juridica.estado.toUpperCase() !== "ACTIVO"} onClick={() => onSeleccionar(seleccionarJuridica(juridica))}>
-              {juridica.estado.toUpperCase() === "ACTIVO" ? "Seleccionar" : "Persona inactiva"}
+            <Button variant="outlined" disabled={juridica.estado.toUpperCase() !== "ACTIVO" || idsSeleccionados.includes(juridica.id)} onClick={() => confirmarSeleccion(seleccionarJuridica(juridica))}>
+              {idsSeleccionados.includes(juridica.id) ? "Ya seleccionada" : juridica.estado.toUpperCase() === "ACTIVO" ? "Seleccionar" : "Persona inactiva"}
             </Button>
           </Stack>
         </Paper>
@@ -306,7 +345,7 @@ export function PersonaCatalogoPicker({ onSeleccionar, compact = false, soloNatu
               <TextField required label="Apellido paterno" value={apellidoPaterno} error={Boolean(erroresCampo.apellido_paterno)} helperText={erroresCampo.apellido_paterno} onChange={(event) => actualizarCampo("apellido_paterno", event.target.value, setApellidoPaterno)} size={compact ? "small" : "medium"} />
               <TextField label="Apellido materno" value={apellidoMaterno} error={Boolean(erroresCampo.apellido_materno)} helperText={erroresCampo.apellido_materno} onChange={(event) => actualizarCampo("apellido_materno", event.target.value, setApellidoMaterno)} size={compact ? "small" : "medium"} />
               <TextField label="Apellido de casada" value={apellidoCasada} error={Boolean(erroresCampo.apellido_casada)} helperText={erroresCampo.apellido_casada} onChange={(event) => actualizarCampo("apellido_casada", event.target.value, setApellidoCasada)} size={compact ? "small" : "medium"} />
-              <TextField required label="Fecha de nacimiento" type="date" value={fechaNacimiento} error={Boolean(erroresCampo.fecha_nacimiento)} helperText={erroresCampo.fecha_nacimiento} onChange={(event) => actualizarCampo("fecha_nacimiento", event.target.value, setFechaNacimiento)} size={compact ? "small" : "medium"} slotProps={{ inputLabel: { shrink: true } }} />
+              <DateField required label="Fecha de nacimiento" value={fechaNacimiento} error={Boolean(erroresCampo.fecha_nacimiento)} helperText={erroresCampo.fecha_nacimiento} onChange={(valor) => actualizarCampo("fecha_nacimiento", valor, setFechaNacimiento)} size={compact ? "small" : "medium"} />
             </> : <>
               <TextField required label="NIT" value={documento} error={Boolean(erroresCampo.nit)} helperText={erroresCampo.nit} onChange={(event) => actualizarCampo("nit", event.target.value, setDocumento)} size={compact ? "small" : "medium"} />
               <TextField required label="Razón social" value={nombre} error={Boolean(erroresCampo.razon_social)} helperText={erroresCampo.razon_social} onChange={(event) => actualizarCampo("razon_social", event.target.value, setNombre)} size={compact ? "small" : "medium"} />

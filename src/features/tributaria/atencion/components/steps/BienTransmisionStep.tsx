@@ -13,6 +13,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useToast } from "@/common/components/ToastProvider";
+import { DateField } from "@/common/components/DateField";
 import { useToastError } from "../../hooks/useToastError";
 import { validarFormulario } from "@/features/shared/schemas/zod";
 import { buscarInmueblePorNumeroAction, crearInmuebleAction, actualizarInmuebleAction } from "@/features/tributaria/inmueble/acciones";
@@ -474,9 +475,9 @@ export function BienTransmisionStep({
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
         <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>Datos de la transmisión</Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
-          <TextField label="Fecha del hecho generador" type="date" required value={fechaHecho} onChange={(event) => { setFechaHecho(event.target.value); onGuardadoChange(false); }} error={Boolean(errores.fecha_hecho_generador)} helperText={errores.fecha_hecho_generador} slotProps={{ inputLabel: { shrink: true } }} />
+          <DateField label="Fecha del hecho generador" required value={fechaHecho} onChange={(valor) => { setFechaHecho(valor); onGuardadoChange(false); }} error={Boolean(errores.fecha_hecho_generador)} helperText={errores.fecha_hecho_generador} />
           <TextField label="Base documental (Bs.)" type="number" required value={baseDocumental} onChange={(event) => { setBaseDocumental(event.target.value); onGuardadoChange(false); }} error={Boolean(errores.base_imponible_doc)} helperText={errores.base_imponible_doc ?? "Use punto decimal, por ejemplo 100000.00."} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
-          <TextField label="Fecha de liquidación" type="date" value={fechaLiquidacion} onChange={(event) => { setFechaLiquidacion(event.target.value); onGuardadoChange(false); }} slotProps={{ inputLabel: { shrink: true } }} />
+          <DateField label="Fecha de liquidación" value={fechaLiquidacion} onChange={(valor) => { setFechaLiquidacion(valor); onGuardadoChange(false); }} />
           <TextField label="Superficie transmitida" type="number" value={superficieTransmitida} onChange={(event) => { setSuperficieTransmitida(event.target.value); onGuardadoChange(false); }} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
           <TextField label="Base declarada (Bs.)" type="number" value={baseDeclarada} onChange={(event) => { setBaseDeclarada(event.target.value); onGuardadoChange(false); }} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
           <TextField label="Observaciones" multiline minRows={2} value={observaciones} onChange={(event) => { setObservaciones(event.target.value); onGuardadoChange(false); }} />

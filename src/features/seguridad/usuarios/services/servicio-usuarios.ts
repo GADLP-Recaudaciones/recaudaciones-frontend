@@ -7,6 +7,7 @@ import type {
   CrearUsuarioDto,
   RolDeUsuario,
   RolesDeUsuario,
+  UnidadesDeUsuario,
   UsuarioSeguridad,
 } from "../tipos";
 
@@ -121,5 +122,21 @@ export async function desactivarRolesDeUsuario(
   return solicitar<{ message: string }>(
     `/usuario-rol/usuario/${encodeURIComponent(usuarioId)}/desactivar-roles`,
     { method: "PATCH", token, body: { roles } },
+  );
+}
+
+/**
+ * Unidades organizacionales del usuario: principal + adicionales.
+ *
+ * La principal proviene de `usuario.unidad_organizacional_id`; las
+ * adicionales de la tabla puente `usuario_unidad_organizacional`.
+ */
+export async function obtenerUnidadesDeUsuario(
+  token: string,
+  usuarioId: string,
+): Promise<UnidadesDeUsuario> {
+  return solicitar<UnidadesDeUsuario>(
+    `/usuario-unidad-organizacional/usuario/${encodeURIComponent(usuarioId)}`,
+    { token },
   );
 }

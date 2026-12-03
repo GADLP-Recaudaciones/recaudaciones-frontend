@@ -47,6 +47,7 @@ export interface CrearUsuarioDto {
   apellidoMaterno?: string;
   celular?: string;
   unidad_organizacional_id?: string;
+  unidad_organizacional_ids?: string[];
 }
 
 /** Datos aceptados por `PATCH /usuarios/:id`. */
@@ -63,4 +64,28 @@ export interface RolDeUsuario {
 export interface RolesDeUsuario {
   usuario_id: string;
   roles: RolDeUsuario[];
+}
+
+/**
+ * Módulo: Seguridad / Usuarios
+ * Unidades organizacionales adicionales del usuario (N:N).
+ *
+ * La unidad principal del usuario sigue viviendo en
+ * `unidad_organizacional` (relación 1:N existente). Este bloque
+ * corresponde solo a la tabla puente N:N.
+ */
+
+/** Unidad organizacional resumida para el diálogo de unidades. */
+export interface UnidadDeUsuario {
+  id: string;
+  codigo: string;
+  nombre: string;
+  tipo: string;
+}
+
+/** Respuesta de GET /usuario-unidad-organizacional/usuario/:id. */
+export interface UnidadesDeUsuario {
+  usuario_id: string;
+  principal: UnidadDeUsuario | null;
+  adicionales: UnidadDeUsuario[];
 }

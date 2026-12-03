@@ -7,6 +7,7 @@ import type {
   ActualizarUsuarioDto,
   CrearUsuarioDto,
   RolDeUsuario,
+  UnidadesDeUsuario,
   UsuarioSeguridad,
 } from "./tipos";
 import {
@@ -17,6 +18,7 @@ import {
   desactivarRolesDeUsuario,
   listarUsuarios,
   obtenerRolesDeUsuario,
+  obtenerUnidadesDeUsuario,
 } from "./services/servicio-usuarios";
 import { listarRoles } from "../roles/services/servicio-roles";
 
@@ -189,4 +191,22 @@ export async function guardarRolesDeUsuarioAction(
     },
     [RUTAS.usuarios],
   );
+}
+
+
+/**
+ * Unidades organizacionales del usuario: principal + adicionales.
+ * La principal no se modifica desde aquí.
+ */
+export async function obtenerUnidadesDeUsuarioAction(
+  usuarioId: string,
+): Promise<
+  { ok: true; unidades: UnidadesDeUsuario } | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(PERMISOS.usuarioVer, ({ token }) =>
+    obtenerUnidadesDeUsuario(token, usuarioId),
+  );
+  return resultado.ok
+    ? { ok: true, unidades: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
 }

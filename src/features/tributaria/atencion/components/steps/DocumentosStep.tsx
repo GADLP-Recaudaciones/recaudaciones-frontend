@@ -8,6 +8,7 @@ import {
   Button,
   Chip,
   CircularProgress,
+  LinearProgress,
   MenuItem,
   Paper,
   Stack,
@@ -22,6 +23,7 @@ import {
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
+import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { useToastError } from "../../hooks/useToastError";
 import { obtenerTransmisionAction } from "@/features/tributaria/transmision/acciones";
@@ -131,11 +133,11 @@ export function DocumentosStep({
     return agrupados;
   }, [adjuntos]);
 
-  const verificados = requisitos.filter(
-    (item) => ediciones[item.id]?.estado_revision === "VERIFICADO",
-  ).length;
+  const verificados = requisitos.filter((item) => item.estado_revision === "VERIFICADO").length;
+  const observados = requisitos.filter((item) => item.estado_revision === "OBSERVADO").length;
   const expedienteCompleto =
     requisitos.length > 0 && verificados === requisitos.length;
+  const progreso = requisitos.length ? (verificados / requisitos.length) * 100 : 0;
 
   async function guardar(
     requisito: RequisitoAtencion,
@@ -161,9 +163,13 @@ export function DocumentosStep({
       toast.error(resultado.mensaje);
       return;
     }
+    const edicionGuardada = {
+      ...edicion,
+      observaciones: edicion.observaciones.trim(),
+    };
     setEdiciones((actuales) => ({
       ...actuales,
-      [requisito.id]: edicion,
+      [requisito.id]: edicionGuardada,
     }));
     setRequisitos((actuales) =>
       actuales.map((item) =>
@@ -179,22 +185,16 @@ export function DocumentosStep({
     toast.success(resultado.mensaje);
   }
 
-  async function cambiarEstado(
+  function cambiarEstado(
     requisito: RequisitoAtencion,
     estado: RequisitoAtencion["estado_revision"],
   ) {
     const actual = ediciones[requisito.id];
     if (!actual) return;
-    await guardar(requisito, { ...actual, estado_revision: estado });
-  }
-
-  async function guardarObservacion(
-    requisito: RequisitoAtencion,
-    observaciones: string,
-  ) {
-    const actual = ediciones[requisito.id];
-    if (!actual || (requisito.observaciones ?? "") === observaciones) return;
-    await guardar(requisito, { ...actual, observaciones });
+    setEdiciones((actuales) => ({
+      ...actuales,
+      [requisito.id]: { ...actual, estado_revision: estado },
+    }));
   }
 
   async function adjuntar(requisitoId: string, archivo?: File) {
@@ -216,7 +216,7 @@ export function DocumentosStep({
 
   function verFaltantes() {
     const faltantes = requisitos.filter(
-      (item) => ediciones[item.id]?.estado_revision !== "VERIFICADO",
+      (item) => item.estado_revision !== "VERIFICADO",
     );
     if (faltantes.length) {
       toast.error(
@@ -240,7 +240,7 @@ export function DocumentosStep({
           gap: 1,
         }}
       >
-        <Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="h6" sx={{ fontWeight: 700 }}>
             Documentos de la atención
           </Typography>
@@ -259,11 +259,24 @@ export function DocumentosStep({
             </Typography>
           )}
         </Box>
-        <Chip
-          label={`${verificados} de ${requisitos.length} verificados`}
-          color={expedienteCompleto ? "success" : "warning"}
-        />
+        <Chip label={`${verificados} de ${requisitos.length} verificados`} color={expedienteCompleto ? "success" : "warning"} />
       </Stack>
+
+      {!cargando && !error && requisitos.length > 0 ? (
+        <Paper variant="outlined" sx={{ p: 1.5, mb: 2, borderRadius: 2, bgcolor: "grey.50" }}>
+          <Stack direction={{ xs: "column", sm: "row" }} sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, gap: 1, mb: 1 }}>
+            <Typography variant="body2" sx={{ fontWeight: 700 }}>Avance de revisión</Typography>
+            <Stack direction="row" spacing={1}>
+              {observados > 0 ? <Chip size="small" color="error" label={`${observados} observados`} /> : null}
+              <Chip size="small" color={expedienteCompleto ? "success" : "default"} variant="outlined" label={`${requisitos.length - verificados} sin verificar`} />
+            </Stack>
+          </Stack>
+          <LinearProgress variant="determinate" value={progreso} color={expedienteCompleto ? "success" : "primary"} sx={{ height: 8, borderRadius: 8 }} />
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.75 }}>
+            Cambie el estado y guarde cada requisito. Si lo observa, indique el motivo antes de guardar.
+          </Typography>
+        </Paper>
+      ) : null}
 
       {cargando ? (
         <Stack
@@ -300,7 +313,7 @@ export function DocumentosStep({
               <Paper
                 key={requisito.id}
                 variant="outlined"
-                sx={{ p: 1.5, mb: 1.25, borderRadius: 2 }}
+                sx={{ p: { xs: 1.5, md: 2 }, mb: 1.5, borderRadius: 2, borderLeft: "4px solid", borderLeftColor: edicion.estado_revision === "VERIFICADO" ? "success.main" : edicion.estado_revision === "OBSERVADO" ? "error.main" : "warning.main", boxShadow: 0 }}
               >
                 <Stack
                   direction={{ xs: "column", md: "row" }}
@@ -313,6 +326,9 @@ export function DocumentosStep({
                   <Box sx={{ display: "flex", gap: 1.25, minWidth: 0 }}>
                     <DescriptionOutlinedIcon color="action" sx={{ mt: 0.25 }} />
                     <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1.5 }}>
+                        Requisito {index + 1} de {requisitos.length}
+                      </Typography>
                       <Typography sx={{ fontWeight: 700 }}>
                         {requisito.requisito_trib_nombre ||
                           requisito.requisito_trib_descripcion ||
@@ -344,12 +360,12 @@ export function DocumentosStep({
                     value={edicion.estado_revision}
                     disabled={guardandoId === requisito.id}
                     onChange={(event) =>
-                      void cambiarEstado(
+                      cambiarEstado(
                         requisito,
                         event.target.value as EdicionRequisito["estado_revision"],
                       )
                     }
-                    sx={{ minWidth: { xs: "100%", md: 170 } }}
+                    sx={{ minWidth: { xs: "100%", md: 190 } }}
                   >
                     {ESTADOS.map((estado) => (
                       <MenuItem key={estado} value={estado}>
@@ -368,6 +384,7 @@ export function DocumentosStep({
                   value={edicion.observaciones}
                   required={edicion.estado_revision === "OBSERVADO"}
                   disabled={guardandoId === requisito.id}
+                  helperText={edicion.estado_revision === "OBSERVADO" ? "Explique qué debe corregirse para continuar." : "Opcional. Añada una nota para aclarar la revisión."}
                   onChange={(event) =>
                     setEdiciones((actuales) => ({
                       ...actuales,
@@ -377,11 +394,23 @@ export function DocumentosStep({
                       },
                     }))
                   }
-                  onBlur={(event) =>
-                    void guardarObservacion(requisito, event.target.value)
-                  }
                   sx={{ mt: 1 }}
                 />
+
+                <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1, mt: 1.25 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    {requisito.estado_revision === edicion.estado_revision && (requisito.observaciones ?? "") === edicion.observaciones ? "La revisión está guardada." : "Tiene cambios pendientes de guardar."}
+                  </Typography>
+                  <Button
+                    size="small"
+                    variant="contained"
+                    startIcon={guardandoId === requisito.id ? <CircularProgress size={15} color="inherit" /> : <SaveOutlinedIcon />}
+                    disabled={guardandoId === requisito.id || (edicion.estado_revision === requisito.estado_revision && (requisito.observaciones ?? "") === edicion.observaciones)}
+                    onClick={() => void guardar(requisito, edicion)}
+                  >
+                    {guardandoId === requisito.id ? "Guardando…" : "Guardar revisión"}
+                  </Button>
+                </Stack>
 
                 <Stack
                   direction={{ xs: "column", sm: "row" }}
@@ -451,8 +480,8 @@ export function DocumentosStep({
         : null}
 
       <Alert severity="info" sx={{ mt: 1.5 }}>
-        Cada requisito del trámite se controla por atención. Para avanzar, todos
-        los requisitos asociados deben estar verificados.
+        Guarde la revisión de cada documento. Para continuar al siguiente paso,
+        todos los requisitos asociados deben quedar verificados.
       </Alert>
       <Stack direction="row" sx={{ mt: 1.5, justifyContent: "flex-end" }}>
         <Button variant="outlined" onClick={verFaltantes}>

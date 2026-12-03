@@ -13,7 +13,7 @@ export default async function SolicitudVutPage({
   await exigirModulo(MODULOS.tramitesVutCodigos);
   const { nuevo } = await searchParams;
   return <>
-    <PageHeader title="Iniciar atención VUT" subtitle="Complete la solicitud para registrar el trámite y comenzar la atención." />
+    <PageHeader title="Atender en VUT" subtitle="Recorra la atención paso a paso y consulte qué falta para continuar." />
     <SolicitudTramiteVut key={nuevo ?? 'inicial'} />
   </>;
 }

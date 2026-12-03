@@ -25,7 +25,7 @@ import type {
   PermisosRecurso,
   ValorFormulario,
   ValoresFormulario,
-} from "./tipos";
+} from "@/features/shared/crud/tipos";
 
 /**
  * Módulo: Común / CRUD
@@ -162,7 +162,7 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
         field: "acciones",
         type: "actions",
         headerName: "Acciones",
-        width: 100,
+        width: 125,
         sortable: false,
         filterable: false,
         getActions: (parametros) => {

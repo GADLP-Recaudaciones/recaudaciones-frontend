@@ -5,6 +5,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import type { GridColDef } from "@mui/x-data-grid";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 
 import { TablaRecursoUsuarios } from "./TablaRecursoUsuarios";
 import { DialogoFormularioUsuarios } from "./DialogoFormularioUsuarios";
@@ -41,6 +42,7 @@ import {
 import { listarUnidadesOrganizacionalesAction } from "../../unidad-organizacional/acciones";
 
 import { DialogoRolesUsuario } from "./DialogoRolesUsuario";
+import { DialogoVerUnidadesUsuario } from "./DialogoVerUnidadesUsuario";
 
 import {
   obtenerUsuarioPorCiAction,
@@ -151,10 +153,12 @@ export function TablaUsuarios() {
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
-    const [usuarioRoles, setUsuarioRoles] = useState<{
+   const [usuarioRoles, setUsuarioRoles] = useState<{
     usuario: UsuarioSeguridad;
     recargar: () => void;
   } | null>(null);
+
+  const [usuarioVerUnidades, setUsuarioVerUnidades] = useState<UsuarioSeguridad | null>(null);
 
   
 
@@ -380,15 +384,31 @@ export function TablaUsuarios() {
           onBuscarCampo: buscarUsuarioLDAP,
         }}
         accionesExtra={(fila, recargar) => {
-          if (!puede(PERMISOS.usuarioAsignarRol)) return [];
-          return [
+          const acciones = [];
+
+          // Botón para ver las unidades (sin necesidad de permiso de edición)
+          acciones.push(
             <GridActionsCellItem
-              key="roles"
-              icon={<ManageAccountsOutlinedIcon />}
-              label="Gestionar roles"
-              onClick={() => setUsuarioRoles({ usuario: fila, recargar })}
-            />,
-          ];
+              key="ver-unidades"
+              icon={<VisibilityOutlinedIcon />}
+              label="Ver unidades organizacionales"
+              onClick={() => setUsuarioVerUnidades(fila)}
+            />
+          );
+
+          // Botón para gestionar roles (si tiene permiso)
+          if (puede(PERMISOS.usuarioAsignarRol)) {
+            acciones.push(
+              <GridActionsCellItem
+                key="roles"
+                icon={<ManageAccountsOutlinedIcon />}
+                label="Gestionar roles"
+                onClick={() => setUsuarioRoles({ usuario: fila, recargar })}
+              />
+            );
+          }
+
+          return acciones;
         }}
       />
 
@@ -397,6 +417,12 @@ export function TablaUsuarios() {
         abierto={usuarioRoles !== null}
         onCerrar={() => setUsuarioRoles(null)}
         onGuardado={usuarioRoles?.recargar ?? (() => {})}
+      />
+
+      <DialogoVerUnidadesUsuario
+        usuario={usuarioVerUnidades}
+        abierto={usuarioVerUnidades !== null}
+        onCerrar={() => setUsuarioVerUnidades(null)}
       />
     </>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   Alert,
   Box,
@@ -180,50 +180,54 @@ export function TipoTramiteForm({
           <MenuItem value="TRIBUTARIO">TRIBUTARIO</MenuItem>
         </TextField>
 
-        <Autocomplete
-          fullWidth
-          options={opcionesUnidades}
-          loading={cargandoUnidades}
-          value={valorUnidad}
-          onChange={(_, nuevaUnidad) => {
-            cambiar("unidad_organizacional_id", nuevaUnidad?.valor ?? "");
-          }}
-          getOptionLabel={(option) => option.etiqueta}
-          isOptionEqualToValue={(option, value) => option.valor === value.valor}
-          noOptionsText="No se encontraron unidades"
-          loadingText="Cargando unidades..."
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label="Unidad organizacional"
-              placeholder="Escribe para buscar una unidad..."
-              error={Boolean(
-                errores.unidad_organizacional_id ??
-                erroresServidor?.unidad_organizacional_id,
-              )}
-              helperText={
-                errores.unidad_organizacional_id ??
-                erroresServidor?.unidad_organizacional_id ??
-                "Opcional. Busca por código o nombre."
-              }
-              slotProps={{
-                ...params.slotProps,
-                input: {
-                  ...params.slotProps.input,
-                  endAdornment: (
-                    <>
-                      {cargandoUnidades && (
-                        <CircularProgress color="inherit" size={18} />
-                      )}
-                      {params.slotProps.input.endAdornment}
-                    </>
-                  ),
-                },
-              }}
-            />
-          )}
-          sx={{ mb: 2 }}
-        />
+        {String(valores.grupo) === "ARANCEL" && (
+          <Autocomplete
+            fullWidth
+            options={opcionesUnidades}
+            loading={cargandoUnidades}
+            value={valorUnidad}
+            onChange={(_, nuevaUnidad) => {
+              cambiar("unidad_organizacional_id", nuevaUnidad?.valor ?? "");
+            }}
+            getOptionLabel={(option) => option.etiqueta}
+            isOptionEqualToValue={(option, value) =>
+              option.valor === value.valor
+            }
+            noOptionsText="No se encontraron unidades"
+            loadingText="Cargando unidades..."
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                label="Unidad organizacional"
+                placeholder="Escribe para buscar una unidad..."
+                error={Boolean(
+                  errores.unidad_organizacional_id ??
+                  erroresServidor?.unidad_organizacional_id,
+                )}
+                helperText={
+                  errores.unidad_organizacional_id ??
+                  erroresServidor?.unidad_organizacional_id ??
+                  "Opcional. Busca por código o nombre."
+                }
+                slotProps={{
+                  ...params.slotProps,
+                  input: {
+                    ...params.slotProps.input,
+                    endAdornment: (
+                      <>
+                        {cargandoUnidades && (
+                          <CircularProgress color="inherit" size={18} />
+                        )}
+                        {params.slotProps.input.endAdornment}
+                      </>
+                    ),
+                  },
+                }}
+              />
+            )}
+            sx={{ mb: 2 }}
+          />
+        )}
 
         <TextField
           fullWidth

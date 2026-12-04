@@ -7,8 +7,10 @@ import {
   Box,
   Button,
   Chip,
+  CircularProgress,
   Divider,
   Dialog,
+  DialogActions,
   DialogContent,
   DialogTitle,
   IconButton,
@@ -29,7 +31,6 @@ import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutli
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
-import { ConfirmDialog } from "@/common/components/ConfirmDialog";
 import { useToast } from "@/common/components/ToastProvider";
 import { generarLiquidacionVutAction } from "../acciones";
 import {
@@ -71,6 +72,18 @@ function fechaVisible(valor: string) {
     : fecha.toLocaleDateString("es-BO");
 }
 
+/** Dato simple etiqueta/valor usado en el diálogo de confirmación. */
+function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  return (
+    <Box>
+      <Typography variant="overline" color="text.secondary">
+        {etiqueta}
+      </Typography>
+      <Typography sx={{ fontWeight: 600, lineHeight: 1.3 }}>{valor}</Typography>
+    </Box>
+  );
+}
+
 function crearLineasIniciales(
   liquidacion: LiquidacionVut | null,
   atencion: AtencionVut,
@@ -84,6 +97,9 @@ function crearLineasIniciales(
       esConceptoAgregado: detalle.arancel_detalle_id !== atencion.servicio.id,
     }));
   }
+  const precioServicio = atencion.servicio.monto_variable
+    ? Number(atencion.servicio.monto ?? 0)
+    : Number(atencion.servicio.tarifa?.monto ?? 0);
 
   return [
     {
@@ -92,7 +108,7 @@ function crearLineasIniciales(
       nro_arancel: atencion.servicio.nro_arancel,
       descripcion: atencion.servicio.descripcion,
       cantidad: 1,
-      precio_unitario: Number(atencion.servicio.monto ?? 0),
+      precio_unitario: precioServicio,
       monto_base: null,
       codigo_certificado: "",
       esConceptoAgregado: false,
@@ -129,6 +145,8 @@ export function LiquidacionAtencionVut({
   >({});
   const [calculandoId, setCalculandoId] = useState<string | null>(null);
   const [consultandoConcepto, setConsultandoConcepto] = useState(false);
+  /** Se activa al intentar generar con certificados faltantes: dispara el rojo. */
+  const [intentoGenerar, setIntentoGenerar] = useState(false);
 
   useEffect(() => {
     if (liquidacion || !atencion.servicio.id) return;
@@ -191,6 +209,11 @@ export function LiquidacionAtencionVut({
       ),
     [lineas],
   );
+  const totalUnidades = useMemo(
+    () =>
+      lineas.reduce((suma, linea) => suma + (Number(linea.cantidad) || 0), 0),
+    [lineas],
+  );
   const faltanConfiguraciones =
     !liquidacion &&
     lineas.some((linea) => {
@@ -210,6 +233,15 @@ export function LiquidacionAtencionVut({
     ["SI", "CONSULTANDO", "ERROR"].includes(
       configuracionesCalculo[linea.arancel_detalle_id] ?? "",
     ),
+  );
+
+  /**
+   * Solo los conceptos agregados manualmente requieren nro. de certificado.
+   * El concepto del servicio no lo requiere.
+   */
+  const faltanCertificados = lineas.some(
+    (linea) =>
+      linea.esConceptoAgregado && !(linea.codigo_certificado ?? "").trim(),
   );
 
   async function agregarConcepto() {
@@ -370,6 +402,13 @@ export function LiquidacionAtencionVut({
   }
 
   async function generar() {
+    if (faltanCertificados) {
+      setIntentoGenerar(true);
+      toast.error(
+        "Anote el número de certificado de cada concepto agregado antes de generar la liquidación.",
+      );
+      return;
+    }
     setGenerando(true);
     setError("");
     const resultado = await generarLiquidacionVutAction(
@@ -404,6 +443,7 @@ export function LiquidacionAtencionVut({
       return;
     }
     setLiquidacion(resultado.liquidacion);
+    setIntentoGenerar(false);
     setLineas(
       resultado.liquidacion.detalles.map((detalle, indice) => ({
         ...detalle,
@@ -447,6 +487,14 @@ export function LiquidacionAtencionVut({
       );
       return;
     }
+    if (faltanCertificados) {
+      setIntentoGenerar(true);
+      toast.error(
+        "Anote el número de certificado de cada concepto agregado antes de generar la liquidación.",
+      );
+      return;
+    }
+    setIntentoGenerar(false);
     setConfirmacionAbierta(true);
   }
 
@@ -634,8 +682,8 @@ export function LiquidacionAtencionVut({
                 <Typography color="text.secondary">
                   Agregue los aranceles que correspondan. Para los configurados,
                   ingrese la base y calcule el importe; el subtotal se
-                  multiplica por la cantidad. Registre el número de certificado
-                  (o rango) solo en los conceptos agregados.
+                  multiplica por la cantidad. Anote el número de certificado (o
+                  rango) en cada concepto agregado.
                 </Typography>
               </Box>
               <Chip
@@ -659,6 +707,13 @@ export function LiquidacionAtencionVut({
               <Alert severity="warning" sx={{ mt: 2 }}>
                 El arancel seleccionado en la solicitud no tiene aranceles hijos
                 tipo VALORES con tarifa vigente para agregar.
+              </Alert>
+            ) : null}
+            {intentoGenerar && faltanCertificados && !liquidacion ? (
+              <Alert severity="warning" sx={{ mt: 2 }}>
+                Falta anotar el número de certificado en uno o más conceptos
+                agregados. Complete ese dato para habilitar la generación de la
+                liquidación.
               </Alert>
             ) : null}
 
@@ -734,7 +789,7 @@ export function LiquidacionAtencionVut({
                       <TableCell sx={{ minWidth: 200 }}>
                         Nro. certificado(s)
                       </TableCell>
-                      {hayConceptosCalculables ? (
+                      {mostrarColumnaMontoBase ? (
                         <TableCell sx={{ minWidth: 210 }}>Monto base</TableCell>
                       ) : null}
 
@@ -752,172 +807,187 @@ export function LiquidacionAtencionVut({
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {lineas.map((linea) => (
-                      <TableRow key={linea.clave}>
-                        <TableCell>{linea.descripcion}</TableCell>
-                        <TableCell>
-                          {liquidacion ? (
-                            linea.cantidad
-                          ) : (
-                            <TextField
-                              size="small"
-                              type="number"
-                              slotProps={{
-                                htmlInput: { min: 1, max: 100000, step: 1 },
-                              }}
-                              value={linea.cantidad}
-                              onChange={(event) =>
-                                cambiarCantidad(
-                                  linea.clave,
-                                  Number(event.target.value),
-                                )
-                              }
-                            />
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {linea.esConceptoAgregado ? (
-                            liquidacion ? (
-                              linea.codigo_certificado || "—"
+                    {lineas.map((linea) => {
+                      const certificadoVacio =
+                        linea.esConceptoAgregado &&
+                        !(linea.codigo_certificado ?? "").trim();
+                      // Solo se pinta rojo si el usuario ya intentó generar
+                      const mostrarErrorCertificado =
+                        intentoGenerar && certificadoVacio;
+                      return (
+                        <TableRow key={linea.clave}>
+                          <TableCell>{linea.descripcion}</TableCell>
+                          <TableCell>
+                            {liquidacion ? (
+                              linea.cantidad
                             ) : (
                               <TextField
                                 size="small"
-                                fullWidth
-                                label="Nro. certificado"
-                                placeholder={
-                                  Number(linea.cantidad) > 1
-                                    ? "Ej: 10000-10010"
-                                    : "Ej: 10000"
-                                }
-                                value={linea.codigo_certificado ?? ""}
+                                type="number"
+                                slotProps={{
+                                  htmlInput: { min: 1, max: 100000, step: 1 },
+                                }}
+                                value={linea.cantidad}
                                 onChange={(event) =>
-                                  cambiarCodigoCertificado(
+                                  cambiarCantidad(
                                     linea.clave,
-                                    event.target.value,
+                                    Number(event.target.value),
                                   )
                                 }
-                                helperText={
-                                  Number(linea.cantidad) > 1
-                                    ? "Use un rango para varias unidades"
-                                    : "Opcional"
-                                }
                               />
-                            )
-                          ) : (
-                            <Typography variant="body2" color="text.secondary">
-                              —
-                            </Typography>
-                          )}
-                        </TableCell>
-                        {mostrarColumnaMontoBase ? (
-                          <TableCell>
-                            {(() => {
-                              const base = Number(linea.monto_base ?? 0);
-                              const tieneBase =
-                                Number.isFinite(base) && base > 0;
-
-                              if (liquidacion) {
-                                return tieneBase ? `Bs ${moneda(base)}` : "—";
-                              }
-
-                              // Modo edición
-                              if (
-                                configuracionesCalculo[
-                                  linea.arancel_detalle_id
-                                ] === "SI"
-                              ) {
-                                return (
-                                  <TextField
-                                    size="small"
-                                    type="number"
-                                    label="Monto base"
-                                    slotProps={{
-                                      htmlInput: { min: 0, step: 0.01 },
-                                    }}
-                                    value={linea.monto_base ?? ""}
-                                    disabled={calculandoId === linea.clave}
-                                    onChange={(event) =>
-                                      cambiarMontoBase(
-                                        linea.clave,
-                                        event.target.value,
-                                      )
-                                    }
-                                    helperText="Base usada por la fórmula"
-                                  />
-                                );
-                              }
-
-                              if (
-                                configuracionesCalculo[
-                                  linea.arancel_detalle_id
-                                ] === "CONSULTANDO"
-                              ) {
-                                return "Verificando…";
-                              }
-
-                              return "—";
-                            })()}
-                          </TableCell>
-                        ) : null}
-                        <TableCell>
-                          Bs {moneda(linea.precio_unitario)}
-                        </TableCell>
-                        <TableCell>
-                          Bs{" "}
-                          {moneda(
-                            Number(linea.precio_unitario) *
-                              Number(linea.cantidad),
-                          )}
-                        </TableCell>
-                        {hayConceptosCalculables && !liquidacion ? (
-                          <TableCell>
-                            {configuracionesCalculo[
-                              linea.arancel_detalle_id
-                            ] === "SI" ? (
-                              <Button
-                                size="small"
-                                variant="outlined"
-                                onClick={() => void calcularLinea(linea)}
-                                disabled={
-                                  calculandoId !== null ||
-                                  !String(linea.monto_base ?? "").trim()
-                                }
-                              >
-                                {calculandoId === linea.clave
-                                  ? "Calculando…"
-                                  : calculosCompletos[linea.clave]
-                                    ? "Recalcular"
-                                    : "Calcular"}
-                              </Button>
-                            ) : configuracionesCalculo[
-                                linea.arancel_detalle_id
-                              ] === "CONSULTANDO" ? (
-                              "—"
-                            ) : (
-                              "Tarifa"
                             )}
                           </TableCell>
-                        ) : null}
-                        {!liquidacion ? (
-                          <TableCell align="right">
-                            <Button
-                              color="inherit"
-                              size="small"
-                              onClick={() =>
-                                setLineas((actuales) =>
-                                  actuales.filter(
-                                    (item) => item.clave !== linea.clave,
-                                  ),
-                                )
-                              }
-                              disabled={!linea.esConceptoAgregado}
-                            >
-                              Quitar
-                            </Button>
+                          <TableCell>
+                            {linea.esConceptoAgregado ? (
+                              liquidacion ? (
+                                linea.codigo_certificado || "—"
+                              ) : (
+                                <TextField
+                                  size="small"
+                                  fullWidth
+                                  required
+                                  error={mostrarErrorCertificado}
+                                  label="Nro. certificado"
+                                  placeholder={
+                                    Number(linea.cantidad) > 1
+                                      ? "Ej: 10000-10010"
+                                      : "Ej: 10000"
+                                  }
+                                  value={linea.codigo_certificado ?? ""}
+                                  onChange={(event) =>
+                                    cambiarCodigoCertificado(
+                                      linea.clave,
+                                      event.target.value,
+                                    )
+                                  }
+                                  helperText={
+                                    mostrarErrorCertificado
+                                      ? "Obligatorio para generar"
+                                      : Number(linea.cantidad) > 1
+                                        ? "Use un rango para varias unidades"
+                                        : "Opcional"
+                                  }
+                                />
+                              )
+                            ) : (
+                              <Typography
+                                variant="body2"
+                                color="text.secondary"
+                              >
+                                —
+                              </Typography>
+                            )}
                           </TableCell>
-                        ) : null}
-                      </TableRow>
-                    ))}
+                          {mostrarColumnaMontoBase ? (
+                            <TableCell>
+                              {(() => {
+                                const base = Number(linea.monto_base ?? 0);
+                                const tieneBase =
+                                  Number.isFinite(base) && base > 0;
+
+                                if (liquidacion) {
+                                  return tieneBase ? `Bs ${moneda(base)}` : "—";
+                                }
+
+                                // Modo edición
+                                if (
+                                  configuracionesCalculo[
+                                    linea.arancel_detalle_id
+                                  ] === "SI"
+                                ) {
+                                  return (
+                                    <TextField
+                                      size="small"
+                                      type="number"
+                                      label="Monto base"
+                                      slotProps={{
+                                        htmlInput: { min: 0, step: 0.01 },
+                                      }}
+                                      value={linea.monto_base ?? ""}
+                                      disabled={calculandoId === linea.clave}
+                                      onChange={(event) =>
+                                        cambiarMontoBase(
+                                          linea.clave,
+                                          event.target.value,
+                                        )
+                                      }
+                                      helperText="Base usada por la fórmula"
+                                    />
+                                  );
+                                }
+
+                                if (
+                                  configuracionesCalculo[
+                                    linea.arancel_detalle_id
+                                  ] === "CONSULTANDO"
+                                ) {
+                                  return "Verificando…";
+                                }
+
+                                return "—";
+                              })()}
+                            </TableCell>
+                          ) : null}
+                          <TableCell>
+                            Bs {moneda(linea.precio_unitario)}
+                          </TableCell>
+                          <TableCell>
+                            Bs{" "}
+                            {moneda(
+                              Number(linea.precio_unitario) *
+                                Number(linea.cantidad),
+                            )}
+                          </TableCell>
+                          {hayConceptosCalculables && !liquidacion ? (
+                            <TableCell>
+                              {configuracionesCalculo[
+                                linea.arancel_detalle_id
+                              ] === "SI" ? (
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  onClick={() => void calcularLinea(linea)}
+                                  disabled={
+                                    calculandoId !== null ||
+                                    !String(linea.monto_base ?? "").trim()
+                                  }
+                                >
+                                  {calculandoId === linea.clave
+                                    ? "Calculando…"
+                                    : calculosCompletos[linea.clave]
+                                      ? "Recalcular"
+                                      : "Calcular"}
+                                </Button>
+                              ) : configuracionesCalculo[
+                                  linea.arancel_detalle_id
+                                ] === "CONSULTANDO" ? (
+                                "—"
+                              ) : (
+                                "Tarifa"
+                              )}
+                            </TableCell>
+                          ) : null}
+                          {!liquidacion ? (
+                            <TableCell align="right">
+                              <Button
+                                color="inherit"
+                                size="small"
+                                onClick={() =>
+                                  setLineas((actuales) =>
+                                    actuales.filter(
+                                      (item) => item.clave !== linea.clave,
+                                    ),
+                                  )
+                                }
+                                disabled={!linea.esConceptoAgregado}
+                              >
+                                Quitar
+                              </Button>
+                            </TableCell>
+                          ) : null}
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </Box>
@@ -1044,7 +1114,7 @@ export function LiquidacionAtencionVut({
           <Box
             component="iframe"
             title="Vista previa de liquidación"
-            src={`/api/tramite-aranceles/ingresos/${encodeURIComponent(atencion.ingreso_tramite_id)}/liquidacion/impresion`}
+            src={`/api/tramite-vut/ingresos/${encodeURIComponent(atencion.ingreso_tramite_id)}/liquidacion/impresion`}
             sx={{
               width: "100%",
               height: "100%",
@@ -1056,31 +1126,93 @@ export function LiquidacionAtencionVut({
         </DialogContent>
       </Dialog>
 
-      <ConfirmDialog
+      <Dialog
         open={confirmacionAbierta}
-        title="Confirmar liquidación"
-        message={
-          <Stack spacing={1}>
-            <Typography variant="body2">
-              Se registrará la liquidación del trámite{" "}
-              {atencion.tramite.nro_tramite} con {lineas.length} concepto(s).
+        onClose={() => setConfirmacionAbierta(false)}
+        fullWidth
+        maxWidth="md"
+      >
+        <DialogTitle>Confirmar liquidación</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ pt: 0.5 }}>
+            <Typography>
+              Revise estos datos. Al confirmar, se registrará la liquidación y
+              se abrirá la proforma para imprimir.
             </Typography>
-            <Typography sx={{ fontWeight: 800 }}>
-              Total: Bs {moneda(total)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 2,
+                borderColor: "primary.main",
+                bgcolor: "action.hover",
+                borderRadius: 2,
+              }}
+            >
+              <Typography variant="overline" color="text.secondary">
+                Total a pagar
+              </Typography>
+              <Typography
+                variant="h4"
+                sx={{
+                  color: "primary.main",
+                  fontWeight: 800,
+                  lineHeight: 1.2,
+                }}
+              >
+                Bs {moneda(total)}
+              </Typography>
+            </Paper>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                gap: 1.5,
+              }}
+            >
+              <Dato
+                etiqueta="Nro. de trámite"
+                valor={atencion.tramite.nro_tramite}
+              />
+              <Dato etiqueta="Fecha de recepción" valor={fechaRecepcion} />
+              <Dato
+                etiqueta="Cantidad total adquirida"
+                valor={String(totalUnidades)}
+              />
+              <Dato
+                etiqueta="Conceptos (filas)"
+                valor={String(lineas.length)}
+              />
+            </Box>
+            <Alert severity="info">
               Después de confirmar, los conceptos no podrán editarse desde este
-              paso.
-            </Typography>
+              paso. La proforma es una orden de pago y no acredita que el pago
+              haya sido realizado.
+            </Alert>
           </Stack>
-        }
-        confirmLabel="Confirmar y generar"
-        confirmColor="primary"
-        maxWidth="sm"
-        loading={generando}
-        onCancel={() => setConfirmacionAbierta(false)}
-        onConfirm={() => void generar()}
-      />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => setConfirmacionAbierta(false)}
+            disabled={generando}
+          >
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            onClick={() => void generar()}
+            disabled={generando || !lineas.length || faltanCertificados}
+            startIcon={
+              generando ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <CheckCircleOutlineOutlinedIcon />
+              )
+            }
+          >
+            {generando ? "Registrando…" : "Confirmar y generar"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

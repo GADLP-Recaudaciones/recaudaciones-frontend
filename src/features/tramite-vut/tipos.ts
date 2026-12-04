@@ -17,7 +17,21 @@ export interface AtencionVut {
     descripcion: string;
     monto: string | number | null;
     monto_variable: boolean;
-    arancel_general?: string | null; 
+    arancel_general?: string | null;
+    tarifa: {
+      id: string;
+      arancel_detalle_id: string;
+      vigente_desde: string;
+      vigente_hasta: string | null;
+      monto: string;
+      estado: string;
+      _created_at: string;
+      _updated_at: string | null;
+      _deleted_at: string | null;
+      _user_created: string;
+      _user_update: string | null;
+      _user_delete: string | null;
+    } | null;
   };
   requisitos: {
     id: string;

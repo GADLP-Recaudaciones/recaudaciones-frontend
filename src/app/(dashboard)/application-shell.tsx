@@ -40,6 +40,7 @@ import {
 import type { ModuloNavegacion } from "@/features/seguridad/modulos/tipos";
 import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
 import { cerrarSesionAction } from "@/features/seguridad/auth/acciones";
+import { esModuloDeMenu } from "@/features/seguridad/comun/constantes";
 
 const expandedWidth = 272;
 const collapsedWidth = 76;
@@ -48,6 +49,24 @@ const headerHeight = 72;
 /** Icono asociado al código del módulo, con un valor por defecto. */
 function iconoDeModulo(codigo: string): React.ReactNode {
   switch (codigo.toUpperCase()) {
+    case "CATALOGOS":
+      return <ViewModuleOutlined fontSize="small" />;
+    case "ARANCELES":
+      return <AccountBalanceOutlined fontSize="small" />;
+    case "TRAMITES":
+    case "TRAMITE_VUT":
+    case "TRAMITES_ARANCELES":
+    case "TRAMITESVUT":
+      return <ReceiptLongOutlined fontSize="small" />;
+    case "TRIBUTARIA":
+      return <AccountBalanceOutlined fontSize="small" />;
+    case "RECAUDACIONES":
+    case "TESORERIA":
+      return <AccountBalanceOutlined fontSize="small" />;
+    case "SEGURIDAD":
+      return <ShieldOutlined fontSize="small" />;
+    // Los siguientes no deberían aparecer en el sidebar (lista blanca),
+    // pero se conservan por si se reutilizan en otro contexto.
     case "USUARIOS":
       return <PeopleAltOutlined fontSize="small" />;
     case "ROLES":
@@ -58,15 +77,6 @@ function iconoDeModulo(codigo: string): React.ReactNode {
       return <VpnKeyOutlined fontSize="small" />;
     case "SESIONES":
       return <DevicesOutlined fontSize="small" />;
-    case "SEGURIDAD":
-      return <ShieldOutlined fontSize="small" />;
-    case "RECAUDACIONES":
-      return <ReceiptLongOutlined fontSize="small" />;
-    case "TESORERIA":
-      return <AccountBalanceOutlined fontSize="small" />;
-    case "TRAMITES":
-    case "TRAMITE_VUT":
-      return <ReceiptLongOutlined fontSize="small" />;
     default:
       return <DashboardOutlined fontSize="small" />;
   }
@@ -138,6 +148,7 @@ export function ApplicationShell({
   const modulosVisibles = sesion.esSuperusuario
     ? [...modulosUnicos, ...accesosDeArranque]
     : modulosUnicos;
+
   const modulosSeguridad = modulosVisibles.filter((modulo) => {
     const codigo = modulo.codigo.trim().toUpperCase();
     return modulo.ruta.startsWith("/seguridad") || [
@@ -148,11 +159,14 @@ export function ApplicationShell({
       "PERMISOS",
       "SESIONES",
       "UNIDADES_ORGANIZACIONALES",
+      "UNIDAD_ORGANIZACIONAL",
     ].includes(codigo);
   });
-  const modulosNavegacion = modulosVisibles.filter(
-    (modulo) => !modulosSeguridad.includes(modulo),
-  );
+
+  const modulosNavegacion = modulosVisibles.filter((modulo) => {
+    if (modulosSeguridad.includes(modulo)) return false;
+    return esModuloDeMenu(modulo.codigo);
+  });
 
   const navigation = (
     <Stack sx={{ height: "100%" }}>

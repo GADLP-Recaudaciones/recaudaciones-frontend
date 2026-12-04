@@ -8,6 +8,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import { DataTable } from "@/common/components/DataTable";
+import { AccionConTooltip } from "./AccionConTooltip";
 import { ConfirmDialog } from "@/common/components/ConfirmDialog";
 import { useToast } from "@/common/components/ToastProvider";
 import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
@@ -176,7 +177,12 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
             acciones.push(
               <GridActionsCellItem
                 key="editar"
-                icon={<EditOutlinedIcon />}
+                icon={
+                  <AccionConTooltip
+                    titulo={`Editar ${etiquetaEntidad}`}
+                    icono={<EditOutlinedIcon />}
+                  />
+                }
                 label="Editar"
                 onClick={() => {
                   setErrorFormulario(null);
@@ -188,19 +194,24 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
           }
 
           if (!ocultarEstado && puede(permisos.estado)) {
+            const etiquetaEstado =
+              parametros.row.estado === "ACTIVO" ? "Desactivar" : "Activar";
             acciones.push(
               <GridActionsCellItem
                 key="estado"
                 icon={
-                  parametros.row.estado === "ACTIVO" ? (
-                    <BlockOutlinedIcon />
-                  ) : (
-                    <CheckCircleOutlineOutlinedIcon />
-                  )
+                  <AccionConTooltip
+                    titulo={`${etiquetaEstado} ${etiquetaEntidad}`}
+                    icono={
+                      parametros.row.estado === "ACTIVO" ? (
+                        <BlockOutlinedIcon />
+                      ) : (
+                        <CheckCircleOutlineOutlinedIcon />
+                      )
+                    }
+                  />
                 }
-                label={
-                  parametros.row.estado === "ACTIVO" ? "Desactivar" : "Activar"
-                }
+                label={etiquetaEstado}
                 onClick={() => setPorCambiarEstado(parametros.row)}
               />,
             );

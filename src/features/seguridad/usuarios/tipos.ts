@@ -17,6 +17,12 @@ export interface UnidadOrganizacionalResumen {
   nombre: string;
 }
 
+/** Sucursal resumida. */
+export interface SucursalResumen {
+  id: string;
+  nombre: string;
+}
+
 /** Usuario tal como lo devuelve `GET /usuarios`. */
 export interface UsuarioSeguridad {
   id: string;
@@ -29,6 +35,13 @@ export interface UsuarioSeguridad {
   celular: string | null;
   estado: string;
   ultimo_acceso: string | null;
+
+  /** Sucursal asignada al usuario (resumida). */
+  sucursal: SucursalResumen | null;
+
+  /** Ventanilla del usuario dentro de su sucursal. */
+  ventanilla: string | null;
+
   /*
    * La relación usuario <-> unidad organizacional es N:N.
    * El listado devuelve el arreglo vacío por compatibilidad de forma;
@@ -56,10 +69,22 @@ export interface CrearUsuarioDto {
    * Se envía únicamente el arreglo de ids.
    */
   unidad_organizacional_ids?: string[];
+
+  /** Sucursal del usuario (opcional). */
+  sucursal_id?: string | null;
+
+  /** Ventanilla del usuario dentro de su sucursal. */
+  ventanilla?: string | null;
 }
 
 /** Datos aceptados por `PATCH /usuarios/:id`. */
 export type ActualizarUsuarioDto = Partial<CrearUsuarioDto>;
+
+/** Datos para el endpoint de reasignación de ventanilla. */
+export interface ReasignarVentanillaDto {
+  sucursal_id: string;
+  ventanilla?: string | null;
+}
 
 /** Rol resumido que devuelve `GET /usuario-rol/usuario/:id`. */
 export interface RolDeUsuario {

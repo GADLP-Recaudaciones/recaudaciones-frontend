@@ -31,6 +31,7 @@ export const RUTAS = {
   sesiones: "/seguridad/sesiones",
   catalogo: "/catalogos",
   catalogoBancos: "/catalogos/bancos",
+  catalogoSucursales: "/catalogos/sucursales",
   catalogoCuentas: "/catalogos/cuentas-bancarias",
   catalogoCalendario: "/catalogos/calendario",
   catalogoPersonasNaturales: "/catalogos/personas-naturales",
@@ -123,6 +124,8 @@ export const PERMISOS = {
   // cambia estado. El seed de la fase 2 registra estos códigos.
   bancoVer: "BANCO_VER",
   bancoGestionar: "BANCO_GESTIONAR",
+  sucursalVer: "SUCURSAL_VER",
+  sucursalGestionar: "SUCURSAL_GESTIONAR",
   cuentaBancariaVer: "CUENTA_BANCARIA_VER",
   cuentaBancariaGestionar: "CUENTA_BANCARIA_GESTIONAR",
   calendarioVer: "CALENDARIO_VER",
@@ -241,3 +244,19 @@ export const MENSAJES = {
   sinPermiso: "No tienes permisos para realizar esta operación.",
   inesperado: "Ocurrió un error inesperado. Intenta nuevamente.",
 } as const;
+export const MODULOS_MENU: readonly string[] = [
+  MODULOS.catalogos,      // CATALOGOS
+  MODULOS.aranceles,      // ARANCELES
+  MODULOS.tramites,       // TRAMITES
+  MODULOS.tramitesVut,    // TRAMITES_ARANCELES
+  "TRAMITESVUT",          // alias del backend si existe
+  "TRIBUTARIA",
+  "RECAUDACIONES",
+  "TESORERIA",
+];
+
+/** Indica si un código de módulo debe mostrarse en menú e inicio. */
+export function esModuloDeMenu(codigo: string): boolean {
+  const normalizado = codigo.trim().toUpperCase();
+  return MODULOS_MENU.some((c) => c.toUpperCase() === normalizado);
+}

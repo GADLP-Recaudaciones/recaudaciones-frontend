@@ -172,6 +172,32 @@ export function GestionTiposTramite() {
         renderCell: (params) => <EtiquetaEstado estado={params.row.estado} />,
       },
       {
+        field: "_created_at",
+        headerName: "Fecha de creación",
+        minWidth: 180,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
+      {
+        field: "_user_created",
+        headerName: "Usuario creador",
+        minWidth: 180,
+        valueGetter: (value) => value || "—",
+      },
+      {
+        field: "_updated_at",
+        headerName: "Fecha de actualización",
+        minWidth: 190,
+        valueFormatter: (value) =>
+          value ? new Date(value).toLocaleString("es-BO") : "—",
+      },
+      {
+        field: "_user_update",
+        headerName: "Usuario actualizador",
+        minWidth: 190,
+        valueGetter: (value) => value || "—",
+      },
+      {
         field: "acciones",
         type: "actions",
         headerName: "Acciones",

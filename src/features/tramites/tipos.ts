@@ -13,6 +13,13 @@ export interface TipoTramite {
     nombre: string;
   } | null;
   estado: string;
+  _created_at: string;
+  _updated_at: string | null;
+  _deleted_at: string | null;
+
+  _user_created: string;
+  _user_update: string | null;
+  _user_delete: string | null;
 }
 
 export type TipoTramiteDto = Pick<TipoTramite, "nombre" | "grupo"> & {

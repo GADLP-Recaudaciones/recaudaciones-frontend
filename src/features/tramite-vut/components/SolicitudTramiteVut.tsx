@@ -13,14 +13,20 @@ import {
   Checkbox,
   Chip,
   CircularProgress,
+  Divider,
+  Drawer,
   FormControlLabel,
+  IconButton,
+  InputAdornment,
   Paper,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
-import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
+import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
+import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
+import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import {
   PersonaCatalogoPicker,
@@ -38,9 +44,42 @@ import type { TipoTramite } from "../tipos";
 import { obtenerMisUnidadesAction } from "@/features/seguridad/auth/acciones-auth-usuario";
 import { UnidadUsuarioResponse } from "@/features/seguridad/usuarios/tipos";
 
+const PASOS = [
+  "Solicitud y persona",
+  "Documentos",
+  "Liquidación",
+  "Pago",
+  "Finalización",
+];
+
 function fechaLocalActual(): string {
   const ahora = new Date();
   return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
+}
+
+function normalizar(texto: string): string {
+  return texto
+    .toLocaleLowerCase("es")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+/** Dato simple etiqueta/valor usado en el resumen del tipo seleccionado. */
+function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Typography
+        variant="overline"
+        color="text.secondary"
+        sx={{ display: "block", lineHeight: 1.4 }}
+      >
+        {etiqueta}
+      </Typography>
+      <Typography sx={{ fontWeight: 650, overflowWrap: "anywhere" }}>
+        {valor || "—"}
+      </Typography>
+    </Box>
+  );
 }
 
 export function SolicitudTramiteVut() {
@@ -70,6 +109,9 @@ export function SolicitudTramiteVut() {
   const [guardando, setGuardando] = useState(false);
   const [version, setVersion] = useState(0);
   const [unidades, setUnidades] = useState<UnidadUsuarioResponse[]>([]);
+  const [busquedaTipo, setBusquedaTipo] = useState("");
+  const [drawerAbierto, setDrawerAbierto] = useState(false);
+  const [busquedaDrawer, setBusquedaDrawer] = useState("");
 
   useEffect(() => {
     let vigente = true;
@@ -79,7 +121,6 @@ export function SolicitudTramiteVut() {
       setError("");
 
       try {
-        // 1. Obtener unidades del usuario autenticado
         const resultadoUnidades = await obtenerMisUnidadesAction();
 
         if (!resultadoUnidades.ok) {
@@ -92,7 +133,6 @@ export function SolicitudTramiteVut() {
 
         setUnidades(unidadesUsuario);
 
-        // 2. Extraer IDs de las unidades organizacionales
         const unidadesIds = unidadesUsuario.map((unidad) => unidad.id);
 
         if (unidadesIds.length === 0) {
@@ -102,7 +142,6 @@ export function SolicitudTramiteVut() {
           );
         }
 
-        // 3. Consultar tipos de trámite según las unidades
         const resultadoTipos =
           await listarTiposTramitePorUnidadAction(unidadesIds);
 
@@ -112,14 +151,12 @@ export function SolicitudTramiteVut() {
           throw new Error(resultadoTipos.mensaje);
         }
 
-        // 4. Guardar resultados
         const tiposVut = resultadoTipos.tipos.filter(
           (tipo) => tipo.grupo === "ARANCEL",
         );
 
         setTipos(tiposVut);
 
-        // Reset de dependientes
         setAranceles([]);
         setArancelGeneralId("");
         setArancelDetalleId("");
@@ -161,19 +198,35 @@ export function SolicitudTramiteVut() {
   const detalleSeleccionado = detalles.find(
     (detalle) => detalle.id === arancelDetalleId,
   );
-  const pasos = [
-    "Solicitud y persona",
-    "Documentos",
-    "Liquidación",
-    "Pago",
-    "Finalización",
-  ];
+
+  const tiposFiltrados = useMemo(() => {
+    const consulta = normalizar(busquedaTipo.trim());
+    if (!consulta) return tipos;
+    return tipos.filter((tipo) => {
+      const texto = normalizar(`${tipo.nombre} ${tipo.descripcion ?? ""}`);
+      return texto.includes(consulta);
+    });
+  }, [busquedaTipo, tipos]);
+
+  const tiposFiltradosDrawer = useMemo(() => {
+    const consulta = normalizar(busquedaDrawer.trim());
+    if (!consulta) return tipos;
+    return tipos.filter((tipo) => {
+      const texto = normalizar(`${tipo.nombre} ${tipo.descripcion ?? ""}`);
+      return texto.includes(consulta);
+    });
+  }, [busquedaDrawer, tipos]);
+
+  const tiposDestacados = useMemo(
+    () => tiposFiltrados.slice(0, 6),
+    [tiposFiltrados],
+  );
+  const hayMasTipos = tiposFiltrados.length > tiposDestacados.length;
 
   async function seleccionarTipo(tipo: TipoTramite) {
     setTipoId(tipo.id);
     setTipoSeleccionado(tipo);
 
-    // Reset de aranceles/detalles dependientes
     setAranceles([]);
     setArancelGeneralId("");
     setArancelDetalleId("");
@@ -199,7 +252,6 @@ export function SolicitudTramiteVut() {
 
       setAranceles(resultado.aranceles);
 
-      // Si solo hay uno, lo seleccionamos automáticamente
       if (resultado.aranceles.length === 1) {
         await seleccionarArancelGeneral(resultado.aranceles[0]);
       }
@@ -282,34 +334,56 @@ export function SolicitudTramiteVut() {
     >
       <Paper
         variant="outlined"
-        sx={{ p: 1.5, alignSelf: "start", borderRadius: 2 }}
+        sx={{ p: 2, alignSelf: "start", borderRadius: 2 }}
       >
-        <Typography sx={{ mb: 1, px: 0.5, fontWeight: 700 }}>
+        <Typography sx={{ mb: 1.5, fontWeight: 700 }}>
           Pasos de esta atención
         </Typography>
-        <Stack spacing={0.25}>
-          {pasos.map((paso, index) => (
-            <Button
-              key={paso}
-              disabled={index > 0 || guardando}
-              variant={index === 0 ? "contained" : "text"}
-              color={index === 0 ? "primary" : "inherit"}
-              startIcon={
-                <Box component="span" sx={{ fontSize: 12, width: 18 }}>
-                  {index + 1}
-                </Box>
-              }
-              sx={{
-                justifyContent: "flex-start",
-                textAlign: "left",
-                minHeight: 38,
-                px: 1,
-                textTransform: "none",
-              }}
-            >
-              {paso}
-            </Button>
-          ))}
+        <Stack spacing={0.5}>
+          {PASOS.map((paso, indice) => {
+            const numero = indice + 1;
+            const activo = numero === 1;
+            const completado = false;
+            return (
+              <Stack
+                key={paso}
+                direction="row"
+                spacing={1}
+                sx={{
+                  alignItems: "center",
+                  p: 1,
+                  borderRadius: 1,
+                  bgcolor: activo ? "action.selected" : "transparent",
+                  color: activo ? "primary.main" : "text.secondary",
+                }}
+              >
+                {completado ? (
+                  <CheckCircleOutlineOutlinedIcon
+                    fontSize="small"
+                    color="success"
+                  />
+                ) : (
+                  <Chip
+                    size="small"
+                    label={numero}
+                    variant={activo ? "filled" : "outlined"}
+                    color={activo ? "primary" : "default"}
+                    sx={{
+                      width: 24,
+                      height: 24,
+                      "& .MuiChip-label": { px: 0 },
+                    }}
+                  />
+                )}
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: activo ? 700 : 500 }}
+                >
+                  {paso}
+                </Typography>
+              </Stack>
+            );
+          })}
         </Stack>
       </Paper>
 
@@ -362,64 +436,171 @@ export function SolicitudTramiteVut() {
                 variant="outlined"
                 sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}
               >
-                <Typography variant="h6" sx={{ mb: 1.5, fontWeight: 700 }}>
-                  Solicitud y persona
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{ mb: 2 }}
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  sx={{
+                    justifyContent: "space-between",
+                    alignItems: { sm: "center" },
+                    gap: 1,
+                    mb: 1.5,
+                  }}
                 >
-                  Seleccione el tipo de atención y el servicio que se
-                  registrarán en el trámite VUT.
-                </Typography>
+                  <Box>
+                    <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                      Tipo de atención
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Seleccione el tipo de atención que se registrará en el
+                      trámite de Aranceles.
+                    </Typography>
+                  </Box>
+                  <Chip
+                    size="small"
+                    color={tipoSeleccionado ? "success" : "warning"}
+                    label={
+                      tipoSeleccionado
+                        ? tipoSeleccionado.nombre
+                        : "Sin seleccionar"
+                    }
+                  />
+                </Stack>
+
                 {tipos.length ? (
-                  <Box
-                    sx={{
-                      display: "grid",
-                      gridTemplateColumns: {
-                        xs: "1fr",
-                        sm: "repeat(2, minmax(0, 1fr))",
-                      },
-                      gap: 1.5,
-                      mb: 2,
-                    }}
-                  >
-                    {tipos.map((tipo) => (
-                      <Card
-                        key={tipo.id}
-                        variant="outlined"
+                  <>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      placeholder="Buscar tipo de atención por nombre o descripción…"
+                      value={busquedaTipo}
+                      onChange={(event) => setBusquedaTipo(event.target.value)}
+                      slotProps={{
+                        input: {
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <SearchOutlinedIcon fontSize="small" />
+                            </InputAdornment>
+                          ),
+                        },
+                      }}
+                      sx={{ mb: 1.5 }}
+                    />
+
+                    {tiposDestacados.length ? (
+                      <Box
                         sx={{
-                          borderColor:
-                            tipoId === tipo.id ? "primary.main" : "divider",
-                          bgcolor:
-                            tipoId === tipo.id
-                              ? "action.selected"
-                              : "background.paper",
+                          display: "grid",
+                          gridTemplateColumns: {
+                            xs: "1fr",
+                            sm: "repeat(auto-fill, minmax(240px, 1fr))",
+                          },
+                          gap: 1.5,
                         }}
                       >
-                        <CardActionArea
-                          onClick={() => void seleccionarTipo(tipo)}
-                          disabled={cargandoAranceles}
+                        {tiposDestacados.map((tipo) => {
+                          const seleccionado = tipoId === tipo.id;
+                          return (
+                            <Card
+                              key={tipo.id}
+                              variant="outlined"
+                              sx={{
+                                borderColor: seleccionado
+                                  ? "primary.main"
+                                  : "divider",
+                                bgcolor: seleccionado
+                                  ? "action.selected"
+                                  : "background.paper",
+                                boxShadow: seleccionado ? 1 : 0,
+                                transition:
+                                  "border-color .15s, box-shadow .15s",
+                              }}
+                            >
+                              <CardActionArea
+                                onClick={() => void seleccionarTipo(tipo)}
+                                disabled={cargandoAranceles}
+                                sx={{ height: "100%" }}
+                              >
+                                <CardContent sx={{ p: 1.75 }}>
+                                  <Stack
+                                    direction="row"
+                                    sx={{
+                                      justifyContent: "space-between",
+                                      alignItems: "flex-start",
+                                      gap: 1,
+                                    }}
+                                  >
+                                    <Box sx={{ minWidth: 0 }}>
+                                      <Typography
+                                        sx={{
+                                          fontWeight: 750,
+                                          overflowWrap: "anywhere",
+                                        }}
+                                      >
+                                        {tipo.nombre}
+                                      </Typography>
+                                      <Typography
+                                        variant="body2"
+                                        color="text.secondary"
+                                        sx={{ mt: 0.5 }}
+                                      >
+                                        {tipo.descripcion ||
+                                          "Atención de trámites y servicios."}
+                                      </Typography>
+                                    </Box>
+                                    {seleccionado ? (
+                                      <CheckCircleOutlineOutlinedIcon
+                                        color="primary"
+                                        fontSize="small"
+                                      />
+                                    ) : null}
+                                  </Stack>
+                                </CardContent>
+                              </CardActionArea>
+                            </Card>
+                          );
+                        })}
+                      </Box>
+                    ) : (
+                      <Alert severity="info">
+                        No hay tipos que coincidan con “{busquedaTipo}”.
+                      </Alert>
+                    )}
+
+                    <Stack
+                      direction={{ xs: "column", sm: "row" }}
+                      sx={{
+                        justifyContent: "space-between",
+                        alignItems: { sm: "center" },
+                        gap: 1,
+                        mt: 1.5,
+                      }}
+                    >
+                      <Typography variant="caption" color="text.secondary">
+                        {tiposFiltrados.length} de {tipos.length} tipo(s)
+                        visibles
+                        {busquedaTipo ? ` para “${busquedaTipo}”` : ""}.
+                      </Typography>
+                      {hayMasTipos ? (
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          onClick={() => {
+                            setBusquedaDrawer(busquedaTipo);
+                            setDrawerAbierto(true);
+                          }}
                         >
-                          <CardContent sx={{ p: 1.5 }}>
-                            <Typography sx={{ fontWeight: 700 }}>
-                              {tipo.nombre}
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                              {tipo.descripcion ||
-                                "Atención de trámites y servicios."}
-                            </Typography>
-                          </CardContent>
-                        </CardActionArea>
-                      </Card>
-                    ))}
-                  </Box>
+                          Ver todos ({tiposFiltrados.length})
+                        </Button>
+                      ) : null}
+                    </Stack>
+                  </>
                 ) : (
-                  <Alert severity="warning" sx={{ mb: 2 }}>
+                  <Alert severity="warning">
                     No hay tipos de atención configurados.
                   </Alert>
                 )}
+
+                <Divider sx={{ my: 2 }} />
+
                 <Box
                   sx={{
                     display: "grid",
@@ -558,7 +739,7 @@ export function SolicitudTramiteVut() {
                         spacing={1.25}
                         sx={{ alignItems: "center" }}
                       >
-                        <CheckCircleOutlinedIcon color="success" />
+                        <CheckCircleOutlineOutlinedIcon color="success" />
                         <Box>
                           <Typography
                             variant="caption"
@@ -774,6 +955,120 @@ export function SolicitudTramiteVut() {
           )}
         </Stack>
       </Box>
+
+      <Drawer
+        anchor="right"
+        open={drawerAbierto}
+        onClose={() => setDrawerAbierto(false)}
+        slotProps={{
+          paper: {
+            sx: {
+              width: { xs: "100%", sm: 420 },
+              p: 2,
+              display: "flex",
+              flexDirection: "column",
+              gap: 1.5,
+            },
+          },
+        }}
+      >
+        <Stack
+          direction="row"
+          sx={{
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 1,
+          }}
+        >
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 750 }}>
+              Tipos de atención
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {tipos.length} tipo(s) disponibles en tus unidades.
+            </Typography>
+          </Box>
+          <IconButton
+            aria-label="Cerrar tipos de atención"
+            onClick={() => setDrawerAbierto(false)}
+          >
+            <CloseOutlinedIcon />
+          </IconButton>
+        </Stack>
+
+        <TextField
+          fullWidth
+          size="small"
+          placeholder="Buscar tipo de atención…"
+          value={busquedaDrawer}
+          onChange={(event) => setBusquedaDrawer(event.target.value)}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchOutlinedIcon fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+
+        <Divider />
+
+        <Box sx={{ flex: 1, overflowY: "auto" }}>
+          <Stack spacing={1}>
+            {tiposFiltradosDrawer.length ? (
+              tiposFiltradosDrawer.map((tipo) => {
+                const seleccionado = tipoId === tipo.id;
+                return (
+                  <Paper
+                    key={tipo.id}
+                    variant="outlined"
+                    sx={{
+                      p: 1.25,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 1,
+                      borderColor: seleccionado ? "primary.main" : "divider",
+                      bgcolor: seleccionado
+                        ? "action.selected"
+                        : "background.paper",
+                      cursor: cargandoAranceles ? "not-allowed" : "pointer",
+                      opacity: cargandoAranceles ? 0.7 : 1,
+                    }}
+                    onClick={() => {
+                      if (cargandoAranceles) return;
+                      setDrawerAbierto(false);
+                      setBusquedaTipo("");
+                      void seleccionarTipo(tipo);
+                    }}
+                  >
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography
+                        sx={{ fontWeight: 700, overflowWrap: "anywhere" }}
+                      >
+                        {tipo.nombre}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {tipo.descripcion ||
+                          "Atención de trámites y servicios."}
+                      </Typography>
+                    </Box>
+                    {seleccionado ? (
+                      <CheckCircleOutlineOutlinedIcon color="primary" />
+                    ) : null}
+                  </Paper>
+                );
+              })
+            ) : (
+              <Alert severity="info">
+                No hay tipos que coincidan con “{busquedaDrawer}”.
+              </Alert>
+            )}
+          </Stack>
+        </Box>
+      </Drawer>
     </Box>
   );
 }

@@ -40,10 +40,10 @@ export const RUTAS = {
 
   unidadesOrganizacionales: "/seguridad/unidades-organizacionales",
   tramites: "/tramites",
-  tramitesVut: "/tramite-vut",
-  tramiteVutAtencion: "/tramite-vut/atencion",
-  tramiteVutIngresos: "/tramite-vut/ingresos",
-  tramiteVutExpedientes: "/tramite-vut/expedientes",
+  tramitesVut: "/tramite-aranceles",
+  tramiteVutAtencion: "/tramite-aranceles/atencion",
+  tramiteVutIngresos: "/tramite-aranceles/ingresos",
+  tramiteVutExpedientes: "/tramite-aranceles/expedientes",
   tramiteTipos: "/tramites/tipos",
   tributaria: "/tributaria",
   tributariaInmueble: "/tributaria/inmueble",
@@ -82,8 +82,8 @@ export const MODULOS = {
   unidadesEjecutoras: "UNIDADES_EJECUTORAS",
   unidadesOrganizacionales: "UNIDADES_ORGANIZACIONALES",
   tramites: "TRAMITES",
-  tramitesVut: "TRAMITES_VUT",
-  tramitesVutCodigos: ["TRAMITES_VUT", "TRAMITESVUT"],
+  tramitesVut: "TRAMITES_ARANCELES",
+  tramitesVutCodigos: ["TRAMITES_ARANCELES", "TRAMITESVUT"],
 } as const;
 
 /**

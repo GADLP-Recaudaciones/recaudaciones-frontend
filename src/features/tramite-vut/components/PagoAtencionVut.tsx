@@ -176,7 +176,7 @@ export function PagoAtencionVut({
             const completado = numero < 4;
             const href =
               numero === 5 && pago
-                ? `/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`
+                ? `/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`
                 : undefined;
             return (
               <Stack
@@ -277,7 +277,7 @@ export function PagoAtencionVut({
               <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 2 }}>
                 <Button
                   component={Link}
-                  href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`}
+                  href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`}
                   variant="contained"
                 >
                   Continuar a finalización →
@@ -431,7 +431,7 @@ export function PagoAtencionVut({
             >
               <Button
                 component={Link}
-                href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
+                href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
                 variant="outlined"
                 startIcon={<ArrowBackOutlinedIcon />}
               >

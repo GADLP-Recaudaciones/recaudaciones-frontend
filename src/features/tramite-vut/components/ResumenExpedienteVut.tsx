@@ -52,7 +52,7 @@ function fecha(valor: string | null | undefined) {
 
 export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
   const { tramite, servicio, requisitos } = atencion;
-  const base = `/tramite-vut/expedientes/${encodeURIComponent(tramite.id)}`;
+  const base = `/tramite-aranceles/expedientes/${encodeURIComponent(tramite.id)}`;
   const ciclo = `?ingreso=${encodeURIComponent(atencion.ingreso_tramite_id)}`;
   const estadoActual = ORDEN_ESTADO[tramite.estado_tramite] ?? 0;
   const verificados = requisitos.filter((r: AtencionVut['requisitos'][number]) => r.estado_revision === 'VERIFICADO').length; 
@@ -156,7 +156,7 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
         </Stack>
         <Divider sx={{ my: 2 }} />
         <Stack direction={{ xs: 'column-reverse', sm: 'row' }} sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-          <Button component={Link} href="/tramite-vut" color="inherit">← Volver al listado</Button>
+          <Button component={Link} href="/tramite-aranceles" color="inherit">← Volver al listado</Button>
           {tramite.estado_tramite === 'FINALIZADO' ? (
             <Chip icon={<CheckCircleOutlineOutlinedIcon />} color="success" label="Trámite finalizado definitivamente" />
           ) : (

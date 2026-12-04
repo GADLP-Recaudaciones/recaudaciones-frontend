@@ -27,7 +27,7 @@ function pasoTramite(estado: string) {
 }
 
 function rutaContinuar(tramite: Tramite) {
-  const base = `/tramite-vut/expedientes/${encodeURIComponent(tramite.id)}`;
+  const base = `/tramite-aranceles/expedientes/${encodeURIComponent(tramite.id)}`;
   switch (tramite.estado_tramite) {
     case 'LIQUIDACION': return `${base}/liquidacion`;
     case 'PAGO': return `${base}/pago`;
@@ -64,7 +64,7 @@ export function TablaTramites() {
               <IconButton
                 size="small"
                 component={Link}
-                href={`/tramite-vut/expedientes/${encodeURIComponent(row.id)}/nueva-liquidacion`}
+                href={`/tramite-aranceles/expedientes/${encodeURIComponent(row.id)}/nueva-liquidacion`}
                 aria-label={`Nueva liquidación para el trámite ${row.nro_tramite}`}
                 title="Nueva liquidación"
                 color="primary"
@@ -77,7 +77,7 @@ export function TablaTramites() {
           <IconButton
             size="small"
             component={Link}
-            href={`/tramite-vut/expedientes/${encodeURIComponent(row.id)}/resumen`}
+            href={`/tramite-aranceles/expedientes/${encodeURIComponent(row.id)}/resumen`}
             aria-label={`Ver resumen del expediente ${row.nro_tramite}`}
             title="Ver resumen del expediente"
           >

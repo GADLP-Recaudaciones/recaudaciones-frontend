@@ -20,12 +20,12 @@ export default async function LiquidacionVutPage({ params }: { params: Promise<{
   const atencion = atencionResult.atencion;
   const liquidacionResult = await obtenerLiquidacionVutAction(atencion.ingreso_tramite_id);
   if (!liquidacionResult.ok) {
-    return <><PageHeader title="Liquidación" subtitle="Generación de la liquidación del trámite VUT." /><Alert severity="error">{liquidacionResult.mensaje}</Alert><Stack sx={{ mt: 2 }}><Button component={Link} href={`/tramite-vut/expedientes/${encodeURIComponent(id)}`}>Volver a documentos</Button></Stack></>;
+    return <><PageHeader title="Liquidación" subtitle="Generación de la liquidación del trámite VUT." /><Alert severity="error">{liquidacionResult.mensaje}</Alert><Stack sx={{ mt: 2 }}><Button component={Link} href={`/tramite-aranceles/expedientes/${encodeURIComponent(id)}`}>Volver a documentos</Button></Stack></>;
   }
 
   const conceptosResult = liquidacionResult.liquidacion
     ? { ok: true as const, conceptos: [] }
-    : await listarConceptosLiquidacionVutAction(atencion.ingreso_tramite_id);
+    : await listarConceptosLiquidacionVutAction(atencion.ingreso_tramite_id,'VALORES');
   if (!conceptosResult.ok) {
     return <><PageHeader title="Liquidación" subtitle="Revise los conceptos con tarifa vigente para el trámite." /><Alert severity="error">{conceptosResult.mensaje}</Alert></>;
   }
@@ -35,3 +35,4 @@ export default async function LiquidacionVutPage({ params }: { params: Promise<{
     <LiquidacionAtencionVut atencion={atencion} liquidacionInicial={liquidacionResult.liquidacion} conceptos={conceptosResult.conceptos} />
   </>;
 }
+  

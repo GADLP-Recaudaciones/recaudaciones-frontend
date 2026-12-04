@@ -14,7 +14,7 @@ export default async function AtencionVutPage({ params, searchParams }: { params
   const resultado = await obtenerAtencionVutAction(id, ingreso);
 
   return <>
-    <PageHeader title="Atención VUT" subtitle="Consulte los requisitos documentales asociados al trámite." />
+    <PageHeader title="Atención Trámite Aranceles" subtitle="Consulte los requisitos documentales asociados al trámite." />
     {resultado.ok
       ? <DetalleAtencionVut atencion={resultado.atencion} />
       : <Alert severity="error">{resultado.mensaje}</Alert>}

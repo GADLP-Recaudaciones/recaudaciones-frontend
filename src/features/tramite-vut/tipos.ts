@@ -1,8 +1,11 @@
-import type { ArancelGeneral, ArancelGeneralCompletoResponse } from '@/features/aranceles/arancel-general/tipos';
-import type { ArancelDetalle } from '@/features/aranceles/detalles/tipos';
-import type { Tramite } from '@/features/tramites/tipos';
-export type { TipoTramite, Tramite } from '@/features/tramites/tipos';
-export type { PagoVut } from './services/servicio-pago-vut';
+import type {
+  ArancelGeneral,
+  ArancelGeneralCompletoResponse,
+} from "@/features/aranceles/arancel-general/tipos";
+import type { ArancelDetalle } from "@/features/aranceles/detalles/tipos";
+import type { Tramite } from "@/features/tramites/tipos";
+export type { TipoTramite, Tramite } from "@/features/tramites/tipos";
+export type { PagoVut } from "./services/servicio-pago-vut";
 
 export interface AtencionVut {
   tramite: Tramite;
@@ -14,6 +17,7 @@ export interface AtencionVut {
     descripcion: string;
     monto: string | number | null;
     monto_variable: boolean;
+    arancel_general?: string | null; 
   };
   requisitos: {
     id: string;
@@ -22,7 +26,7 @@ export interface AtencionVut {
     nombre: string;
     descripcion: string;
     orden: number;
-    estado_revision: 'PENDIENTE' | 'OBSERVADO' | 'VERIFICADO';
+    estado_revision: "PENDIENTE" | "OBSERVADO" | "VERIFICADO";
     observacion: string | null;
     adjuntos: AdjuntoVut[];
   }[];
@@ -60,6 +64,7 @@ export interface LineaLiquidacionVut {
   monto_base?: string | number | null;
   precio_unitario: string | number;
   sub_total?: string | number;
+  codigo_certificado?: string | null;
 }
 
 export interface ConceptoLiquidacionVut {
@@ -69,6 +74,13 @@ export interface ConceptoLiquidacionVut {
   arancel_general: string;
   monto_variable: boolean;
   monto: string | number;
+  tarifa: {
+    id: string;
+    vigente_desde: string;
+    vigente_hasta: string | null;
+    monto: string | number;
+    estado: string;
+  };
 }
 
 export type ResultadoLiquidacionVut =
@@ -96,6 +108,8 @@ export type ResultadoArancelSeleccionado =
   | { ok: false; mensaje: string };
 
 export type RespuestaCrearTramite =
-  | { ok: true; tramite: { id: string; nro_tramite: string; ingreso_tramite_id: string } }
+  | {
+      ok: true;
+      tramite: { id: string; nro_tramite: string; ingreso_tramite_id: string };
+    }
   | { ok: false; mensaje: string };
-

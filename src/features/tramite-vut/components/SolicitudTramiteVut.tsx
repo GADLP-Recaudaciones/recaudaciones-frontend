@@ -238,7 +238,7 @@ export function SolicitudTramiteVut() {
       !arancelDetalleId ||
       !persona
     ) {
-      setError("Complete el tipo de atención, fecha, servicio y titular.");
+      toast.error("Complete el tipo de atención, fecha, servicio y titular.");
       return;
     }
     if (esRepresentante && representantes.length === 0) {
@@ -268,7 +268,7 @@ export function SolicitudTramiteVut() {
     }
     toast.success(`Se inició la atención ${resultado.tramite.nro_tramite}.`);
     router.push(
-      `/tramite-vut/expedientes/${encodeURIComponent(resultado.tramite.id)}`,
+      `/tramite-aranceles/expedientes/${encodeURIComponent(resultado.tramite.id)}`,
     );
   }
 
@@ -739,7 +739,7 @@ export function SolicitudTramiteVut() {
                     gap: 1,
                   }}
                 >
-                  <Button href="/tramite-vut" color="inherit">
+                  <Button href="/tramite-aranceles" color="inherit">
                     Cancelar
                   </Button>
                   <Typography

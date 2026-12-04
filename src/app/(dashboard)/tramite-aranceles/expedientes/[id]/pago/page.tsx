@@ -23,7 +23,7 @@ export default async function PagoVutPage({ params, searchParams }: { params: Pr
     const mensaje = liquidacionResultado.ok
       ? 'Primero debe generar la liquidación del trámite.'
       : liquidacionResultado.mensaje;
-    return <><PageHeader title="Pago" subtitle="Registro del pago de la liquidación VUT." /><Alert severity="warning">{mensaje}</Alert><Stack sx={{ mt: 2 }}><Button component={Link} href={`/tramite-vut/expedientes/${encodeURIComponent(id)}/liquidacion`}>Ir a liquidación</Button></Stack></>;
+    return <><PageHeader title="Pago" subtitle="Registro del pago de la liquidación VUT." /><Alert severity="warning">{mensaje}</Alert><Stack sx={{ mt: 2 }}><Button component={Link} href={`/tramite-aranceles/expedientes/${encodeURIComponent(id)}/liquidacion`}>Ir a liquidación</Button></Stack></>;
   }
 
   const [pagoResultado, cuentasResultado] = await Promise.all([

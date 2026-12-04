@@ -129,7 +129,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
       setError(resultado.mensaje);
       return;
     }
-    router.push(`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion?ingreso=${encodeURIComponent(atencion.ingreso_tramite_id)}`);
+    router.push(`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion?ingreso=${encodeURIComponent(atencion.ingreso_tramite_id)}`);
   }
 
   return (
@@ -145,7 +145,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
           ))}
         </Stack>
                 <Divider sx={{ my: 1.5 }} />
-        <Button component={Link} href="/tramite-vut/expedientes" size="small" startIcon={<ArrowBackOutlinedIcon />}>Ver trámites</Button>
+        <Button component={Link} href="/tramite-aranceles/expedientes" size="small" startIcon={<ArrowBackOutlinedIcon />}>Ver trámites</Button>
       </Paper>
 
       <Box sx={{ minWidth: 0 }}>
@@ -245,7 +245,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
 
          <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 2 }}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-            <Button component={Link} href="/tramite-vut/expedientes">← Trámites</Button>
+            <Button component={Link} href="/tramite-aranceles/expedientes">← Trámites</Button>
             <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>{expedienteCompleto ? 'Requisitos completos. Puede generar la liquidación.' : 'Verifique los requisitos para continuar.'}</Typography>
             <Button onClick={() => void continuarALiquidacion()} variant="contained" disabled={!expedienteCompleto || avanzando}>{avanzando ? 'Guardando…' : 'Ir a liquidación →'}</Button>
           </Stack>

@@ -24,7 +24,7 @@ export function NuevaLiquidacionVut({ tramiteId, opciones }: { tramiteId: string
     setGuardando(false);
     if (!resultado.ok) { setError(resultado.mensaje); toast.error(resultado.mensaje); return; }
     toast.success(resultado.mensaje);
-    router.push(`/tramite-vut/expedientes/${encodeURIComponent(tramiteId)}?ingreso=${encodeURIComponent(resultado.ingreso.ingreso_tramite_id)}`);
+    router.push(`/tramite-aranceles/expedientes/${encodeURIComponent(tramiteId)}?ingreso=${encodeURIComponent(resultado.ingreso.ingreso_tramite_id)}`);
   }
 
   return <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2, maxWidth: 900 }}>
@@ -41,7 +41,7 @@ export function NuevaLiquidacionVut({ tramiteId, opciones }: { tramiteId: string
       </Button>
     </Box>
     <Stack direction="row" sx={{ justifyContent: 'flex-start', mt: 2 }}>
-      <Button href="/tramite-vut/expedientes" startIcon={<ArrowBackOutlinedIcon />}>Volver a trámites</Button>
+      <Button href="/tramite-aranceles/expedientes" startIcon={<ArrowBackOutlinedIcon />}>Volver a trámites</Button>
     </Stack>
   </Paper>;
 }

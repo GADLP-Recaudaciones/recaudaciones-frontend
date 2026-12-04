@@ -37,7 +37,7 @@ export default async function FinalizacionVutPage({ params, searchParams }: { pa
         : !pagoResultado.ok
           ? pagoResultado.mensaje
           : 'Registre el pago antes de finalizar la atención.';
-    return <><PageHeader title="Finalización" subtitle="Cierre del flujo de atención VUT." /><Alert severity="warning">{mensaje}</Alert><Stack sx={{ mt: 2 }}><Button href={`/tramite-vut/expedientes/${encodeURIComponent(id)}/pago`}>Volver al pago</Button></Stack></>;
+    return <><PageHeader title="Finalización" subtitle="Cierre del flujo de atención VUT." /><Alert severity="warning">{mensaje}</Alert><Stack sx={{ mt: 2 }}><Button href={`/tramite-aranceles/expedientes/${encodeURIComponent(id)}/pago`}>Volver al pago</Button></Stack></>;
   }
 
   const pago = pagoResultado.pago;
@@ -46,7 +46,7 @@ export default async function FinalizacionVutPage({ params, searchParams }: { pa
       <PageHeader title="Finalización" subtitle="El trámite podrá concluir cuando el pago figure como pagado." />
       <Alert severity="warning">El pago todavía está pendiente. Vuelva al paso Pago para simular la respuesta de Banco Unión.</Alert>
       <Stack sx={{ mt: 2 }}>
-        <Button href={`/tramite-vut/expedientes/${encodeURIComponent(id)}/pago`}>Volver al pago</Button>
+        <Button href={`/tramite-aranceles/expedientes/${encodeURIComponent(id)}/pago`}>Volver al pago</Button>
       </Stack>
     </>;
   }
@@ -74,7 +74,7 @@ export default async function FinalizacionVutPage({ params, searchParams }: { pa
           <Box><Typography variant="caption" color="text.secondary">ESTADO DEL PAGO</Typography><Chip size="small" label={pago.estado_pago} color={pago.estado_pago === 'PAGADO' ? 'success' : 'default'} /></Box>
         </Box>
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'flex-end', mt: 3, gap: 1 }}>
-          <Button href="/tramite-vut/expedientes" variant="contained">Volver a trámites</Button>
+          <Button href="/tramite-aranceles/expedientes" variant="contained">Volver a trámites</Button>
         </Stack>
         <CerrarAtencionVut tramiteId={atencion.tramite.id} estado={atencion.tramite.estado_tramite} />
       </Paper>

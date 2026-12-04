@@ -9,6 +9,7 @@ import SwapHorizOutlinedIcon from "@mui/icons-material/SwapHorizOutlined";
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
 import RuleOutlinedIcon from "@mui/icons-material/RuleOutlined";
 import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
+import FunctionsOutlinedIcon from "@mui/icons-material/FunctionsOutlined";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import PlaylistAddCheckOutlinedIcon from "@mui/icons-material/PlaylistAddCheckOutlined";
 
@@ -69,6 +70,12 @@ const SUBMODULOS: Submodulo[] = [
     titulo: "Requisitos tributarios",
     descripcion: "Requisitos documentales configurados para cada tipo de trámite.",
     icono: <RuleOutlinedIcon fontSize="large" />,
+  },
+  {
+    href: "/tributaria/calculadora",
+    titulo: "Calculadora tributaria",
+    descripcion: "Simule el impuesto estimado antes de iniciar una atención.",
+    icono: <FunctionsOutlinedIcon fontSize="large" />,
   },
   {
     href: "/tributaria/calculo-tributario",

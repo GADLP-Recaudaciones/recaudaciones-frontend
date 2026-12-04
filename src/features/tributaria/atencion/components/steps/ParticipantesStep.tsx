@@ -196,9 +196,9 @@ export function ParticipantesStep({
             const personas = participantes[grupo.rol];
             return (
               <Paper key={grupo.rol} variant="outlined" sx={{ p: { xs: 2, md: 2.5 }, borderRadius: 2, display: "flex", flexDirection: "column", minWidth: 0 }}>
-                <Stack direction="row" spacing={1.5} alignItems="flex-start" justifyContent="space-between" sx={{ mb: 1.5 }}>
+                <Stack direction="row" spacing={1.5} sx={{ mb: 1.5, alignItems: "flex-start", justifyContent: "space-between" }}>
                   <Box>
-                    <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
+                    <Stack direction="row" spacing={1} sx={{ mb: 0.5, alignItems: "center" }}>
                       <Chip size="small" label={index === 0 ? "Transmiten" : "Reciben"} variant="outlined" />
                       <Typography variant="caption" color="text.secondary">{personas.length} {personas.length === 1 ? "persona" : "personas"}</Typography>
                     </Stack>
@@ -228,7 +228,7 @@ export function ParticipantesStep({
                       return (
                         <Paper key={persona.id} variant="outlined" sx={{ p: 1.5, bgcolor: "action.hover", borderRadius: 1.5 }}>
                           <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1 }}>
-                            <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0 }}>
+                            <Stack direction="row" spacing={1.25} sx={{ minWidth: 0, alignItems: "center" }}>
                               <Chip size="small" label={participantIndex + 1} sx={{ minWidth: 30 }} />
                               <Box sx={{ minWidth: 0 }}>
                                 <Typography sx={{ fontWeight: 700 }} noWrap>{persona.nombre}</Typography>
@@ -282,7 +282,7 @@ export function ParticipantesStep({
           />
           {pendientes.length ? (
             <Paper variant="outlined" sx={{ p: 2, mt: 2 }}>
-              <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} spacing={1} sx={{ mb: 1.5 }}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 1.5, justifyContent: "space-between", alignItems: { sm: "center" } }}>
                 <Box>
                   <Typography sx={{ fontWeight: 700 }}>Personas seleccionadas ({pendientes.length})</Typography>
                   <Typography variant="body2" color="text.secondary">Complete la participación antes de guardar el grupo.</Typography>
@@ -296,8 +296,8 @@ export function ParticipantesStep({
               <Stack spacing={1.25}>
                 {pendientes.map((item, index) => (
                   <Paper key={item.persona.id} variant="outlined" sx={{ p: 1.5, bgcolor: "action.hover" }}>
-                    <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} justifyContent="space-between" spacing={1} sx={{ mb: 1 }}>
-                      <Stack direction="row" spacing={1} alignItems="center">
+                    <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 1, alignItems: { sm: "center" }, justifyContent: "space-between" }}>
+                      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                         <Chip size="small" label={index + 1} />
                         <Box>
                           <Typography sx={{ fontWeight: 700 }}>{item.persona.nombre}</Typography>

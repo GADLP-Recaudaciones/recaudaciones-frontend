@@ -127,10 +127,10 @@ export async function desactivarRolesDeUsuario(
 }
 
 /**
- * Unidades organizacionales del usuario: principal + adicionales.
+ * Unidades organizacionales del usuario (relación N:N).
  *
- * La principal proviene de `usuario.unidad_organizacional_id`; las
- * adicionales de la tabla puente `usuario_unidad_organizacional`.
+ * Todas provienen de la tabla puente `usuario_unidad_organizacional`.
+ * No existe unidad principal ni secundaria.
  */
 export async function obtenerUnidadesDeUsuario(
   token: string,

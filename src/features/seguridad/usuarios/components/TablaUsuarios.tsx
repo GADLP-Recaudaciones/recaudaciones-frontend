@@ -119,9 +119,11 @@ const CAMPOS: CampoFormulario[] = [
 function valoresDe(
   usuario: UsuarioSeguridad | null,
 ): Record<string, string | string[]> {
-  const principal = usuario?.unidad_organizacional?.id ?? "";
-  const ids = principal ? [principal] : [];
-  
+  /*
+   * Las unidades organizacionales se cargan aparte en
+   * DialogoFormularioUsuarios (obtenerUnidadesDeUsuarioAction).
+   * Aquí solo se inicializa el arreglo vacío.
+   */
   return {
     username: usuario?.username ?? "",
     email: usuario?.email ?? "",
@@ -130,7 +132,7 @@ function valoresDe(
     apellido_paterno: usuario?.apellido_paterno ?? "",
     apellido_materno: usuario?.apellido_materno ?? "",
     celular: usuario?.celular ?? "",
-    unidad_organizacional_ids: ids,
+    unidad_organizacional_ids: [],
   };
 }
 

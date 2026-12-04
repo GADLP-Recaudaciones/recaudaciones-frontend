@@ -10,8 +10,8 @@
  * `class-validator`. Se respeta esa asimetría para no romper el contrato.
  */
 
-/** Unidad organizacional resumida devuelta en el usuario. */
-export interface unidad_organizacional {
+/** Unidad organizacional resumida. */
+export interface UnidadOrganizacionalResumen {
   id: string;
   codigo: string;
   nombre: string;
@@ -29,7 +29,12 @@ export interface UsuarioSeguridad {
   celular: string | null;
   estado: string;
   ultimo_acceso: string | null;
-  unidad_organizacional: unidad_organizacional;
+  /*
+   * La relación usuario <-> unidad organizacional es N:N.
+   * El listado devuelve el arreglo vacío por compatibilidad de forma;
+   * el detalle se obtiene con `obtenerUnidadesDeUsuarioAction`.
+   */
+  unidades_organizacionales: UnidadOrganizacionalResumen[];
   responsable_creacion: string | null;
   responsable_actualizacion: string | null;
   responsable_eliminacion: string | null;
@@ -46,7 +51,10 @@ export interface CrearUsuarioDto {
   apellidoPaterno?: string;
   apellidoMaterno?: string;
   celular?: string;
-  unidad_organizacional_id?: string;
+  /*
+   * La relación usuario <-> unidad organizacional es N:N.
+   * Se envía únicamente el arreglo de ids.
+   */
   unidad_organizacional_ids?: string[];
 }
 
@@ -68,11 +76,11 @@ export interface RolesDeUsuario {
 
 /**
  * Módulo: Seguridad / Usuarios
- * Unidades organizacionales adicionales del usuario (N:N).
+ * Unidades organizacionales del usuario (N:N).
  *
- * La unidad principal del usuario sigue viviendo en
- * `unidad_organizacional` (relación 1:N existente). Este bloque
- * corresponde solo a la tabla puente N:N.
+ * Todas las unidades viven en la tabla puente
+ * `seguridad.usuario_unidad_organizacional`. No existe unidad
+ * principal ni secundaria.
  */
 
 /** Unidad organizacional resumida para el diálogo de unidades. */
@@ -89,3 +97,11 @@ export interface UnidadUsuarioResponse {
   codigo: string;
   nombre: string;
 }
+
+/**
+ * Alias de compatibilidad. Algunos componentes importan
+ * `UnidadesDeUsuario`; ahora es un arreglo plano.
+ *
+ * @deprecated Usar `UnidadUsuarioResponse[]` directamente.
+ */
+export type UnidadesDeUsuario = UnidadUsuarioResponse[];

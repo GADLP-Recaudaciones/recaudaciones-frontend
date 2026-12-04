@@ -12,7 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import { FormModal } from "@/common/components/FormModal";
-import type { UsuarioSeguridad, UnidadesDeUsuario } from "../tipos";
+import type { UsuarioSeguridad, UnidadUsuarioResponse } from "../tipos";
 import { obtenerUnidadesDeUsuarioAction } from "../acciones";
 
 /**
@@ -33,7 +33,7 @@ export function DialogoVerUnidadesUsuario({
 }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [unidades, setUnidades] = useState<UnidadesDeUsuario | null>(null);
+  const [unidades, setUnidades] = useState<UnidadUsuarioResponse[] | null>(null);
 
   useEffect(() => {
     if (!abierto || !usuario) return;
@@ -87,37 +87,23 @@ export function DialogoVerUnidadesUsuario({
         </Box>
       ) : unidades ? (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1, width: "100%" }}>
-          {/* Si hay principal, la mostramos primero */}
-          {unidades.principal && (
-            <Chip
-              label={`${unidades.principal.codigo} · ${unidades.principal.nombre}`}
-              color="primary"
-              variant="outlined"
-              sx={{ 
-                width: "100%", 
-                justifyContent: "flex-start",
-                borderRadius: 1 // Un borde un poco más cuadrado para que parezca casilla
-              }}
-            />
-          )}
-          
-          {/* Recorremos las adicionales y las mostramos una debajo de otra */}
-          {unidades.adicionales.map((u) => (
+          {/* Todas las unidades son equivalentes: no hay principal ni secundaria */}
+          {unidades.map((u) => (
             <Chip
               key={u.id}
               label={`${u.codigo} · ${u.nombre}`}
               color="primary"
               variant="outlined"
-              sx={{ 
-                width: "100%", 
+              sx={{
+                width: "100%",
                 justifyContent: "flex-start",
-                borderRadius: 1 
+                borderRadius: 1,
               }}
             />
           ))}
 
           {/* Si no hay nada, mostramos el mensaje */}
-          {!unidades.principal && unidades.adicionales.length === 0 && (
+          {unidades.length === 0 && (
             <Typography variant="body2" color="text.secondary">
               Sin unidades organizacionales asignadas.
             </Typography>

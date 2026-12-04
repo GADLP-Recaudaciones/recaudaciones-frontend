@@ -8,7 +8,7 @@ import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlin
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 
 import { TablaRecursoUsuarios } from "./TablaRecursoUsuarios";
-import { DialogoFormularioUsuarios } from "./DialogoFormularioUsuarios";
+import type { OpcionUsuarioLDAP } from "./DialogoFormularioUsuarios";
 import type {
   CampoFormulario,
   OpcionSelect,
@@ -36,7 +36,6 @@ import {
   cambiarEstadoUsuarioAction,
   crearUsuarioAction,
   listarUsuariosAction,
-  obtenerUnidadesDeUsuarioAction,
 } from "../acciones";
 
 import { listarUnidadesOrganizacionalesAction } from "../../unidad-organizacional/acciones";
@@ -57,7 +56,8 @@ const CAMPOS: CampoFormulario[] = [
     maxLength: 50,
     ancho: 12,
     buscarAlPresionarEnter: true,
-    ayuda: "Escribe un username o CI y presiona Enter para consultar LDAP.",
+    ayuda:
+      "Escribe un username o CI y presiona Enter para consultar LDAP. También puedes elegir una sugerencia.",
   },
   {
     nombre: "email",
@@ -99,8 +99,7 @@ const CAMPOS: CampoFormulario[] = [
      * Unidades organizacionales del usuario (N:N).
      *
      * `seleccionMultiple` activa el Autocomplete con chips y "x" dentro
-     * de `DialogoFormulario`. El primer elemento es la unidad principal;
-     * el backend se encarga de separar principal vs. adicionales.
+     * de `DialogoFormularioUsuarios`.
      */
     nombre: "unidad_organizacional_ids",
     etiqueta: "Unidades organizacionales",
@@ -111,8 +110,7 @@ const CAMPOS: CampoFormulario[] = [
     buscarOpciones: true,
     seleccionMultiple: true,
     placeholderBusqueda: "Buscar unidad por nombre o código...",
-    ayuda:
-      "Puedes seleccionar varias unidades. La primera será la unidad principal.",
+    ayuda: "Puedes seleccionar varias unidades.",
   },
 ];
 
@@ -155,16 +153,14 @@ export function TablaUsuarios() {
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
-   const [usuarioRoles, setUsuarioRoles] = useState<{
+  const [usuarioRoles, setUsuarioRoles] = useState<{
     usuario: UsuarioSeguridad;
     recargar: () => void;
   } | null>(null);
 
   const [usuarioVerUnidades, setUsuarioVerUnidades] = useState<UsuarioSeguridad | null>(null);
 
-  
-
-   const cargarUnidades = useCallback(async (search = "") => {
+  const cargarUnidades = useCallback(async (search = "") => {
     setCargandoUnidades(true);
     try {
       const resultado = await listarUnidadesOrganizacionalesAction({
@@ -198,7 +194,6 @@ export function TablaUsuarios() {
     void cargarUnidades(busquedaUnidadesDebounced);
   }, [busquedaUnidadesDebounced, cargarUnidades]);
 
-
   const buscarUsuarioLDAP = useCallback(
     async (
       nombre: string,
@@ -226,6 +221,68 @@ export function TablaUsuarios() {
         apellido_materno: apellidos.apellido_materno,
         ci: (usuario.phone ?? "").trim(),
       };
+    },
+    [],
+  );
+
+  /*
+   * Búsqueda remota para el Autocomplete de LDAP.
+   *
+   * Se ejecuta por cada texto con 2+ caracteres. Como el backend
+   * expone `obtenerUsuarioPorUsername` y `obtenerUsuarioPorCi`, se
+   * consultan ambos y se combinan los resultados (sin duplicados).
+   * Si no hay resultados exactos, se devuelve una lista vacía.
+   */
+  const buscarOpcionesUsuarioLDAP = useCallback(
+    async (busqueda: string): Promise<OpcionUsuarioLDAP[]> => {
+      const termino = busqueda.trim();
+      if (termino.length < 2) return [];
+
+      const opciones: OpcionUsuarioLDAP[] = [];
+      const vistos = new Set<string>();
+
+      const agregar = (usuario: {
+        username?: string;
+        firstName?: string;
+        lastName?: string;
+        email?: string;
+        phone?: string;
+      }) => {
+        const username = (usuario.username ?? "").trim();
+        if (!username || vistos.has(username)) return;
+        vistos.add(username);
+
+        const apellidos = separarApellidos(usuario.lastName);
+        const ci = (usuario.phone ?? "").trim();
+        const nombreCompleto = [usuario.firstName, usuario.lastName]
+          .filter(Boolean)
+          .join(" ")
+          .trim();
+
+        opciones.push({
+          valor: username,
+          etiqueta: `${username}${nombreCompleto ? ` · ${nombreCompleto}` : ""}`,
+          datos: {
+            username,
+            email: (usuario.email ?? "").trim(),
+            nombres: (usuario.firstName ?? "").trim(),
+            apellido_paterno: apellidos.apellido_paterno,
+            apellido_materno: apellidos.apellido_materno,
+            ci,
+          },
+        });
+      };
+
+      // Si el término es numérico, primero se busca por CI.
+      if (/^\d+$/.test(termino)) {
+        const porCi = await obtenerUsuarioPorCiAction(termino);
+        if (porCi.success && porCi.data) agregar(porCi.data);
+      } else {
+        const porUsername = await obtenerUsuarioPorUsernameAction(termino);
+        if (porUsername.success && porUsername.data) agregar(porUsername.data);
+      }
+
+      return opciones;
     },
     [],
   );
@@ -265,7 +322,7 @@ export function TablaUsuarios() {
         flex: 0.9,
         valueGetter: (_valor, fila) => formatearFechaHora(fila.ultimo_acceso),
       },
-      {
+            {
         field: "responsable_creacion",
         headerName: "Creado por",
         minWidth: 150,
@@ -287,6 +344,13 @@ export function TablaUsuarios() {
                 minute: "2-digit",
               })
             : "—",
+      },
+      {
+        field: "responsable_actualizacion",
+        headerName: "Actualizado por",
+        minWidth: 150,
+        flex: 0.8,
+        valueGetter: (_valor, fila) => textoOMa(fila.responsable_actualizacion),
       },
       {
         field: "fecha_actualizacion",
@@ -340,14 +404,9 @@ export function TablaUsuarios() {
         : [],
     });
 
-    return (
+  return (
     <>
-      {/* 
-        Ocultamos el TablaRecursoUsuarios original y lo montamos.
-        Pero como necesitamos que use NUESTRO diálogo, usamos una copia 
-        local del estado para abrir nuestro diálogo cuando se pulse "Nuevo" o "Editar".
-      */}
-        <TablaRecursoUsuarios<UsuarioSeguridad>
+      <TablaRecursoUsuarios<UsuarioSeguridad>
         cargar={listarUsuariosAction}
         columnas={columnas}
         campos={CAMPOS}
@@ -384,6 +443,7 @@ export function TablaUsuarios() {
               setBusquedaUnidades(busqueda ?? ""),
           },
           onBuscarCampo: buscarUsuarioLDAP,
+          buscarOpcionesLDAP: buscarOpcionesUsuarioLDAP,
         }}
         accionesExtra={(fila, recargar) => {
           const acciones = [];

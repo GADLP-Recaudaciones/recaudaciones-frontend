@@ -145,6 +145,13 @@ export function TablaModulos() {
             : "—",
       },
       {
+        field: "responsable_actualizacion",
+        headerName: "Actualizado por",
+        minWidth: 150,
+        flex: 0.8,
+        valueGetter: (_valor, fila) => textoOMa(fila.responsable_actualizacion),
+      },
+      {
         field: "fecha_actualizacion",
         headerName: "Última actualización",
         minWidth: 180,

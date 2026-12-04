@@ -11,6 +11,7 @@ export interface ParametrosTransmisiones {
   sortBy?: string;
   sortOrder?: "ASC" | "DESC";
   subtipo_tramite_id?: string;
+  tipo_tramite_id?: string;
   estado_transmision?: string;
 }
 
@@ -29,6 +30,7 @@ export function listarTransmisiones(
       sortBy: parametros.sortBy ?? "createdAt",
       sortOrder: parametros.sortOrder ?? "DESC",
       subtipo_tramite_id: parametros.subtipo_tramite_id,
+      tipo_tramite_id: parametros.tipo_tramite_id,
       estado_transmision: parametros.estado_transmision,
     },
   });

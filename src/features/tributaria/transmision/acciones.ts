@@ -11,6 +11,7 @@ import { listarTransmisiones, obtenerTransmision, guardarPasoTransmision, actual
 import type { DatosBienTransmisionDto, Transmision } from "./tipos";
 
 type FiltrosTransmision = ParametrosListado & {
+  tipo_tramite_id?: string;
   subtipo_tramite_id?: string;
   estado_transmision?: string;
 };

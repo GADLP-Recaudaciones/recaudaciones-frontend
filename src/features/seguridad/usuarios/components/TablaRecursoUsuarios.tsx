@@ -118,6 +118,11 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
       nombre: string,
       valor: string,
     ) => Promise<Partial<Record<string, ValorFormulario>> | void>;
+    buscarOpcionesLDAP?: (
+      busqueda: string,
+    ) => Promise<
+      import("./DialogoFormularioUsuarios").OpcionUsuarioLDAP[]
+    >;
   };
   accionesExtra?: (
     fila: T,
@@ -349,6 +354,7 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
           formularioProps?.onBuscarOpciones ?? onBuscarOpciones
         }
         onBuscarCampo={formularioProps?.onBuscarCampo}
+        buscarOpcionesLDAP={formularioProps?.buscarOpcionesLDAP}
         textoGuardar={formulario.fila ? "Guardar cambios" : "Registrar"}
         esEdicion={formulario.fila !== null}
         onCerrar={() => {

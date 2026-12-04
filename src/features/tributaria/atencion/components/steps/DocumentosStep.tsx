@@ -23,7 +23,6 @@ import {
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
-import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { useToastError } from "../../hooks/useToastError";
 import { obtenerTransmisionAction } from "@/features/tributaria/transmision/acciones";
@@ -161,6 +160,13 @@ export function DocumentosStep({
     setGuardandoId("");
     if (!resultado.ok) {
       toast.error(resultado.mensaje);
+      setEdiciones((actuales) => ({
+        ...actuales,
+        [requisito.id]: {
+          estado_revision: requisito.estado_revision,
+          observaciones: requisito.observaciones ?? "",
+        },
+      }));
       return;
     }
     const edicionGuardada = {
@@ -191,10 +197,13 @@ export function DocumentosStep({
   ) {
     const actual = ediciones[requisito.id];
     if (!actual) return;
-    setEdiciones((actuales) => ({
-      ...actuales,
-      [requisito.id]: { ...actual, estado_revision: estado },
-    }));
+    const siguiente = { ...actual, estado_revision: estado };
+    setEdiciones((actuales) => ({ ...actuales, [requisito.id]: siguiente }));
+    if (estado === "OBSERVADO" && !actual.observaciones.trim()) {
+      toast.error("Ingrese una observación; el estado se guardará al completar el motivo.");
+      return;
+    }
+    void guardar(requisito, siguiente);
   }
 
   async function adjuntar(requisitoId: string, archivo?: File) {
@@ -273,7 +282,7 @@ export function DocumentosStep({
           </Stack>
           <LinearProgress variant="determinate" value={progreso} color={expedienteCompleto ? "success" : "primary"} sx={{ height: 8, borderRadius: 8 }} />
           <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.75 }}>
-            Cambie el estado y guarde cada requisito. Si lo observa, indique el motivo antes de guardar.
+            Seleccione el estado en el combo. Los cambios se guardan automáticamente; si observa un requisito, complete también el motivo.
           </Typography>
         </Paper>
       ) : null}
@@ -394,22 +403,25 @@ export function DocumentosStep({
                       },
                     }))
                   }
+                  onBlur={() => {
+                    if (edicion.estado_revision === "OBSERVADO" && (
+                      requisito.estado_revision !== edicion.estado_revision ||
+                      (requisito.observaciones ?? "") !== edicion.observaciones
+                    )) void guardar(requisito, edicion);
+                  }}
                   sx={{ mt: 1 }}
                 />
 
                 <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1, mt: 1.25 }}>
                   <Typography variant="caption" color="text.secondary">
-                    {requisito.estado_revision === edicion.estado_revision && (requisito.observaciones ?? "") === edicion.observaciones ? "La revisión está guardada." : "Tiene cambios pendientes de guardar."}
+                    {guardandoId === requisito.id
+                      ? "Guardando revisión…"
+                      : requisito.estado_revision === edicion.estado_revision && (requisito.observaciones ?? "") === edicion.observaciones
+                        ? "La revisión está guardada."
+                        : edicion.estado_revision === "OBSERVADO" && !edicion.observaciones.trim()
+                          ? "Ingrese el motivo; se guardará al salir del campo."
+                          : "Cambio pendiente; se guardará automáticamente."}
                   </Typography>
-                  <Button
-                    size="small"
-                    variant="contained"
-                    startIcon={guardandoId === requisito.id ? <CircularProgress size={15} color="inherit" /> : <SaveOutlinedIcon />}
-                    disabled={guardandoId === requisito.id || (edicion.estado_revision === requisito.estado_revision && (requisito.observaciones ?? "") === edicion.observaciones)}
-                    onClick={() => void guardar(requisito, edicion)}
-                  >
-                    {guardandoId === requisito.id ? "Guardando…" : "Guardar revisión"}
-                  </Button>
                 </Stack>
 
                 <Stack
@@ -480,8 +492,7 @@ export function DocumentosStep({
         : null}
 
       <Alert severity="info" sx={{ mt: 1.5 }}>
-        Guarde la revisión de cada documento. Para continuar al siguiente paso,
-        todos los requisitos asociados deben quedar verificados.
+        La revisión se guarda al cambiar el estado o salir del campo Observación. Para continuar al siguiente paso, todos los requisitos deben quedar verificados.
       </Alert>
       <Stack direction="row" sx={{ mt: 1.5, justifyContent: "flex-end" }}>
         <Button variant="outlined" onClick={verFaltantes}>

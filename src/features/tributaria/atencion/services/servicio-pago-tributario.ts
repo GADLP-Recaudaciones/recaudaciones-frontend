@@ -11,7 +11,7 @@ import type {
 export type TipoTransmisionTributaria = "SUCESION" | "ENTRE_VIVOS";
 
 export interface CalculoTributarioResultado {
-  id: string;
+  id?: string;
   transmision_id: string;
   alicuota_id: string;
   version_formula: string;
@@ -34,6 +34,8 @@ export interface CalculoTributarioResultado {
   recargos_pendientes?: boolean;
 }
 
+export type CalculoTributarioRegistrado = CalculoTributarioResultado & { id: string };
+
 export function obtenerCalculoVigenteTributario(token: string, transmisionId: string) {
   return solicitar<Pagina<CalculoPagoTributario>>("/tributaria/calculo-tributario", {
     token,
@@ -48,11 +50,22 @@ export function obtenerCalculoVigenteTributario(token: string, transmisionId: st
   });
 }
 
+export function previsualizarTributaria(
+  token: string,
+  datos: { transmision_id: string; alicuota_id: string; tipo_transmision: TipoTransmisionTributaria },
+) {
+  return solicitar<CalculoTributarioResultado>("/tributaria/calculo-tributario/previsualizar", {
+    method: "POST",
+    token,
+    body: datos,
+  });
+}
+
 export function calcularTributaria(
   token: string,
   datos: { transmision_id: string; alicuota_id: string; tipo_transmision: TipoTransmisionTributaria },
 ) {
-  return solicitar<CalculoTributarioResultado>("/tributaria/calculo-tributario/calcular", {
+  return solicitar<CalculoTributarioRegistrado>("/tributaria/calculo-tributario/calcular", {
     method: "POST",
     token,
     body: datos,

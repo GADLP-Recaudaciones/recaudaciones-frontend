@@ -5,6 +5,7 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   CircularProgress,
   MenuItem,
   Paper,
@@ -14,6 +15,7 @@ import {
 } from "@mui/material";
 import { useToast } from "@/common/components/ToastProvider";
 import { DateField } from "@/common/components/DateField";
+import { UbicacionInmueblePicker } from "../UbicacionInmueblePicker";
 import { useToastError } from "../../hooks/useToastError";
 import { validarFormulario } from "@/features/shared/schemas/zod";
 import { buscarInmueblePorNumeroAction, crearInmuebleAction, actualizarInmuebleAction } from "@/features/tributaria/inmueble/acciones";
@@ -37,6 +39,8 @@ function valoresInmueble(transmision: Transmision): Valores {
   const inmueble = transmision.inmueble_datos;
   return {
     numero_inmueble: inmueble?.numero_inmueble ?? "",
+    latitud: inmueble?.latitud ?? "",
+    longitud: inmueble?.longitud ?? "",
     codigo_catastral: inmueble?.codigo_catastral ?? "",
     folio_real: inmueble?.folio_real ?? "",
     direccion: inmueble?.direccion ?? "",
@@ -203,10 +207,10 @@ export function BienTransmisionStep({
     setBienEncontrado(null);
     if (claseBien === "INMUEBLE") {
       setInmuebleId(null);
-      setValoresPorClase((actuales) => ({ ...actuales, INMUEBLE: { ...actuales.INMUEBLE, numero_inmueble: "" } }));
+      setValoresPorClase((actuales) => ({ ...actuales, INMUEBLE: valoresInmueble({} as Transmision) }));
     } else {
       setMuebleId(null);
-      setValoresPorClase((actuales) => ({ ...actuales, MUEBLE: { ...actuales.MUEBLE, numero_mueble: "" } }));
+      setValoresPorClase((actuales) => ({ ...actuales, MUEBLE: valoresMueble({} as Transmision) }));
     }
     onGuardadoChange(false);
   }
@@ -293,6 +297,10 @@ export function BienTransmisionStep({
   async function guardar() {
     setError("");
     setErrores({});
+    if (bienEncontrado && !bienIdActual) {
+      setError("Seleccione el bien encontrado antes de guardar la transmisión.");
+      return;
+    }
     if (!bienIdActual && !busquedaRealizada) {
       setError(`Busque primero el ${claseBien === "INMUEBLE" ? "inmueble" : "mueble"} por su número.`);
       return;
@@ -304,6 +312,11 @@ export function BienTransmisionStep({
       };
       setErrores(requeridos);
       setError("Complete los datos obligatorios de la transmisión.");
+      return;
+    }
+    if (claseBien === "INMUEBLE" && !inmuebleId && (!String(valores.latitud ?? "").trim() || !String(valores.longitud ?? "").trim())) {
+      setErrores({ latitud: "Marque la ubicación del inmueble en el mapa." });
+      setError("Seleccione la georreferenciación del inmueble antes de registrarlo.");
       return;
     }
     if (!/^\d+(\.\d{1,2})?$/.test(baseDocumental.trim())) {
@@ -397,6 +410,8 @@ export function BienTransmisionStep({
   }
 
   const campos = claseBien === "INMUEBLE" ? INMUEBLE_CAMPOS : MUEBLE_CAMPOS;
+  const latitudSeleccionada = String(valores.latitud ?? "").trim() ? Number(valores.latitud) : null;
+  const longitudSeleccionada = String(valores.longitud ?? "").trim() ? Number(valores.longitud) : null;
 
   if (cargando) {
     return <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}><Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}><CircularProgress size={20} /><Typography>Cargando datos guardados…</Typography></Stack></Paper>;
@@ -405,7 +420,13 @@ export function BienTransmisionStep({
   return (
     <Stack spacing={2}>
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-        <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>Bien asociado</Typography>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mb: 2, alignItems: { sm: "center" } }}>
+          <Chip label="1" color="primary" size="small" />
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>Buscar o registrar el bien</Typography>
+            <Typography variant="body2" color="text.secondary">Primero busque el número en el catálogo. Si no existe, podrá registrar sus datos aquí.</Typography>
+          </Box>
+        </Stack>
         <Stack spacing={2}>
           <TextField select label="Clase de bien" required value={claseBien} onChange={(event) => cambiarClaseBien(event.target.value as ClaseBien)} sx={{ maxWidth: { sm: 420 } }}>
             <MenuItem value="INMUEBLE">Inmueble</MenuItem>
@@ -413,59 +434,105 @@ export function BienTransmisionStep({
           </TextField>
 
           {bienIdActual ? (
-            <Alert severity="success" action={<Button color="inherit" size="small" onClick={reiniciarBusqueda}>Buscar otro bien</Button>}>
-              <strong>{claseBien === "INMUEBLE" ? `Inmueble ${String(valores.numero_inmueble ?? "")}` : `Mueble ${String(valores.numero_mueble ?? "")}`}</strong>
-              <br />{String(valores.direccion ?? valores.descripcion ?? "Bien asociado al trámite")}
-            </Alert>
+            <Paper variant="outlined" sx={{ p: 2, borderColor: "success.main", bgcolor: "action.hover", borderRadius: 2 }}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
+                <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
+                  <Chip color="success" size="small" label="Seleccionado" />
+                  <Box>
+                    <Typography sx={{ fontWeight: 700 }}>
+                      {claseBien === "INMUEBLE" ? `Inmueble ${String(valores.numero_inmueble ?? "")}` : `Mueble ${String(valores.numero_mueble ?? "")}`}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">{String(valores.direccion ?? valores.descripcion ?? "Bien asociado al trámite")}</Typography>
+                  </Box>
+                </Stack>
+                <Button color="primary" size="small" onClick={reiniciarBusqueda}>Cambiar bien</Button>
+              </Stack>
+            </Paper>
           ) : (
             <>
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "minmax(240px, 1fr) auto" }, gap: 1.5, alignItems: "start" }}>
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "minmax(240px, 1fr) auto" }, gap: 1.5, alignItems: "start", p: { xs: 0, sm: 2 }, border: { sm: 1 }, borderColor: { sm: "divider" }, borderRadius: 2, bgcolor: { sm: "action.hover" } }}>
                 <TextField
                   label={claseBien === "INMUEBLE" ? "Buscar por número de inmueble" : "Buscar por número de mueble"}
                   value={numeroBusqueda}
                   onChange={(event) => cambiarNumeroBusqueda(event.target.value)}
                   onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void buscarBien(); } }}
                   error={Boolean(errores.numero)}
-                  helperText={errores.numero ?? "Busque el bien antes de registrarlo en el catálogo."}
+                  helperText={errores.numero ?? "Ingrese el número con el que está registrado el bien."}
                   slotProps={{ htmlInput: { maxLength: 50 } }}
                 />
-                <Button variant="outlined" onClick={() => void buscarBien()} disabled={buscandoBien || !numeroBusqueda.trim()} sx={{ minHeight: 56 }} startIcon={buscandoBien ? <CircularProgress size={16} /> : undefined}>
+                <Button variant="contained" onClick={() => void buscarBien()} disabled={buscandoBien || !numeroBusqueda.trim()} sx={{ minHeight: 56 }} startIcon={buscandoBien ? <CircularProgress size={16} color="inherit" /> : undefined}>
                   {buscandoBien ? "Buscando…" : "Buscar bien"}
                 </Button>
               </Box>
 
               {bienEncontrado ? (
-                <Paper variant="outlined" sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
-                  <Box>
-                    <Typography fontWeight={700}>{claseBien === "INMUEBLE" ? (bienEncontrado as Inmueble).numero_inmueble : (bienEncontrado as Mueble).numero_mueble} · {claseBien === "INMUEBLE" ? (bienEncontrado as Inmueble).direccion : (bienEncontrado as Mueble).descripcion}</Typography>
-                    <Typography variant="body2" color="text.secondary">{claseBien === "INMUEBLE" ? `Catastro: ${(bienEncontrado as Inmueble).codigo_catastral || "—"}` : `${(bienEncontrado as Mueble).tipo_bien} · Placa: ${(bienEncontrado as Mueble).placa || "—"}`}</Typography>
-                  </Box>
-                  <Button variant="contained" onClick={seleccionarBienEncontrado}>Seleccionar bien</Button>
+                <Paper variant="outlined" sx={{ p: 2, borderColor: "primary.main", borderRadius: 2 }}>
+                  <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}>
+                    <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
+                      <Chip size="small" color="primary" variant="outlined" label="Coincidencia encontrada" />
+                      <Box>
+                        <Typography sx={{ fontWeight: 700 }}>{claseBien === "INMUEBLE" ? (bienEncontrado as Inmueble).numero_inmueble : (bienEncontrado as Mueble).numero_mueble}</Typography>
+                        <Typography variant="body2">{claseBien === "INMUEBLE" ? (bienEncontrado as Inmueble).direccion : (bienEncontrado as Mueble).descripcion}</Typography>
+                        <Typography variant="caption" color="text.secondary">{claseBien === "INMUEBLE" ? `Código catastral: ${(bienEncontrado as Inmueble).codigo_catastral || "No registrado"}` : `${(bienEncontrado as Mueble).tipo_bien} · Placa: ${(bienEncontrado as Mueble).placa || "No registrada"}`}</Typography>
+                      </Box>
+                    </Stack>
+                    <Button variant="contained" onClick={seleccionarBienEncontrado}>Usar este bien</Button>
+                  </Stack>
                 </Paper>
               ) : null}
 
               {busquedaRealizada && !bienEncontrado ? (
-                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
-                  {campos.map((campo) => (
-                    <TextField
-                      key={campo.name}
-                      select={"select" in campo && campo.select}
-                      label={campo.label}
-                      required={"required" in campo && campo.required}
-                      type={"type" in campo ? campo.type : "text"}
-                      value={String(valores[campo.name] ?? "")}
-                      onChange={(event) => cambiarValor(campo.name, event.target.value)}
-                      error={Boolean(errores[campo.name])}
-                      helperText={errores[campo.name] ?? ("max" in campo ? `Máx. ${campo.max} caracteres` : undefined)}
-                      multiline={campo.name === "descripcion"}
-                      minRows={campo.name === "descripcion" ? 2 : undefined}
-                      sx={{ gridColumn: { sm: "full" in campo && campo.full ? "1 / -1" : "auto" } }}
-                      slotProps={{ htmlInput: { ...( "max" in campo ? { maxLength: campo.max } : {}), ...(campo.name === "anio" ? { min: 1900, max: 2100 } : {}) } }}
-                    >
-                      {campo.name === "tipo_bien" ? ["VEHICULO", "MAQUINARIA", "EQUIPO", "ELECTRODOMESTICO", "MOBILIARIO", "OTRO"].map((tipo) => <MenuItem key={tipo} value={tipo}>{tipo}</MenuItem>) : null}
-                    </TextField>
-                  ))}
-                </Box>
+                <Paper variant="outlined" sx={{ p: { xs: 1.5, md: 2 }, borderRadius: 2 }}>
+                  <Alert severity="info" sx={{ mb: 2 }}>No encontramos un bien con el número <strong>{numeroBusqueda.trim()}</strong>. Complete sus datos para registrarlo y asociarlo a la transmisión.</Alert>
+                  <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 700 }}>Datos del {claseBien === "INMUEBLE" ? "inmueble" : "mueble"}</Typography>
+                  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+                    {campos.map((campo) => (
+                      <TextField
+                        key={campo.name}
+                        select={"select" in campo && campo.select}
+                        label={campo.label}
+                        required={"required" in campo && campo.required}
+                        type={"type" in campo ? campo.type : "text"}
+                        value={String(valores[campo.name] ?? "")}
+                        onChange={(event) => cambiarValor(campo.name, event.target.value)}
+                        error={Boolean(errores[campo.name])}
+                        helperText={errores[campo.name] ?? ("max" in campo ? `Máx. ${campo.max} caracteres` : undefined)}
+                        multiline={campo.name === "descripcion"}
+                        minRows={campo.name === "descripcion" ? 2 : undefined}
+                        sx={{ gridColumn: { sm: "full" in campo && campo.full ? "1 / -1" : "auto" } }}
+                        slotProps={{ htmlInput: { ...( "max" in campo ? { maxLength: campo.max } : {}), ...(campo.name === "anio" ? { min: 1900, max: 2100 } : {}) } }}
+                      >
+                        {campo.name === "tipo_bien" ? ["VEHICULO", "MAQUINARIA", "EQUIPO", "ELECTRODOMESTICO", "MOBILIARIO", "OTRO"].map((tipo) => <MenuItem key={tipo} value={tipo}>{tipo}</MenuItem>) : null}
+                      </TextField>
+                    ))}
+                  </Box>
+                  {claseBien === "INMUEBLE" ? (
+                    <Box sx={{ mt: 2 }}>
+                      <UbicacionInmueblePicker
+                        latitud={latitudSeleccionada !== null && Number.isFinite(latitudSeleccionada) ? latitudSeleccionada : null}
+                        longitud={longitudSeleccionada !== null && Number.isFinite(longitudSeleccionada) ? longitudSeleccionada : null}
+                        onChange={(latitud, longitud, direccion) => {
+                          setValoresPorClase((actuales) => {
+                            const inmuebleActual = actuales.INMUEBLE;
+                            return { ...actuales, INMUEBLE: {
+                              ...inmuebleActual,
+                              latitud: latitud.toFixed(7),
+                              longitud: longitud.toFixed(7),
+                              ...(direccion && !String(inmuebleActual.direccion ?? "").trim() ? { direccion } : {}),
+                            } };
+                          });
+                          setErrores((actuales) => {
+                            const siguientes = { ...actuales };
+                            delete siguientes.latitud;
+                            return siguientes;
+                          });
+                          onGuardadoChange(false);
+                        }}
+                      />
+                      {errores.latitud ? <Typography color="error" variant="caption" sx={{ display: "block", mt: 0.75 }}>{errores.latitud}</Typography> : null}
+                    </Box>
+                  ) : null}
+                </Paper>
               ) : null}
             </>
           )}
@@ -473,18 +540,34 @@ export function BienTransmisionStep({
       </Paper>
 
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-        <Typography variant="h6" sx={{ mb: 2, fontWeight: 700 }}>Datos de la transmisión</Typography>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
-          <DateField label="Fecha del hecho generador" required value={fechaHecho} onChange={(valor) => { setFechaHecho(valor); onGuardadoChange(false); }} error={Boolean(errores.fecha_hecho_generador)} helperText={errores.fecha_hecho_generador} />
-          <TextField label="Base documental (Bs.)" type="number" required value={baseDocumental} onChange={(event) => { setBaseDocumental(event.target.value); onGuardadoChange(false); }} error={Boolean(errores.base_imponible_doc)} helperText={errores.base_imponible_doc ?? "Use punto decimal, por ejemplo 100000.00."} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
-          <DateField label="Fecha de liquidación" value={fechaLiquidacion} onChange={(valor) => { setFechaLiquidacion(valor); onGuardadoChange(false); }} />
-          <TextField label="Superficie transmitida" type="number" value={superficieTransmitida} onChange={(event) => { setSuperficieTransmitida(event.target.value); onGuardadoChange(false); }} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
-          <TextField label="Base declarada (Bs.)" type="number" value={baseDeclarada} onChange={(event) => { setBaseDeclarada(event.target.value); onGuardadoChange(false); }} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
-          <TextField label="Observaciones" multiline minRows={2} value={observaciones} onChange={(event) => { setObservaciones(event.target.value); onGuardadoChange(false); }} />
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mb: 2, alignItems: { sm: "center" } }}>
+          <Chip label="2" color="primary" size="small" />
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>Datos de la transmisión</Typography>
+            <Typography variant="body2" color="text.secondary">Registre la fecha del hecho y los valores que respaldan el cálculo tributario.</Typography>
+          </Box>
+        </Stack>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
+          <Paper variant="outlined" sx={{ p: { xs: 1.5, md: 2 }, borderRadius: 2 }}>
+            <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 700 }}>Fechas</Typography>
+            <Stack spacing={2}>
+              <DateField label="Fecha del hecho generador" required value={fechaHecho} onChange={(valor) => { setFechaHecho(valor); onGuardadoChange(false); }} error={Boolean(errores.fecha_hecho_generador)} helperText={errores.fecha_hecho_generador} />
+              <DateField label="Fecha de liquidación" value={fechaLiquidacion} onChange={(valor) => { setFechaLiquidacion(valor); onGuardadoChange(false); }} />
+            </Stack>
+          </Paper>
+          <Paper variant="outlined" sx={{ p: { xs: 1.5, md: 2 }, borderRadius: 2 }}>
+            <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 700 }}>Bases y características</Typography>
+            <Stack spacing={2}>
+              <TextField label="Base documental (Bs.)" type="number" required value={baseDocumental} onChange={(event) => { setBaseDocumental(event.target.value); onGuardadoChange(false); }} error={Boolean(errores.base_imponible_doc)} helperText={errores.base_imponible_doc ?? "Monto que figura en el documento de transferencia."} slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
+              <TextField label="Base declarada (Bs.)" type="number" value={baseDeclarada} onChange={(event) => { setBaseDeclarada(event.target.value); onGuardadoChange(false); }} helperText="Valor declarado por las partes, si corresponde." slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
+              <TextField label="Superficie transmitida (m²)" type="number" value={superficieTransmitida} onChange={(event) => { setSuperficieTransmitida(event.target.value); onGuardadoChange(false); }} helperText="Complete este dato si la transmisión es parcial." slotProps={{ htmlInput: { min: 0, step: "0.01" } }} />
+            </Stack>
+          </Paper>
+          <TextField label="Observaciones" multiline minRows={2} value={observaciones} onChange={(event) => { setObservaciones(event.target.value); onGuardadoChange(false); }} sx={{ gridColumn: { md: "1 / -1" } }} />
         </Box>
         <Stack direction="row" sx={{ mt: 2, justifyContent: "flex-end" }}>
-          <Button variant="contained" onClick={() => void guardar()} disabled={guardando} startIcon={guardando ? <CircularProgress size={16} color="inherit" /> : undefined}>
-            {guardando ? "Guardando…" : "Guardar bien y transmisión"}
+          <Button variant="contained" onClick={() => void guardar()} disabled={guardando || (!bienIdActual && !busquedaRealizada) || Boolean(bienEncontrado && !bienIdActual)} startIcon={guardando ? <CircularProgress size={16} color="inherit" /> : undefined}>
+            {guardando ? "Guardando…" : bienIdActual ? "Guardar bien y transmisión" : busquedaRealizada ? "Registrar bien y transmisión" : "Busque el bien para continuar"}
           </Button>
         </Stack>
       </Paper>

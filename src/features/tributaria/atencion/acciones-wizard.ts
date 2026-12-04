@@ -19,10 +19,11 @@ import {
   obtenerImpresionLiquidacionTributaria,
   listarPagosTributarios,
   obtenerCalculoVigenteTributario,
+  previsualizarTributaria,
   registrarPagoTributario,
   simularConfirmacionPagoTributario,
 } from "./services/servicio-pago-tributario";
-import type { CalculoTributarioResultado, TipoTransmisionTributaria } from "./services/servicio-pago-tributario";
+import type { CalculoTributarioRegistrado, CalculoTributarioResultado, TipoTransmisionTributaria } from "./services/servicio-pago-tributario";
 
 export async function iniciarAtencionTributariaAction(datos: IniciarAtencionTributariaDto): Promise<
   | { ok: true; atencion: AtencionIniciada; mensaje: string }
@@ -132,7 +133,7 @@ export async function calcularTributariaAction(datos: {
   alicuota_id: string;
   tipo_transmision: TipoTransmisionTributaria;
 }): Promise<
-  | { ok: true; calculo: CalculoTributarioResultado; mensaje: string }
+  | { ok: true; calculo: CalculoTributarioRegistrado; mensaje: string }
   | { ok: false; mensaje: string }
 > {
   const resultado = await ejecutarAccionConDato(PERMISOS.tramiteEditar, async ({ token }) => {
@@ -146,6 +147,22 @@ export async function calcularTributariaAction(datos: {
   }, ["/tributaria/calculo-tributario", "/tributaria/atencion"]);
   return resultado.ok
     ? { ok: true, calculo: resultado.dato, mensaje: resultado.mensaje }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
+export async function previsualizarTributariaAction(datos: {
+  transmision_id: string;
+  alicuota_id: string;
+  tipo_transmision: TipoTransmisionTributaria;
+}): Promise<
+  | { ok: true; calculo: CalculoTributarioResultado; mensaje: string }
+  | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(PERMISOS.transmisionVer, async ({ token }) =>
+    previsualizarTributaria(token, datos),
+  );
+  return resultado.ok
+    ? { ok: true, calculo: resultado.datos, mensaje: "Vista previa calculada. Aún no se registró la liquidación." }
     : { ok: false, mensaje: resultado.mensaje };
 }
 

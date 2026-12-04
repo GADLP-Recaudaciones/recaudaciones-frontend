@@ -4,6 +4,8 @@ export interface Inmueble {
   codigo_catastral: string | null;
   folio_real: string | null;
   direccion: string;
+  latitud: string | null;
+  longitud: string | null;
   superficie_transferida: string | null;
   localidad: string | null;
   zona: string | null;
@@ -22,6 +24,8 @@ export interface InmuebleDto {
   codigo_catastral?: string | null;
   folio_real?: string | null;
   direccion: string;
+  latitud?: number | null;
+  longitud?: number | null;
   superficie_transferida?: string | null;
   localidad?: string | null;
   zona?: string | null;

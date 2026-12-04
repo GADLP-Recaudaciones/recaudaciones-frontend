@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Box, Button, Grid, TextField } from "@mui/material";
 import { FormModal } from "@/common/components/FormModal";
 import { LoadingButton } from "@/common/components/LoadingButton";
+import { UbicacionInmueblePicker } from "@/features/tributaria/atencion/components/UbicacionInmueblePicker";
 import { validarFormulario } from "@/features/shared/schemas/zod";
 import { inmuebleSchema } from "../schemas/inmueble.schema";
 import type { Inmueble } from "../tipos";
@@ -20,6 +21,8 @@ export interface InmuebleFormProps {
 
 const VACIO = {
   numero_inmueble: "",
+  latitud: "",
+  longitud: "",
   codigo_catastral: "",
   folio_real: "",
   direccion: "",
@@ -42,10 +45,17 @@ export function InmuebleForm({
   onCerrar,
   onGuardar,
 }: InmuebleFormProps) {
-  const [valores, setValores] = useState<Record<string, string | boolean>>(() =>
-    fila
+  const [valores, setValores] = useState<Record<string, string | boolean>>(VACIO);
+  const [errores, setErrores] = useState<Record<string, string>>({});
+  const formId = "form-inmueble";
+
+  useEffect(() => {
+    if (!abierto) return;
+    setValores(fila
       ? {
           numero_inmueble: fila.numero_inmueble,
+          latitud: fila.latitud ?? "",
+          longitud: fila.longitud ?? "",
           codigo_catastral: fila.codigo_catastral ?? "",
           folio_real: fila.folio_real ?? "",
           direccion: fila.direccion,
@@ -58,10 +68,9 @@ export function InmuebleForm({
           unidad_medida: fila.unidad_medida ?? "M2",
           gestion_catastro: String(fila.gestion_catastro),
         }
-      : VACIO,
-  );
-  const [errores, setErrores] = useState<Record<string, string>>({});
-  const formId = "form-inmueble";
+      : { ...VACIO });
+    setErrores({});
+  }, [abierto, fila]);
 
   const cambiar = (nombre: string, valor: string | boolean) => {
     setValores((actuales) => ({ ...actuales, [nombre]: valor }));
@@ -148,6 +157,28 @@ export function InmuebleForm({
             </Grid>
           ))}
         </Grid>
+        <Box sx={{ mt: 2 }}>
+          <UbicacionInmueblePicker
+            latitud={String(valores.latitud ?? "").trim() ? Number(valores.latitud) : null}
+            longitud={String(valores.longitud ?? "").trim() ? Number(valores.longitud) : null}
+            onChange={(latitud, longitud, direccion) => {
+              setValores((actuales) => ({
+                ...actuales,
+                latitud: latitud.toFixed(7),
+                longitud: longitud.toFixed(7),
+                ...(direccion && !String(actuales.direccion ?? "").trim() ? { direccion } : {}),
+              }));
+            }}
+          />
+          <Grid container spacing={2} sx={{ mt: 0.5 }}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField fullWidth size="small" label="Latitud" value={valores.latitud} slotProps={{ htmlInput: { readOnly: true } }} helperText="Se actualiza al marcar el punto en el mapa." />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField fullWidth size="small" label="Longitud" value={valores.longitud} slotProps={{ htmlInput: { readOnly: true } }} helperText="Se actualiza al marcar el punto en el mapa." />
+            </Grid>
+          </Grid>
+        </Box>
       </Box>
     </FormModal>
   );

@@ -29,6 +29,8 @@ function construirDto(valores: Record<string, ValorFormulario>): InmuebleDto {
     numero_inmueble: texto(valores.numero_inmueble),
     folio_real: texto(valores.folio_real) || null,
     direccion: texto(valores.direccion),
+    ...(texto(valores.latitud) ? { latitud: Number(texto(valores.latitud)) } : {}),
+    ...(texto(valores.longitud) ? { longitud: Number(texto(valores.longitud)) } : {}),
     superficie_transferida: texto(valores.superficie_transferida) || null,
     localidad: texto(valores.localidad) || null,
     zona: texto(valores.zona) || null,

@@ -126,21 +126,15 @@ export function DialogoFormularioUsuarios({
       .then((res) => {
         if (!vivo) return;
         if (res.ok) {
-          const ids = [
-            res.unidades.principal?.id,
-            ...res.unidades.adicionales.map((u) => u.id),
-          ].filter(Boolean) as string[];
+          const unidades = res.unidades ?? [];
 
-          setValores((prev) => ({ ...prev, unidad_organizacional_ids: ids }));
+          setValores((prev) => ({
+            ...prev,
+            unidad_organizacional_ids: unidades.map((u) => u.id),
+          }));
 
-          const nuevosCache: any = {};
-          if (res.unidades.principal) {
-            nuevosCache[res.unidades.principal.id] = {
-              valor: res.unidades.principal.id,
-              etiqueta: `${res.unidades.principal.codigo} - ${res.unidades.principal.nombre}`,
-            };
-          }
-          for (const u of res.unidades.adicionales) {
+          const nuevosCache: Record<string, { valor: string; etiqueta: string }> = {};
+          for (const u of unidades) {
             nuevosCache[u.id] = {
               valor: u.id,
               etiqueta: `${u.codigo} - ${u.nombre}`,

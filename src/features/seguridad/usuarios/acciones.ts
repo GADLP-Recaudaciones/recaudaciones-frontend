@@ -14,7 +14,6 @@ import type {
   ActualizarUsuarioDto,
   CrearUsuarioDto,
   RolDeUsuario,
-  UnidadesDeUsuario,
   UnidadUsuarioResponse,
   UsuarioSeguridad,
 } from "./tipos";
@@ -202,15 +201,18 @@ export async function guardarRolesDeUsuarioAction(
       if (quitar.length > 0) {
         await desactivarRolesDeUsuario(token, usuarioId, quitar);
       }
-      return "Roles del usuario actualizados correctamente.";
+      return "Roles del usuario actualizado correctamente.";
     },
     [RUTAS.usuarios],
   );
 }
 
 /**
- * Unidades organizacionales del usuario: principal + adicionales.
- * La principal no se modifica desde aquí.
+ * Unidades organizacionales del usuario (relación N:N).
+ *
+ * Todas las unidades viven en la tabla puente
+ * `seguridad.usuario_unidad_organizacional`. No existe unidad
+ * principal ni secundaria.
  */
 export async function obtenerUnidadesDeUsuarioAction(
   usuarioId: string,

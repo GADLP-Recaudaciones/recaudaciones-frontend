@@ -6,8 +6,10 @@ import type { GridColDef } from "@mui/x-data-grid";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import { MenuItem, TextField } from "@mui/material";
 
 import { TablaRecursoUsuarios } from "./TablaRecursoUsuarios";
+import { AccionConTooltip } from "@/features/shared/crud/AccionConTooltip";
 import type { OpcionUsuarioLDAP } from "./DialogoFormularioUsuarios";
 import type {
   CampoFormulario,
@@ -35,6 +37,7 @@ import {
   actualizarUsuarioAction,
   cambiarEstadoUsuarioAction,
   crearUsuarioAction,
+  listarSucursalesParaUsuarioAction,
   listarUsuariosAction,
 } from "../acciones";
 
@@ -95,6 +98,22 @@ const CAMPOS: CampoFormulario[] = [
     ayuda: "Campo manual. No se obtiene desde LDAP.",
   },
   {
+    nombre: "sucursal_id",
+    etiqueta: "Sucursal",
+    tipo: "select",
+    requerido: true,
+    opcionesDinamicas: true,
+    // Sin `buscarOpciones`: se usa el Select nativo, sin Autocomplete.
+    // Solo hay dos sucursales y el buscador estorba más de lo que ayuda.
+    ayuda: "Sucursal a la que pertenece el funcionario.",
+  },
+  {
+    nombre: "ventanilla",
+    etiqueta: "Ventanilla",
+    maxLength: 20,
+    ayuda: "Opcional. Ej.: 1, 2, CAJA-01.",
+  },
+  {
     /**
      * Unidades organizacionales del usuario (N:N).
      *
@@ -130,6 +149,8 @@ function valoresDe(
     apellido_paterno: usuario?.apellido_paterno ?? "",
     apellido_materno: usuario?.apellido_materno ?? "",
     celular: usuario?.celular ?? "",
+    sucursal_id: usuario?.sucursal?.id ?? "",
+    ventanilla: usuario?.ventanilla ?? "",
     unidad_organizacional_ids: [],
   };
 }
@@ -153,12 +174,18 @@ export function TablaUsuarios() {
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
+  const [opcionesSucursales, setOpcionesSucursales] = useState<OpcionSelect[]>(
+    [],
+  );
+  const [cargandoSucursales, setCargandoSucursales] = useState(false);
+
   const [usuarioRoles, setUsuarioRoles] = useState<{
     usuario: UsuarioSeguridad;
     recargar: () => void;
   } | null>(null);
 
-  const [usuarioVerUnidades, setUsuarioVerUnidades] = useState<UsuarioSeguridad | null>(null);
+  const [usuarioVerUnidades, setUsuarioVerUnidades] =
+    useState<UsuarioSeguridad | null>(null);
 
   const cargarUnidades = useCallback(async (search = "") => {
     setCargandoUnidades(true);
@@ -193,6 +220,22 @@ export function TablaUsuarios() {
   useEffect(() => {
     void cargarUnidades(busquedaUnidadesDebounced);
   }, [busquedaUnidadesDebounced, cargarUnidades]);
+
+  const cargarSucursales = useCallback(async () => {
+    setCargandoSucursales(true);
+    try {
+      const resultado = await listarSucursalesParaUsuarioAction();
+      if (resultado.ok) {
+        setOpcionesSucursales(resultado.opciones);
+      }
+    } finally {
+      setCargandoSucursales(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargarSucursales();
+  }, [cargarSucursales]);
 
   const buscarUsuarioLDAP = useCallback(
     async (
@@ -306,6 +349,20 @@ export function TablaUsuarios() {
       { field: "email", headerName: "Correo", minWidth: 210, flex: 1.1 },
       { field: "ci", headerName: "CI", minWidth: 110, flex: 0.5 },
       {
+        field: "sucursal",
+        headerName: "Sucursal",
+        minWidth: 180,
+        flex: 0.9,
+        valueGetter: (_valor, fila) => fila.sucursal?.nombre ?? "—",
+      },
+      {
+        field: "ventanilla",
+        headerName: "Ventanilla",
+        minWidth: 110,
+        flex: 0.5,
+        valueGetter: (_valor, fila) => fila.ventanilla ?? "—",
+      },
+      {
         field: "estado",
         headerName: "Estado",
         minWidth: 110,
@@ -322,7 +379,7 @@ export function TablaUsuarios() {
         flex: 0.9,
         valueGetter: (_valor, fila) => formatearFechaHora(fila.ultimo_acceso),
       },
-            {
+      {
         field: "responsable_creacion",
         headerName: "Creado por",
         minWidth: 150,
@@ -381,6 +438,8 @@ export function TablaUsuarios() {
       apellidoPaterno: texto(valores.apellido_paterno),
       apellidoMaterno: texto(valores.apellido_materno),
       celular: texto(valores.celular),
+      sucursal_id: texto(valores.sucursal_id) || null,
+      ventanilla: texto(valores.ventanilla) || null,
       unidad_organizacional_ids: Array.isArray(
         valores.unidad_organizacional_ids,
       )
@@ -397,6 +456,8 @@ export function TablaUsuarios() {
       apellidoPaterno: texto(valores.apellido_paterno),
       apellidoMaterno: texto(valores.apellido_materno),
       celular: texto(valores.celular),
+      sucursal_id: texto(valores.sucursal_id) || null,
+      ventanilla: texto(valores.ventanilla) || null,
       unidad_organizacional_ids: Array.isArray(
         valores.unidad_organizacional_ids,
       )
@@ -426,17 +487,42 @@ export function TablaUsuarios() {
         mostrarRefrescar
         erroresServidorComoToast
         filtrosDinamicos={(parametros, actualizarFiltro) => (
-          <SelectorEstado
-            valor={String(parametros.status ?? "TODOS")}
-            onChange={(valor) => actualizarFiltro("status", valor)}
-          />
+          <>
+            <SelectorEstado
+              valor={String(parametros.status ?? "TODOS")}
+              onChange={(valor) => actualizarFiltro("status", valor)}
+            />
+            <TextField
+              select
+              size="small"
+              label="Sucursal"
+              value={String(
+                (parametros as { sucursal_id?: string }).sucursal_id ?? "",
+              )}
+              onChange={(evento) =>
+                actualizarFiltro("sucursal_id", evento.target.value)
+              }
+              sx={{ minWidth: 200 }}
+            >
+              <MenuItem value="">
+                <em>Todas las sucursales</em>
+              </MenuItem>
+              {opcionesSucursales.map((sucursal) => (
+                <MenuItem key={sucursal.valor} value={sucursal.valor}>
+                  {sucursal.etiqueta}
+                </MenuItem>
+              ))}
+            </TextField>
+          </>
         )}
         formularioProps={{
           opcionesDinamicas: {
             unidad_organizacional_ids: opcionesUnidades,
+            sucursal_id: opcionesSucursales,
           },
           cargandoOpciones: {
             unidad_organizacional_ids: cargandoUnidades,
+            sucursal_id: cargandoSucursales,
           },
           onBuscarOpciones: {
             unidad_organizacional_ids: (busqueda) =>
@@ -448,25 +534,33 @@ export function TablaUsuarios() {
         accionesExtra={(fila, recargar) => {
           const acciones = [];
 
-          // Botón para ver las unidades (sin necesidad de permiso de edición)
           acciones.push(
             <GridActionsCellItem
               key="ver-unidades"
-              icon={<VisibilityOutlinedIcon />}
+              icon={
+                <AccionConTooltip
+                  titulo="Ver unidades organizacionales del usuario"
+                  icono={<VisibilityOutlinedIcon />}
+                />
+              }
               label="Ver unidades organizacionales"
               onClick={() => setUsuarioVerUnidades(fila)}
-            />
+            />,
           );
 
-          // Botón para gestionar roles (si tiene permiso)
           if (puede(PERMISOS.usuarioAsignarRol)) {
             acciones.push(
               <GridActionsCellItem
                 key="roles"
-                icon={<ManageAccountsOutlinedIcon />}
+                icon={
+                  <AccionConTooltip
+                    titulo="Asignar o retirar roles del usuario"
+                    icono={<ManageAccountsOutlinedIcon />}
+                  />
+                }
                 label="Gestionar roles"
                 onClick={() => setUsuarioRoles({ usuario: fila, recargar })}
-              />
+              />,
             );
           }
 

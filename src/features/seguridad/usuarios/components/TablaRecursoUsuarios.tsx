@@ -8,6 +8,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import { DataTable } from "@/common/components/DataTable";
+import { AccionConTooltip } from "@/features/shared/crud/AccionConTooltip";
 import { ConfirmDialog } from "@/common/components/ConfirmDialog";
 import { useToast } from "@/common/components/ToastProvider";
 import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
@@ -167,7 +168,12 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
         field: "acciones",
         type: "actions",
         headerName: "Acciones",
-        width: 125,
+        /*
+         * Ancho ampliado para que quepan todas las acciones:
+         * Editar, Activar/Desactivar, Ver unidades, Roles y
+         * Reasignar ventanilla.
+         */
+        width: 180,
         sortable: false,
         filterable: false,
         getActions: (parametros) => {
@@ -181,7 +187,12 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
             acciones.push(
               <GridActionsCellItem
                 key="editar"
-                icon={<EditOutlinedIcon />}
+                icon={
+                  <AccionConTooltip
+                    titulo={`Editar ${etiquetaEntidad}`}
+                    icono={<EditOutlinedIcon />}
+                  />
+                }
                 label="Editar"
                 onClick={() => {
                   setErrorFormulario(null);
@@ -193,19 +204,24 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
           }
 
           if (!ocultarEstado && puede(permisos.estado)) {
+            const etiquetaEstado =
+              parametros.row.estado === "ACTIVO" ? "Desactivar" : "Activar";
             acciones.push(
               <GridActionsCellItem
                 key="estado"
                 icon={
-                  parametros.row.estado === "ACTIVO" ? (
-                    <BlockOutlinedIcon />
-                  ) : (
-                    <CheckCircleOutlineOutlinedIcon />
-                  )
+                  <AccionConTooltip
+                    titulo={`${etiquetaEstado} ${etiquetaEntidad}`}
+                    icono={
+                      parametros.row.estado === "ACTIVO" ? (
+                        <BlockOutlinedIcon />
+                      ) : (
+                        <CheckCircleOutlineOutlinedIcon />
+                      )
+                    }
+                  />
                 }
-                label={
-                  parametros.row.estado === "ACTIVO" ? "Desactivar" : "Activar"
-                }
+                label={etiquetaEstado}
                 onClick={() => setPorCambiarEstado(parametros.row)}
               />,
             );

@@ -13,6 +13,7 @@ import {
 import type {
   ActualizarUsuarioDto,
   CrearUsuarioDto,
+  ReasignarVentanillaDto,
   RolDeUsuario,
   UnidadUsuarioResponse,
   UsuarioSeguridad,
@@ -24,10 +25,13 @@ import {
   crearUsuario,
   desactivarRolesDeUsuario,
   listarUsuarios,
+  listarUsuariosPorSucursal,
   obtenerRolesDeUsuario,
   obtenerUnidadesDeUsuario,
+  reasignarVentanilla,
 } from "./services/servicio-usuarios";
 import { listarRoles } from "../roles/services/servicio-roles";
+import { listarSucursalesActivasAction } from "@/features/catalogos/sucursales/acciones";
 
 /**
  * Módulo: Seguridad / Usuarios
@@ -227,4 +231,65 @@ export async function obtenerUnidadesDeUsuarioAction(
   return resultado.ok
     ? { ok: true, unidades: resultado.datos }
     : { ok: false, mensaje: resultado.mensaje };
+}
+
+/**
+ * Sucursales activas para selects del formulario de usuarios.
+ * Reutiliza la acción del módulo de sucursales para no duplicar.
+ */
+export async function listarSucursalesParaUsuarioAction(): Promise<
+  { ok: true; opciones: { valor: string; etiqueta: string }[] }
+  | { ok: false; mensaje: string }
+> {
+  return listarSucursalesActivasAction();
+}
+
+/**
+ * Usuarios activos de una sucursal.
+ * Solo requiere permiso de consulta de usuarios.
+ */
+export async function listarUsuariosPorSucursalAction(
+  sucursalId: string,
+): Promise<
+  { ok: true; usuarios: UsuarioSeguridad[] } | { ok: false; mensaje: string }
+> {
+  if (!texto(sucursalId)) {
+    return { ok: false, mensaje: "Sucursal no válida." };
+  }
+
+  const resultado = await ejecutarLectura(PERMISOS.usuarioVer, ({ token }) =>
+    listarUsuariosPorSucursal(token, sucursalId),
+  );
+
+  return resultado.ok
+    ? { ok: true, usuarios: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
+/**
+ * Reasigna sucursal y ventanilla de un usuario (supervisores).
+ * Usa el permiso de edición de usuarios.
+ */
+export async function reasignarVentanillaAction(
+  usuarioId: string,
+  datos: ReasignarVentanillaDto,
+): Promise<ResultadoAccion> {
+  if (!texto(usuarioId)) {
+    return { ok: false, mensaje: "Usuario no válido." };
+  }
+  if (!datos.sucursal_id) {
+    return { ok: false, mensaje: "Debe seleccionar una sucursal." };
+  }
+
+  return ejecutarAccion(
+    PERMISOS.usuarioEditar,
+    async ({ token }) => {
+      const respuesta = await reasignarVentanilla(token, usuarioId, {
+        sucursal_id: datos.sucursal_id,
+        ventanilla: texto(datos.ventanilla) || null,
+      });
+      return respuesta.message || "Ventanilla reasignada correctamente.";
+    },
+    [RUTAS.usuarios],
+  );
 }

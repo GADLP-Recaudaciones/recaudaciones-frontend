@@ -5,9 +5,9 @@ import type { Pagina, ParametrosListado } from "../../comun/tipos";
 import type {
   ActualizarUsuarioDto,
   CrearUsuarioDto,
+  ReasignarVentanillaDto,
   RolDeUsuario,
   RolesDeUsuario,
-  UnidadesDeUsuario,
   UnidadUsuarioResponse,
   UsuarioSeguridad,
 } from "../tipos";
@@ -24,6 +24,8 @@ import type {
 export interface ParametrosUsuarios extends ParametrosListado {
   /** Por defecto se muestran activos e inactivos. */
   status?: ParametrosListado["status"];
+  /** Filtra por sucursal (opcional). */
+  sucursal_id?: string;
 }
 
 /** Lista usuarios con búsqueda, orden y paginación. */
@@ -40,6 +42,7 @@ export async function listarUsuarios(
       sortBy: parametros.sortBy ?? "createdAt",
       sortOrder: parametros.sortOrder ?? "DESC",
       status: parametros.status ?? "TODOS",
+      sucursal_id: parametros.sucursal_id,
     },
   });
 }
@@ -87,6 +90,21 @@ export async function cambiarEstadoUsuario(
   return solicitar<{ message: string }>(
     `/usuarios/${encodeURIComponent(id)}/estado`,
     { method: "PATCH", token },
+  );
+}
+
+/**
+ * Reasigna sucursal y ventanilla de un usuario.
+ * Endpoint orientado a supervisores.
+ */
+export async function reasignarVentanilla(
+  token: string,
+  id: string,
+  datos: ReasignarVentanillaDto,
+): Promise<{ message: string }> {
+  return solicitar<{ message: string }>(
+    `/usuarios/${encodeURIComponent(id)}/reasignar-ventanilla`,
+    { method: "PATCH", token, body: datos },
   );
 }
 
@@ -138,6 +156,21 @@ export async function obtenerUnidadesDeUsuario(
 ): Promise<UnidadUsuarioResponse[]> {
   return solicitar<UnidadUsuarioResponse[]>(
     `/usuario-unidad-organizacional/usuario/${encodeURIComponent(usuarioId)}`,
+    { token },
+  );
+}
+
+/**
+ * Usuarios activos de una sucursal.
+ *
+ * Endpoint de solo lectura, usado en el detalle de sucursal.
+ */
+export async function listarUsuariosPorSucursal(
+  token: string,
+  sucursalId: string,
+): Promise<UsuarioSeguridad[]> {
+  return solicitar<UsuarioSeguridad[]>(
+    `/usuarios/sucursal/${encodeURIComponent(sucursalId)}`,
     { token },
   );
 }

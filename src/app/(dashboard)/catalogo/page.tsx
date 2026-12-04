@@ -1,4 +1,5 @@
 import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
+import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
@@ -26,6 +27,13 @@ const SECCIONES = [
     descripcion: "Entidades financieras y su código BC.",
     permiso: PERMISOS.bancoVer,
     icono: <AccountBalanceOutlinedIcon fontSize="large" />,
+  },
+  {
+    ruta: RUTAS.catalogoSucursales,
+    titulo: "Sucursales",
+    descripcion: "Sedes operativas de la institución y sus ventanillas.",
+    permiso: PERMISOS.sucursalVer,
+    icono: <StorefrontOutlinedIcon fontSize="large" />,
   },
   {
     ruta: RUTAS.catalogoCuentas,

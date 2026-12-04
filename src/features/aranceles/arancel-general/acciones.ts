@@ -19,7 +19,11 @@ import {
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { texto, opcional } from "@/features/shared/schemas/campos";
 
-import type { ArancelGeneral, ArancelGeneralCompletoResponse } from "./tipos";
+import type {
+  ArancelesGeneralesPorUnidadesResponse,
+  ArancelGeneral,
+  ArancelGeneralCompletoResponse,
+} from "./tipos";
 
 import {
   listarArancelesGenerales,
@@ -27,6 +31,7 @@ import {
   actualizarArancelGeneral,
   cambiarEstadoArancelGeneral,
   obtenerArancelGeneralPorId,
+  listarArancelesGeneralesPorUnidades,
 } from "./services/servicio-aranceles-generales";
 
 /* --------------------------------------------------------
@@ -177,6 +182,41 @@ export async function obtenerArancelGeneralPorIdAction(id: string): Promise<
     ? {
         ok: true,
         datos: resultado.datos,
+      }
+    : {
+        ok: false,
+        mensaje: resultado.mensaje,
+      };
+}
+
+export async function listarArancelesGeneralesPorUnidadesAction(
+  unidadesIds: string[],
+): Promise<
+  | {
+      ok: true;
+      aranceles: ArancelesGeneralesPorUnidadesResponse;
+    }
+  | {
+      ok: false;
+      mensaje: string;
+    }
+> {
+  if (!unidadesIds.length) {
+    return {
+      ok: true,
+      aranceles: [],
+    };
+  }
+
+  const resultado = await ejecutarLectura(
+    PERMISOS.arancelGeneralVer,
+    ({ token }) => listarArancelesGeneralesPorUnidades(token, unidadesIds),
+  );
+
+  return resultado.ok
+    ? {
+        ok: true,
+        aranceles: resultado.datos,
       }
     : {
         ok: false,

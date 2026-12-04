@@ -107,3 +107,5 @@ export interface ArancelDetalleRelacionResponse {
     }[];
   };
 }
+
+export type ArancelesGeneralesPorUnidadesResponse = ArancelGeneral[];

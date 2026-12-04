@@ -7,6 +7,7 @@ import type {
 } from "@/features/seguridad/comun/tipos";
 
 import type {
+  ArancelesGeneralesPorUnidadesResponse,
   ArancelGeneral,
   ArancelGeneralCompletoResponse,
   ArancelGeneralDto,
@@ -160,4 +161,19 @@ export function opcionesArancelesGenerales(token: string): Promise<Opcion[]> {
     valor: arancel.id,
     etiqueta: arancel.nombre,
   }));
+}
+
+export function listarArancelesGeneralesPorUnidades(
+  token: string,
+  unidadesIds: string[],
+): Promise<ArancelesGeneralesPorUnidadesResponse> {
+  return solicitar<ArancelesGeneralesPorUnidadesResponse>(
+    "/arancel-general/por-unidades-organizacionales",
+    {
+      token,
+      query: {
+        unidadesIds: unidadesIds.join(","),
+      },
+    },
+  );
 }

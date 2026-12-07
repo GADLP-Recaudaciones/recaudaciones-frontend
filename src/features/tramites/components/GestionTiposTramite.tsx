@@ -182,7 +182,7 @@ export function GestionTiposTramite() {
         field: "_user_created",
         headerName: "Usuario creador",
         minWidth: 180,
-        valueGetter: (value) => value || "—",
+        valueGetter: (_value, row) => row.usuario_creador?.username || "—",
       },
       {
         field: "_updated_at",
@@ -195,7 +195,7 @@ export function GestionTiposTramite() {
         field: "_user_update",
         headerName: "Usuario actualizador",
         minWidth: 190,
-        valueGetter: (value) => value || "—",
+        valueGetter: (_value, row) => row.usuario_actualizador?.username || "—",
       },
       {
         field: "acciones",

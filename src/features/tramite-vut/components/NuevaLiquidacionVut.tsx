@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
+import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { crearNuevaLiquidacionVutAction } from "../acciones";
 import type { ArancelDetalleRelacionItem } from "@/features/aranceles/detalles/tipos";
@@ -31,6 +32,7 @@ export function NuevaLiquidacionVut({
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
+  /* ─────────── Handler (intacto) ─────────── */
   async function iniciar() {
     if (!seleccionado) {
       setError("Seleccione el arancel adicional que se liquidará.");
@@ -54,68 +56,174 @@ export function NuevaLiquidacionVut({
     );
   }
 
+  /* ─────────── Render ─────────── */
   return (
-    <Paper
-      variant="outlined"
-      sx={{ p: { xs: 2, md: 3 }, borderRadius: 2, maxWidth: 900 }}
+    <Box
+      sx={{
+        width: "100%",
+        minWidth: 0,
+        mx: "auto",
+      }}
     >
-      <Typography variant="h6" sx={{ fontWeight: 700 }}>
-        Arancel adicional
-      </Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Solo se muestran los aranceles relacionados como secundarios u
-        opcionales al servicio seleccionado en la solicitud inicial.
-      </Typography>
-      {error ? (
-        <Alert severity="error" sx={{ mb: 2 }}>
-          {error}
-        </Alert>
-      ) : null}
-      {!opciones.length ? (
-        <Alert severity="info" sx={{ mb: 2 }}>
-          El servicio original no tiene aranceles secundarios u opcionales
-          activos.
-        </Alert>
-      ) : null}
-      <Box
-        sx={{
-          display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "minmax(0, 1fr) auto" },
-          gap: 1.5,
-          alignItems: "start",
-        }}
-      >
-        <TextField
-          select
-          fullWidth
-          label="Arancel detallado *"
-          value={seleccionado}
-          onChange={(event) => setSeleccionado(event.target.value)}
-          disabled={!opciones.length}
+      {/* Header */}
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", mb: 2 }}>
+        <Box
+          sx={{
+            width: 44,
+            height: 44,
+            borderRadius: 2,
+            bgcolor: "primary.main",
+            color: "common.white",
+            display: "grid",
+            placeItems: "center",
+            flexShrink: 0,
+          }}
         >
-          {opciones.map((item) => (
-            <MenuItem key={item.id} value={item.id}>
-              {item.nro_arancel} · {item.descripcion} · {item.tipo_relacion}
-            </MenuItem>
-          ))}
-        </TextField>
-        <Button
-          variant="contained"
-          startIcon={<ReceiptLongOutlinedIcon />}
-          onClick={() => void iniciar()}
-          disabled={guardando || !seleccionado}
-        >
-          {guardando ? "Creando ingreso…" : "Continuar a documentos"}
-        </Button>
-      </Box>
-      <Stack direction="row" sx={{ justifyContent: "flex-start", mt: 2 }}>
-        <Button
-          href="/tramite-aranceles/expedientes"
-          startIcon={<ArrowBackOutlinedIcon />}
-        >
-          Volver a trámites
-        </Button>
+          <ReceiptLongOutlinedIcon />
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            variant="overline"
+            color="primary.main"
+            sx={{ fontWeight: 800, lineHeight: 1 }}
+          >
+            ARANCEL ADICIONAL
+          </Typography>
+          <Typography variant="h6" sx={{ fontWeight: 750, lineHeight: 1.2 }}>
+            Nueva liquidación
+          </Typography>
+        </Box>
       </Stack>
-    </Paper>
+
+      {/* Card principal */}
+      <Paper
+        variant="outlined"
+        sx={{ p: { xs: 2, sm: 2.5, md: 3 }, borderRadius: 2 }}
+      >
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Solo se muestran los aranceles relacionados como secundarios u
+          opcionales al servicio seleccionado en la solicitud inicial.
+        </Typography>
+
+        {error ? (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error}
+          </Alert>
+        ) : null}
+        {!opciones.length ? (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            El servicio original no tiene aranceles secundarios u opcionales
+            activos.
+          </Alert>
+        ) : null}
+
+        <Paper
+          variant="outlined"
+          sx={{
+            p: { xs: 1.5, sm: 2 },
+            borderRadius: 2,
+            bgcolor: "grey.50",
+            borderColor: "divider",
+          }}
+        >
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{
+              display: "block",
+              fontSize: 11,
+              fontWeight: 700,
+              textTransform: "uppercase",
+              letterSpacing: 0.4,
+              mb: 1.5,
+            }}
+          >
+            Seleccione el arancel
+          </Typography>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "minmax(0, 1fr) auto" },
+              gap: 1.5,
+              alignItems: "stretch",
+            }}
+          >
+            <TextField
+              select
+              fullWidth
+              size="small"
+              label="Arancel detallado"
+              value={seleccionado}
+              onChange={(event) => setSeleccionado(event.target.value)}
+              disabled={!opciones.length}
+            >
+              {opciones.map((item) => (
+                <MenuItem key={item.id} value={item.id}>
+                  {item.nro_arancel} · {item.descripcion} · {item.tipo_relacion}
+                </MenuItem>
+              ))}
+            </TextField>
+            <Button
+              variant="contained"
+              startIcon={<ReceiptLongOutlinedIcon />}
+              onClick={() => void iniciar()}
+              disabled={guardando || !seleccionado}
+              sx={{
+                textTransform: "none",
+                fontWeight: 700,
+                px: 3,
+                whiteSpace: "nowrap",
+                width: { xs: "100%", sm: "auto" },
+              }}
+            >
+              {guardando ? "Creando ingreso…" : "Continuar a documentos"}
+            </Button>
+          </Box>
+        </Paper>
+      </Paper>
+
+      {/* Footer */}
+      <Paper variant="outlined" sx={{ p: 1.25, borderRadius: 2, mt: 2 }}>
+        <Stack
+          direction={{ xs: "column-reverse", sm: "row" }}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 1,
+          }}
+        >
+          <Button
+            href="/tramite-aranceles/expedientes"
+            color="inherit"
+            size="small"
+            startIcon={<ArrowBackOutlinedIcon />}
+            sx={{ textTransform: "none" }}
+          >
+            Volver a trámites
+          </Button>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: { xs: "none", sm: "block" } }}
+          >
+            Al continuar se creará un nuevo ingreso para este trámite.
+          </Typography>
+          <Button
+            variant="contained"
+            onClick={() => void iniciar()}
+            disabled={guardando || !seleccionado || !opciones.length}
+            endIcon={<ArrowForwardOutlinedIcon />}
+            sx={{
+              textTransform: "none",
+              fontWeight: 700,
+              px: 3,
+              display: { xs: "none", sm: "inline-flex" },
+            }}
+          >
+            Continuar
+          </Button>
+        </Stack>
+      </Paper>
+    </Box>
   );
 }

@@ -19,6 +19,7 @@ import type { ParametrosListado } from "@/features/seguridad/comun/tipos";
 import { listarTramitesVutAction } from "../acciones";
 import { FinalizarTramiteVut } from "./FinalizarTramiteVut";
 import type { Tramite } from "../tipos";
+import { RUTAS } from "@/features/seguridad/comun/constantes";
 
 function pasoTramite(estado: string) {
   switch (estado) {
@@ -268,6 +269,10 @@ export function TablaTramites() {
             model[0]?.sort === "asc" ? "ASC" : "DESC",
           )
         }
+        onCreate={() => {
+          window.location.href = RUTAS.tramiteVutAtencion;
+        }}
+        createLabel="Iniciar atención"
         onRefresh={listado.limpiarFiltrosYRecargar}
         minHeight={430}
       />

@@ -5,11 +5,9 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardActionArea,
-  CardContent,
-  CircularProgress,
   Chip,
+  CircularProgress,
+  Divider,
   MenuItem,
   Paper,
   Stack,
@@ -17,6 +15,7 @@ import {
   Typography,
 } from "@mui/material";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
+import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
@@ -36,6 +35,10 @@ import {
 } from "../../acciones-wizard";
 import type { CalculoPagoTributario, PagoTributario } from "../../tipos-wizard";
 
+const VERDE_BG = "rgba(46, 125, 50, 0.08)";
+const VERDE_BORDE = "success.main";
+const NARANJA_BG = "rgba(237, 108, 2, 0.06)";
+
 function hoyLocal(): string {
   const ahora = new Date();
   const desfase = ahora.getTimezoneOffset() * 60_000;
@@ -52,8 +55,29 @@ function moneda(valor: number | string): string {
 function DatoPago({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <Box sx={{ minWidth: 0 }}>
-      <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>{etiqueta}</Typography>
-      <Typography sx={{ fontWeight: 650, overflowWrap: "anywhere" }}>{valor || "—"}</Typography>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{
+          display: "block",
+          fontSize: 11,
+          fontWeight: 700,
+          textTransform: "uppercase",
+          letterSpacing: 0.4,
+        }}
+      >
+        {etiqueta}
+      </Typography>
+      <Typography
+        sx={{
+          fontWeight: 600,
+          fontSize: 14,
+          overflowWrap: "anywhere",
+          lineHeight: 1.3,
+        }}
+      >
+        {valor || "—"}
+      </Typography>
     </Box>
   );
 }
@@ -85,11 +109,13 @@ export function PagoStep({
   const [error, setError] = useState("");
   useToastError(error);
 
+  /* ─────────── useEffect (intacto) ─────────── */
   useEffect(() => {
     let vigente = true;
     setCargando(true);
     void (async () => {
-      const resultadoTransmision = await obtenerTransmisionAction(transmisionId);
+      const resultadoTransmision =
+        await obtenerTransmisionAction(transmisionId);
       if (!vigente) return;
       if (!resultadoTransmision.ok) {
         setError(resultadoTransmision.mensaje);
@@ -100,29 +126,44 @@ export function PagoStep({
 
       const actual = resultadoTransmision.transmision;
       setTransmision(actual);
-      const [resultadoCalculo, resultadoPago, resultadoCuentas] = await Promise.all([
-        obtenerCalculoVigenteTributarioAction(transmisionId),
-        obtenerPagoTributarioAction(actual.tramite_id),
-        listarCuentasBancariasAction({ page: 1, limit: 100, status: "ACTIVO" }),
-      ]);
+      const [resultadoCalculo, resultadoPago, resultadoCuentas] =
+        await Promise.all([
+          obtenerCalculoVigenteTributarioAction(transmisionId),
+          obtenerPagoTributarioAction(actual.tramite_id),
+          listarCuentasBancariasAction({
+            page: 1,
+            limit: 100,
+            status: "ACTIVO",
+          }),
+        ]);
       if (!vigente) return;
 
       if (!resultadoCalculo.ok) setError(resultadoCalculo.mensaje);
       else {
         setCalculo(resultadoCalculo.calculo);
         if (resultadoCalculo.calculo?.puede_pagar !== false) {
-          if (resultadoCalculo.calculo) setMonto(resultadoCalculo.calculo.total_pagar);
+          if (resultadoCalculo.calculo)
+            setMonto(resultadoCalculo.calculo.total_pagar);
         } else {
-          setError("El plazo de pago venció y los recargos están pendientes. Complete la liquidación antes de registrar el pago.");
+          setError(
+            "El plazo de pago venció y los recargos están pendientes. Complete la liquidación antes de registrar el pago.",
+          );
         }
       }
-      if (!resultadoPago.ok) setError((actualError) => actualError || resultadoPago.mensaje);
+      if (!resultadoPago.ok)
+        setError((actualError) => actualError || resultadoPago.mensaje);
       else {
         setPago(resultadoPago.pago);
-      onPagoConfirmado(resultadoPago.pago?.estado_pago === "PAGADO");
+        onPagoConfirmado(resultadoPago.pago?.estado_pago === "PAGADO");
       }
-      if (!resultadoCuentas.ok) setError((actualError) => actualError || resultadoCuentas.mensaje);
-      else setCuentas(resultadoCuentas.pagina.items.filter((item) => item.estado === "ACTIVO"));
+      if (!resultadoCuentas.ok)
+        setError((actualError) => actualError || resultadoCuentas.mensaje);
+      else
+        setCuentas(
+          resultadoCuentas.pagina.items.filter(
+            (item) => item.estado === "ACTIVO",
+          ),
+        );
       setCargando(false);
     })().catch(() => {
       if (!vigente) return;
@@ -130,14 +171,25 @@ export function PagoStep({
       setCargando(false);
       onPagoConfirmado(false);
     });
-    return () => { vigente = false; };
+    return () => {
+      vigente = false;
+    };
   }, [onPagoConfirmado, transmisionId]);
 
+  /* ─────────── Handlers (intactos) ─────────── */
   async function registrar(): Promise<PagoTributario | null> {
     if (!transmision || !calculo) return null;
-    const montoARegistrar = modoPago === "SIMULACION" ? calculo.total_pagar : monto;
-    if (!cuenta || !fecha || !Number.isFinite(Number(montoARegistrar)) || Number(montoARegistrar) <= 0) {
-      setError("Seleccione la cuenta bancaria e ingrese una fecha y un importe válidos.");
+    const montoARegistrar =
+      modoPago === "SIMULACION" ? calculo.total_pagar : monto;
+    if (
+      !cuenta ||
+      !fecha ||
+      !Number.isFinite(Number(montoARegistrar)) ||
+      Number(montoARegistrar) <= 0
+    ) {
+      setError(
+        "Seleccione la cuenta bancaria e ingrese una fecha y un importe válidos.",
+      );
       return null;
     }
     const resultado = await registrarPagoTributarioAction({
@@ -173,7 +225,9 @@ export function PagoStep({
     }
   }
 
-  async function simularConfirmacion(pagoId: string): Promise<PagoTributario | null> {
+  async function simularConfirmacion(
+    pagoId: string,
+  ): Promise<PagoTributario | null> {
     setSimulando(true);
     setError("");
     try {
@@ -215,164 +269,503 @@ export function PagoStep({
     }
   }
 
+  /* ─────────── Loading ─────────── */
   if (cargando) {
     return (
-      <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-          <CircularProgress size={20} />
-          <Typography>Consultando liquidación y pagos…</Typography>
-        </Stack>
-      </Paper>
+      <Box sx={{ maxWidth: 1100, mx: "auto" }}>
+        <Paper
+          variant="outlined"
+          sx={{
+            p: 5,
+            borderRadius: 2,
+            display: "flex",
+            justifyContent: "center",
+          }}
+        >
+          <CircularProgress size={28} />
+        </Paper>
+      </Box>
     );
   }
 
+  /* ─────────── Render ─────────── */
   return (
-    <Stack spacing={2}>
-      {!calculo ? (
-        <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-          <Typography variant="h6" sx={{ mb: 1, fontWeight: 700 }}>Pago de la liquidación</Typography>
-          <Alert severity="warning" sx={{ mb: 2 }}>
-            Primero debe existir un cálculo tributario vigente para habilitar el registro o la simulación del pago.
-          </Alert>
-          <Button variant="outlined" onClick={onVolver}>← Volver a liquidación</Button>
-        </Paper>
-      ) : calculo.puede_pagar === false && pago?.estado_pago !== "PAGADO" ? (
-        <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-          <Typography variant="h6" sx={{ mb: 1, fontWeight: 700 }}>Pago de la liquidación</Typography>
-          <Alert severity="warning" sx={{ mb: 2 }}>
-          El plazo venció. El cálculo guardado es provisional y no incluye intereses ni multa, por lo que no se puede registrar ni simular el pago todavía.
-          </Alert>
-          <Button variant="outlined" onClick={onVolver}>← Volver a liquidación</Button>
-        </Paper>
-      ) : pago ? (
-        <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-          <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1, mb: 2 }}>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 750 }}>Seguimiento del pago</Typography>
-              <Typography variant="body2" color="text.secondary">Trámite {transmision?.nro_tramite ?? "—"}</Typography>
-            </Box>
-            <Chip
-              color={pago.estado_pago === "PAGADO" ? "success" : "warning"}
-              icon={pago.estado_pago === "PAGADO" ? <CheckCircleOutlineOutlinedIcon /> : <ReceiptLongOutlinedIcon />}
-              label={pago.estado_pago === "PAGADO" ? "Pagado" : "Pendiente de confirmación"}
-            />
-          </Stack>
-          <Alert severity={pago.estado_pago === "PAGADO" ? "success" : "warning"} sx={{ mb: 2 }}>
-            {pago.estado_pago === "PAGADO"
-              ? "Pago confirmado. Ya puede continuar al paso de finalización."
-              : "El pago está registrado. Confirme la recepción para habilitar la finalización."}
-          </Alert>
-          <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2, bgcolor: "action.hover" }}>
-            <Typography variant="overline" color="text.secondary">Importe registrado</Typography>
-            <Typography variant="h4" sx={{ color: "primary.main", fontWeight: 800, lineHeight: 1.15, mb: 1.5 }}>
-              Bs {moneda(pago.monto)}
-            </Typography>
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.5 }}>
-              <DatoPago etiqueta="Fecha de pago" valor={pago.fecha} />
-              <DatoPago etiqueta="Estado" valor={pago.estado_pago} />
-              <DatoPago etiqueta="Comprobante" valor={pago.nro_comprobante || "—"} />
-              <DatoPago etiqueta="Transacción" valor={pago.nro_transaccion || "—"} />
-            </Box>
+    <Box
+      sx={{
+        width: "100%",
+        minWidth: 0,
+        mx: "auto",
+      }}
+    >
+      <Stack spacing={2}>
+        {/* Sin cálculo */}
+        {!calculo ? (
+          <Paper
+            variant="outlined"
+            sx={{ p: { xs: 2, md: 2.5 }, borderRadius: 2 }}
+          >
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              Primero debe existir un cálculo tributario vigente para habilitar
+              el registro o la simulación del pago.
+            </Alert>
+            <Button
+              variant="outlined"
+              onClick={onVolver}
+              startIcon={<ArrowBackOutlinedIcon />}
+              sx={{ textTransform: "none" }}
+            >
+              Volver a liquidación
+            </Button>
           </Paper>
-          {pago.estado_pago === "PENDIENTE" ? (
-            <>
-              <Alert severity="info" sx={{ mt: 2 }}>
-                La confirmación demo genera referencias ficticias. No se conecta con Banco Unión ni representa una transacción real.
-              </Alert>
-              <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 2 }}>
-                <Button variant="contained" onClick={() => void simularConfirmacion(pago.id)} disabled={simulando} startIcon={simulando ? <CircularProgress size={16} color="inherit" /> : <ScienceOutlinedIcon />}>
-                  {simulando ? "Confirmando…" : "Simular confirmación de pago"}
-                </Button>
-              </Stack>
-            </>
-          ) : null}
-        </Paper>
-      ) : (
-        <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
-          <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1, mb: 2 }}>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 750 }}>Registrar el pago</Typography>
-              <Typography variant="body2" color="text.secondary">Trámite {transmision?.nro_tramite ?? "—"} · Complete los datos para continuar.</Typography>
-            </Box>
-            <Chip size="small" color="warning" label="Pendiente de registro" />
-          </Stack>
-
-          <Paper variant="outlined" sx={{ p: { xs: 1.75, sm: 2.25 }, mb: 2.5, borderRadius: 2, borderColor: "primary.light", bgcolor: "action.hover" }}>
-            <Stack direction={{ xs: "column", sm: "row" }} sx={{ alignItems: { sm: "center" }, justifyContent: "space-between", gap: 1.5 }}>
+        ) : calculo.puede_pagar === false && pago?.estado_pago !== "PAGADO" ? (
+          /* Plazo vencido */
+          <Paper
+            variant="outlined"
+            sx={{ p: { xs: 2, md: 2.5 }, borderRadius: 2 }}
+          >
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              El plazo venció. El cálculo guardado es provisional y no incluye
+              intereses ni multa, por lo que no se puede registrar ni simular el
+              pago todavía.
+            </Alert>
+            <Button
+              variant="outlined"
+              onClick={onVolver}
+              startIcon={<ArrowBackOutlinedIcon />}
+              sx={{ textTransform: "none" }}
+            >
+              Volver a liquidación
+            </Button>
+          </Paper>
+        ) : pago ? (
+          /* ═══════════ Pago ya registrado ═══════════ */
+          <Paper
+            variant="outlined"
+            sx={{ p: { xs: 1.5, sm: 2, md: 2.5 }, borderRadius: 2 }}
+          >
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              sx={{
+                alignItems: { sm: "center" },
+                justifyContent: "space-between",
+                gap: 1,
+                mb: 2,
+              }}
+            >
               <Box>
-                <Typography variant="overline" color="text.secondary">Total liquidado</Typography>
-                <Typography variant="h4" sx={{ fontWeight: 800, color: "primary.main", lineHeight: 1.15 }}>
-                  Bs {moneda(calculo.total_pagar)}
+                <Typography variant="h6" sx={{ fontWeight: 750, fontSize: 16 }}>
+                  Seguimiento del pago
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {pago.estado_pago === "PAGADO"
+                    ? "El pago está confirmado."
+                    : "El pago está registrado y pendiente de confirmación."}
                 </Typography>
               </Box>
-              <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                <ReceiptLongOutlinedIcon color="action" />
-                <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>Fecha límite de pago</Typography>
-                  <Typography sx={{ fontWeight: 650 }}>{calculo.fecha_limite_pago || "No definida"}</Typography>
-                </Box>
-              </Stack>
+              <Chip
+                color={pago.estado_pago === "PAGADO" ? "success" : "warning"}
+                icon={
+                  pago.estado_pago === "PAGADO" ? (
+                    <CheckCircleOutlineOutlinedIcon />
+                  ) : (
+                    <ReceiptLongOutlinedIcon />
+                  )
+                }
+                label={pago.estado_pago === "PAGADO" ? "Pagado" : "Pendiente"}
+                sx={{ fontWeight: 700 }}
+              />
             </Stack>
-          </Paper>
 
-          <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>1. Elija cómo registrará el pago</Typography>
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5, mb: 2.5 }}>
-            {([
-              { modo: "MANUAL" as const, titulo: "Pago manual", descripcion: "Registre un pago realizado e ingrese el monto y sus referencias.", icono: <EditNoteOutlinedIcon color={modoPago === "MANUAL" ? "primary" : "action"} /> },
-              { modo: "SIMULACION" as const, titulo: "Simulación de pago", descripcion: "Pruebe el flujo con una confirmación ficticia de Banco Unión.", icono: <ScienceOutlinedIcon color={modoPago === "SIMULACION" ? "primary" : "action"} /> },
-            ]).map((opcion) => (
-              <Card key={opcion.modo} variant="outlined" sx={{ borderColor: modoPago === opcion.modo ? "primary.main" : "divider", bgcolor: modoPago === opcion.modo ? "action.selected" : "background.paper", boxShadow: modoPago === opcion.modo ? 1 : 0 }}>
-                <CardActionArea onClick={() => setModoPago(opcion.modo)} aria-pressed={modoPago === opcion.modo} sx={{ height: "100%" }}>
-                  <CardContent sx={{ p: 2, display: "flex", gap: 1.5, alignItems: "flex-start" }}>
-                    {opcion.icono}
-                    <Box sx={{ flex: 1 }}>
-                      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}>
-                        <Typography sx={{ fontWeight: 750 }}>{opcion.titulo}</Typography>
-                        {modoPago === opcion.modo ? <Chip size="small" color="primary" label="Seleccionado" /> : null}
-                      </Stack>
-                      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{opcion.descripcion}</Typography>
-                    </Box>
-                  </CardContent>
-                </CardActionArea>
-              </Card>
-            ))}
-          </Box>
+            {/* Card monto + datos */}
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 2,
+                mb: 2,
+                borderRadius: 2,
+                borderColor:
+                  pago.estado_pago === "PAGADO" ? VERDE_BORDE : "warning.main",
+                bgcolor: pago.estado_pago === "PAGADO" ? VERDE_BG : NARANJA_BG,
+              }}
+            >
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  letterSpacing: 0.4,
+                }}
+              >
+                Importe registrado
+              </Typography>
+              <Typography
+                variant="h4"
+                sx={{
+                  color:
+                    pago.estado_pago === "PAGADO"
+                      ? "success.dark"
+                      : "warning.dark",
+                  fontWeight: 800,
+                  lineHeight: 1.2,
+                  mb: 2,
+                }}
+              >
+                Bs {moneda(pago.monto)}
+              </Typography>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: {
+                    xs: "1fr 1fr",
+                    sm: "repeat(2, minmax(0, 1fr))",
+                  },
+                  gap: 1.5,
+                }}
+              >
+                <DatoPago etiqueta="Fecha de pago" valor={pago.fecha} />
+                <DatoPago etiqueta="Estado" valor={pago.estado_pago} />
+                <DatoPago
+                  etiqueta="Comprobante"
+                  valor={pago.nro_comprobante || "—"}
+                />
+                <DatoPago
+                  etiqueta="Transacción"
+                  valor={pago.nro_transaccion || "—"}
+                />
+              </Box>
+            </Paper>
 
-          <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1.5 }}>2. Datos del pago</Typography>
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, gap: 2 }}>
-              <TextField select required label="Cuenta bancaria destino" value={cuenta} onChange={(event) => setCuenta(event.target.value)}>
-                {cuentas.map((item) => <MenuItem key={item.id} value={item.id}>{item.nro_cuenta} · {item.nombre_cuenta}</MenuItem>)}
-              </TextField>
-              <DateField required label="Fecha de pago" value={fecha} onChange={setFecha} />
-              {modoPago === "MANUAL" ? <>
-                <TextField required type="number" label="Monto pagado (Bs)" value={monto} onChange={(event) => setMonto(event.target.value)} helperText={`Total liquidado: Bs ${moneda(calculo.total_pagar)}`} slotProps={{ htmlInput: { min: 0.01, step: "0.01" } }} />
-                <TextField label="N.º de comprobante" value={comprobante} onChange={(event) => setComprobante(event.target.value)} />
-                <TextField label="N.º de transacción" value={transaccion} onChange={(event) => setTransaccion(event.target.value)} />
-                <TextField label="Observaciones" value={observacion} onChange={(event) => setObservacion(event.target.value)} />
-              </> : (
-                <Alert severity="warning" sx={{ gridColumn: { sm: "1 / -1" } }}>
-                  Se simulará el total de Bs {moneda(calculo.total_pagar)}. La demostración genera referencias ficticias, no se conecta con Banco Unión y no acredita un pago real.
+            {pago.estado_pago === "PENDIENTE" ? (
+              <>
+                <Alert severity="info" sx={{ mb: 2 }}>
+                  La confirmación demo genera referencias ficticias. No se
+                  conecta con Banco Unión ni representa una transacción real.
                 </Alert>
-              )}
-            </Box>
+                <Button
+                  variant="contained"
+                  onClick={() => void simularConfirmacion(pago.id)}
+                  disabled={simulando}
+                  startIcon={
+                    simulando ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : (
+                      <ScienceOutlinedIcon />
+                    )
+                  }
+                  fullWidth
+                  sx={{
+                    textTransform: "none",
+                    fontWeight: 700,
+                    py: 1.2,
+                  }}
+                >
+                  {simulando ? "Confirmando…" : "Simular confirmación de pago"}
+                </Button>
+              </>
+            ) : null}
           </Paper>
-          {!cuentas.length ? <Alert severity="warning" sx={{ mt: 2 }}>No hay cuentas bancarias activas para registrar el pago.</Alert> : null}
-          <Stack direction={{ xs: "column-reverse", sm: "row" }} sx={{ justifyContent: "space-between", mt: 3, gap: 1 }}>
-            <Button variant="outlined" onClick={onVolver}>← Volver a liquidación</Button>
+        ) : (
+          /* ═══════════ Registrar pago ═══════════ */
+          <Stack spacing={2}>
+            {/* Resumen liquidación */}
+            <Paper
+              variant="outlined"
+              sx={{
+                p: { xs: 1.75, sm: 2.25 },
+                borderRadius: 2,
+                borderColor: "primary.main",
+                bgcolor: "rgba(25, 118, 210, 0.04)",
+              }}
+            >
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                sx={{
+                  alignItems: { sm: "center" },
+                  justifyContent: "space-between",
+                  gap: 1.5,
+                }}
+              >
+                <Box>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.4,
+                    }}
+                  >
+                    Total liquidado
+                  </Typography>
+                  <Typography
+                    variant="h4"
+                    sx={{
+                      fontWeight: 800,
+                      color: "primary.main",
+                      lineHeight: 1.15,
+                    }}
+                  >
+                    Bs {moneda(calculo.total_pagar)}
+                  </Typography>
+                </Box>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{ alignItems: "center" }}
+                >
+                  <ReceiptLongOutlinedIcon color="action" />
+                  <Box>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ display: "block", fontSize: 11 }}
+                    >
+                      Fecha límite de pago
+                    </Typography>
+                    <Typography sx={{ fontWeight: 700, fontSize: 14 }}>
+                      {calculo.fecha_limite_pago || "No definida"}
+                    </Typography>
+                  </Box>
+                </Stack>
+              </Stack>
+            </Paper>
+
+            {/* Modo de pago */}
+            <Paper
+              variant="outlined"
+              sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2 }}
+            >
+              <Typography
+                variant="subtitle2"
+                sx={{ fontWeight: 700, mb: 1.5, fontSize: 14 }}
+              >
+                Elija cómo registrará el pago
+              </Typography>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gap: 1.25,
+                }}
+              >
+                {(
+                  [
+                    {
+                      modo: "MANUAL" as const,
+                      titulo: "Pago manual",
+                      descripcion:
+                        "Registre un pago realizado con sus referencias.",
+                      icono: <EditNoteOutlinedIcon fontSize="small" />,
+                    },
+                    {
+                      modo: "SIMULACION" as const,
+                      titulo: "Simulación de pago",
+                      descripcion:
+                        "Pruebe el flujo con una confirmación ficticia.",
+                      icono: <ScienceOutlinedIcon fontSize="small" />,
+                    },
+                  ] as const
+                ).map((opcion) => {
+                  const activo = modoPago === opcion.modo;
+                  return (
+                    <Paper
+                      key={opcion.modo}
+                      variant="outlined"
+                      onClick={() => setModoPago(opcion.modo)}
+                      sx={{
+                        p: 1.5,
+                        borderRadius: 2,
+                        cursor: "pointer",
+                        transition: "all .15s ease",
+                        borderColor: activo ? VERDE_BORDE : "divider",
+                        borderWidth: activo ? 2 : 1,
+                        bgcolor: activo ? VERDE_BG : "background.paper",
+                        "&:hover": {
+                          borderColor: activo ? VERDE_BORDE : "primary.main",
+                          bgcolor: activo ? VERDE_BG : "action.hover",
+                        },
+                      }}
+                    >
+                      <Stack
+                        direction="row"
+                        spacing={1.25}
+                        sx={{ alignItems: "flex-start" }}
+                      >
+                        <Box
+                          sx={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: 1.5,
+                            bgcolor: activo
+                              ? "success.main"
+                              : "action.selected",
+                            color: activo ? "common.white" : "text.secondary",
+                            display: "grid",
+                            placeItems: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {activo ? (
+                            <CheckCircleOutlineOutlinedIcon fontSize="small" />
+                          ) : (
+                            opcion.icono
+                          )}
+                        </Box>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography
+                            sx={{
+                              fontWeight: 700,
+                              fontSize: 14,
+                              lineHeight: 1.3,
+                            }}
+                          >
+                            {opcion.titulo}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: "block", mt: 0.25 }}
+                          >
+                            {opcion.descripcion}
+                          </Typography>
+                        </Box>
+                      </Stack>
+                    </Paper>
+                  );
+                })}
+              </Box>
+            </Paper>
+
+            {/* Datos del pago */}
+            <Paper
+              variant="outlined"
+              sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2 }}
+            >
+              <Typography
+                variant="subtitle2"
+                sx={{ fontWeight: 700, mb: 1.5, fontSize: 14 }}
+              >
+                Datos del pago
+              </Typography>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: {
+                    xs: "1fr",
+                    sm: "repeat(2, minmax(0, 1fr))",
+                  },
+                  gap: 2,
+                }}
+              >
+                <TextField
+                  select
+                  size="small"
+                  required
+                  label="Cuenta bancaria destino"
+                  value={cuenta}
+                  onChange={(event) => setCuenta(event.target.value)}
+                >
+                  {cuentas.map((item) => (
+                    <MenuItem key={item.id} value={item.id}>
+                      {item.nro_cuenta} · {item.nombre_cuenta}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <DateField
+                  required
+                  label="Fecha de pago"
+                  value={fecha}
+                  onChange={setFecha}
+                />
+                {modoPago === "MANUAL" ? (
+                  <>
+                    <TextField
+                      required
+                      size="small"
+                      type="number"
+                      label="Monto pagado (Bs)"
+                      value={monto}
+                      onChange={(event) => setMonto(event.target.value)}
+                      helperText={`Total liquidado: Bs ${moneda(calculo.total_pagar)}`}
+                      slotProps={{ htmlInput: { min: 0.01, step: "0.01" } }}
+                    />
+                    <TextField
+                      size="small"
+                      label="N.º de comprobante"
+                      value={comprobante}
+                      onChange={(event) => setComprobante(event.target.value)}
+                    />
+                    <TextField
+                      size="small"
+                      label="N.º de transacción"
+                      value={transaccion}
+                      onChange={(event) => setTransaccion(event.target.value)}
+                    />
+                    <TextField
+                      size="small"
+                      label="Observaciones"
+                      value={observacion}
+                      onChange={(event) => setObservacion(event.target.value)}
+                    />
+                  </>
+                ) : (
+                  <Alert
+                    severity="warning"
+                    sx={{ gridColumn: { sm: "1 / -1" } }}
+                  >
+                    Se simulará el total de Bs {moneda(calculo.total_pagar)}. La
+                    demostración genera referencias ficticias, no se conecta con
+                    Banco Unión y no acredita un pago real.
+                  </Alert>
+                )}
+              </Box>
+
+              {!cuentas.length ? (
+                <Alert severity="warning" sx={{ mt: 2 }}>
+                  No hay cuentas bancarias activas para registrar el pago.
+                </Alert>
+              ) : null}
+            </Paper>
+
             <Button
               variant="contained"
-              onClick={() => void (modoPago === "MANUAL" ? registrarManual() : simularPagoCompleto())}
+              onClick={() =>
+                void (modoPago === "MANUAL"
+                  ? registrarManual()
+                  : simularPagoCompleto())
+              }
               disabled={guardando || simulando || !cuentas.length}
-              startIcon={guardando || simulando ? <CircularProgress size={16} color="inherit" /> : modoPago === "MANUAL" ? <AccountBalanceWalletOutlinedIcon /> : <ScienceOutlinedIcon />}
+              fullWidth
+              endIcon={
+                guardando || simulando ? (
+                  <CircularProgress size={16} color="inherit" />
+                ) : modoPago === "MANUAL" ? (
+                  <AccountBalanceWalletOutlinedIcon />
+                ) : (
+                  <ScienceOutlinedIcon />
+                )
+              }
+              sx={{
+                textTransform: "none",
+                fontWeight: 700,
+                py: 1.3,
+                borderRadius: 2,
+              }}
             >
               {guardando || simulando
-                ? modoPago === "MANUAL" ? "Registrando…" : "Simulando pago…"
-                : modoPago === "MANUAL" ? "Registrar pago" : "Simular y confirmar pago"}
+                ? modoPago === "MANUAL"
+                  ? "Registrando…"
+                  : "Simulando pago…"
+                : modoPago === "MANUAL"
+                  ? "Registrar pago"
+                  : "Simular y confirmar pago"}
             </Button>
           </Stack>
-        </Paper>
-      )}
-    </Stack>
+        )}
+      </Stack>
+    </Box>
   );
 }

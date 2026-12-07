@@ -5,9 +5,7 @@ import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 
 export const instant = false;
 
-const PERMISOS_AREA = [
-  PERMISOS.inmuebleVer,
-];
+const PERMISOS_AREA = [PERMISOS.inmuebleVer];
 
 export default async function TributariaLayout({
   children,

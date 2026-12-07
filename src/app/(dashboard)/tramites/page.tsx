@@ -22,14 +22,14 @@ export default async function TramitesPage() {
             href: "/tramites/tipos",
             title: "Tipos de trámite",
             description:
-              "Administre los tipos registrados en tramite.tipo_tramite.",
+              "Administre los tipos registrados para realizar tramites",
             icon: <ListAltOutlinedIcon fontSize="large" />,
           },
           {
             href: "/tramites/registro",
             title: "Trámites registrados",
             description:
-              "Consulte los registros principales de tramite.tramite. Se crean desde sus flujos de atención.",
+              "Consulte los registros principales de tramites. Se crean desde sus flujos de atención.",
             icon: <AssignmentOutlinedIcon fontSize="large" />,
           },
           {

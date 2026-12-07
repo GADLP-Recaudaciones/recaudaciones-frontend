@@ -6,9 +6,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardActionArea,
-  CardContent,
   Chip,
   CircularProgress,
   Dialog,
@@ -20,11 +17,15 @@ import {
   MenuItem,
   Paper,
   Stack,
+  Step,
+  StepLabel,
+  Stepper,
   TextField,
   Typography,
 } from "@mui/material";
 import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
+import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
@@ -61,18 +62,30 @@ function moneda(valor: number | string) {
   }).format(Number(valor) || 0);
 }
 
-/** Dato simple etiqueta/valor usado en tarjetas y diálogos. */
 function DatoPago({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <Box sx={{ minWidth: 0 }}>
       <Typography
-        variant="overline"
+        variant="caption"
         color="text.secondary"
-        sx={{ display: "block", lineHeight: 1.4 }}
+        sx={{
+          display: "block",
+          fontSize: 11,
+          fontWeight: 700,
+          textTransform: "uppercase",
+          letterSpacing: 0.4,
+        }}
       >
         {etiqueta}
       </Typography>
-      <Typography sx={{ fontWeight: 650, overflowWrap: "anywhere" }}>
+      <Typography
+        sx={{
+          fontWeight: 600,
+          fontSize: 14,
+          overflowWrap: "anywhere",
+          lineHeight: 1.3,
+        }}
+      >
         {valor || "—"}
       </Typography>
     </Box>
@@ -104,6 +117,7 @@ export function PagoAtencionVut({
   const [modoPago, setModoPago] = useState<"MANUAL" | "SIMULACION">("MANUAL");
   const [confirmacionAbierta, setConfirmacionAbierta] = useState(false);
 
+  /* ─────────── Handlers (intactos) ─────────── */
   async function registrar() {
     if (
       !cuenta ||
@@ -195,102 +209,77 @@ export function PagoAtencionVut({
     setConfirmacionAbierta(true);
   }
 
+  /* ─────────── Render ─────────── */
   return (
-    <Box
-      sx={{
-        display: "grid",
-        gridTemplateColumns: { xs: "1fr", md: "220px minmax(0, 1fr)" },
-        gap: 2,
-      }}
-    >
-      <Paper
-        variant="outlined"
-        sx={{ p: 2, alignSelf: "start", borderRadius: 2 }}
+    <>
+      <Box
+        sx={{
+          width: "100%",
+          minWidth: 0,
+          mx: "auto",
+        }}
       >
-        <Typography sx={{ mb: 1.5, fontWeight: 700 }}>
-          Pasos de esta atención
-        </Typography>
-        <Stack spacing={0.5}>
-          {PASOS.map((paso, indice) => {
-            const numero = indice + 1;
-            const activo = numero === 4;
-            const completado = numero < 4;
-            const href =
-              numero === 5 && pago
-                ? `/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`
-                : undefined;
-            return (
-              <Stack
-                key={paso}
-                component={href ? Link : "div"}
-                href={href}
-                direction="row"
-                spacing={1}
-                sx={{
-                  alignItems: "center",
-                  p: 1,
-                  borderRadius: 1,
-                  bgcolor: activo ? "action.selected" : "transparent",
-                  color: activo ? "primary.main" : "text.secondary",
-                  cursor: href ? "pointer" : "default",
-                  textDecoration: "none",
-                }}
-              >
-                {completado ? (
-                  <CheckCircleOutlineOutlinedIcon
-                    fontSize="small"
-                    color="success"
-                  />
-                ) : (
-                  <Chip
-                    size="small"
-                    label={numero}
-                    variant={activo ? "filled" : "outlined"}
-                    color={activo ? "primary" : "default"}
-                    sx={{
-                      width: 24,
-                      height: 24,
-                      "& .MuiChip-label": { px: 0 },
-                    }}
-                  />
-                )}
-                <Typography
-                  variant="body2"
-                  sx={{ fontWeight: activo ? 700 : 500 }}
-                >
-                  {paso}
-                </Typography>
-              </Stack>
-            );
-          })}
-        </Stack>
-        <Divider sx={{ my: 1.5 }} />
-        <Button
-          component={Link}
-          href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
-          size="small"
-          startIcon={<ArrowBackOutlinedIcon />}
+        {/* Stepper */}
+        <Paper
+          variant="outlined"
+          sx={{
+            p: { xs: 1, sm: 1.5, md: 2 },
+            mb: { xs: 2, md: 3 },
+            borderRadius: 2,
+            overflowX: "auto",
+          }}
         >
-          Ver liquidación
-        </Button>
-      </Paper>
+          <Stepper
+            activeStep={3}
+            alternativeLabel
+            sx={{ minWidth: { xs: 520, sm: "auto" } }}
+          >
+            {PASOS.map((paso) => (
+              <Step key={paso}>
+                <StepLabel>{paso}</StepLabel>
+              </Step>
+            ))}
+          </Stepper>
+        </Paper>
 
-      <Box sx={{ minWidth: 0 }}>
-        <Typography
-          variant="overline"
-          color="primary.main"
-          sx={{ fontWeight: 800 }}
+        {/* Header */}
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { sm: "center" },
+            gap: 1.5,
+            mb: 2,
+          }}
         >
-          PASO 4 DE 5
-        </Typography>
-        <Typography variant="h5" sx={{ fontWeight: 750, mb: 1.5 }}>
-          Pago
-        </Typography>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h5" sx={{ fontWeight: 750, mt: 0.5 }}>
+              Trámite {atencion.tramite.nro_tramite}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Liquidación {liquidacion.nro_liquidacion} · Total Bs{" "}
+              {moneda(liquidacion.monto_total)}
+            </Typography>
+          </Box>
+          <Button
+            component={Link}
+            href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
+            size="small"
+            startIcon={<ArrowBackOutlinedIcon />}
+            sx={{
+              textTransform: "none",
+              alignSelf: { xs: "flex-start", sm: "center" },
+            }}
+          >
+            Ver liquidación
+          </Button>
+        </Stack>
 
         {pago ? (
+          /* ═══════════════ ESTADO: PAGO YA REGISTRADO ═══════════════ */
           <Paper
             variant="outlined"
-            sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}
+            sx={{ p: { xs: 2, md: 2.5 }, borderRadius: 2 }}
           >
             <Stack
               direction={{ xs: "column", sm: "row" }}
@@ -302,14 +291,17 @@ export function PagoAtencionVut({
               }}
             >
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 750 }}>
+                <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16 }}>
                   Seguimiento del pago
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Trámite {atencion.tramite.nro_tramite}
+                  {pago.estado_pago === "PAGADO"
+                    ? "El pago está confirmado."
+                    : "El pago está registrado y pendiente de confirmación."}
                 </Typography>
               </Box>
               <Chip
+                size="small"
                 color={pago.estado_pago === "PAGADO" ? "success" : "warning"}
                 icon={
                   pago.estado_pago === "PAGADO" ? (
@@ -318,42 +310,50 @@ export function PagoAtencionVut({
                     <ReceiptLongOutlinedIcon />
                   )
                 }
-                label={
-                  pago.estado_pago === "PAGADO"
-                    ? "Pagado"
-                    : "Pendiente de confirmación"
-                }
+                label={pago.estado_pago === "PAGADO" ? "Pagado" : "Pendiente"}
+                sx={{ fontWeight: 700 }}
               />
             </Stack>
-            <Alert
-              severity={pago.estado_pago === "PAGADO" ? "success" : "warning"}
-              sx={{ mb: 2 }}
-            >
-              {pago.estado_pago === "PAGADO"
-                ? "Pago confirmado en modo demostración. Ya puede continuar al paso de finalización."
-                : "El pago está registrado. Confirme la recepción para habilitar la finalización."}
-            </Alert>
 
+            {/* Card monto */}
             <Paper
               variant="outlined"
               sx={{
                 p: 2,
                 mb: 2,
                 borderRadius: 2,
-                borderColor: "primary.main",
-                bgcolor: "action.hover",
+                borderColor:
+                  pago.estado_pago === "PAGADO"
+                    ? "success.main"
+                    : "warning.main",
+                bgcolor:
+                  pago.estado_pago === "PAGADO"
+                    ? "rgba(46, 125, 50, 0.06)"
+                    : "rgba(237, 108, 2, 0.06)",
               }}
             >
-              <Typography variant="overline" color="text.secondary">
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  letterSpacing: 0.4,
+                }}
+              >
                 Importe registrado
               </Typography>
               <Typography
                 variant="h4"
                 sx={{
-                  color: "primary.main",
+                  color:
+                    pago.estado_pago === "PAGADO"
+                      ? "success.dark"
+                      : "warning.dark",
                   fontWeight: 800,
                   lineHeight: 1.2,
-                  mb: 1.5,
+                  mb: 2,
                 }}
               >
                 Bs {moneda(pago.monto)}
@@ -362,14 +362,14 @@ export function PagoAtencionVut({
                 sx={{
                   display: "grid",
                   gridTemplateColumns: {
-                    xs: "1fr",
-                    sm: "repeat(2, minmax(0, 1fr))",
+                    xs: "1fr 1fr",
+                    sm: "repeat(3, minmax(0, 1fr))",
                   },
                   gap: 1.5,
                 }}
               >
                 <DatoPago etiqueta="Fecha de pago" valor={pago.fecha} />
-                <DatoPago etiqueta="Estado del pago" valor={pago.estado_pago} />
+                <DatoPago etiqueta="Estado" valor={pago.estado_pago} />
                 <DatoPago
                   etiqueta="Comprobante"
                   valor={pago.nro_comprobante || "—"}
@@ -378,19 +378,19 @@ export function PagoAtencionVut({
                   etiqueta="Transacción"
                   valor={pago.nro_transaccion || "—"}
                 />
-                <DatoPago etiqueta="Estado del registro" valor={pago.estado} />
+                <DatoPago etiqueta="Registro" valor={pago.estado} />
               </Box>
             </Paper>
 
             {pago.estado_pago === "PENDIENTE" ? (
               <>
-                <Alert severity="info" sx={{ mt: 2 }}>
-                  Modo demostración: genera referencias ficticias y no contacta
-                  a Banco Unión. No acredita un pago real.
+                <Alert severity="info" sx={{ mb: 2 }}>
+                  Modo demostración: la confirmación genera referencias
+                  ficticias y no acredita un pago real.
                 </Alert>
                 <Stack
-                  direction="row"
-                  sx={{ justifyContent: "flex-end", mt: 2 }}
+                  direction={{ xs: "column", sm: "row" }}
+                  sx={{ justifyContent: "flex-end", gap: 1 }}
                 >
                   <Button
                     variant="contained"
@@ -403,6 +403,7 @@ export function PagoAtencionVut({
                         <ScienceOutlinedIcon />
                       )
                     }
+                    sx={{ textTransform: "none", fontWeight: 700 }}
                   >
                     {simulando
                       ? "Confirmando…"
@@ -411,55 +412,34 @@ export function PagoAtencionVut({
                 </Stack>
               </>
             ) : pago.estado_pago === "PAGADO" ? (
-              <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 2 }}>
-                <Button
-                  component={Link}
-                  href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`}
-                  variant="contained"
-                >
-                  Continuar a finalización →
-                </Button>
-              </Stack>
+              <Button
+                component={Link}
+                href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`}
+                variant="contained"
+                endIcon={<ArrowForwardOutlinedIcon />}
+                fullWidth
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 700,
+                  py: 1.2,
+                  mt: 1,
+                }}
+              >
+                Continuar a finalización
+              </Button>
             ) : null}
           </Paper>
         ) : (
-          <Paper
-            variant="outlined"
-            sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}
-          >
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              sx={{
-                alignItems: { sm: "center" },
-                justifyContent: "space-between",
-                gap: 1,
-                mb: 2,
-              }}
-            >
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 750 }}>
-                  Registrar el pago
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Liquidación {liquidacion.nro_liquidacion} · Trámite{" "}
-                  {atencion.tramite.nro_tramite}
-                </Typography>
-              </Box>
-              <Chip
-                size="small"
-                color="warning"
-                label="Pendiente de registro"
-              />
-            </Stack>
-
+          /* ═══════════════ ESTADO: REGISTRAR PAGO ═══════════════ */
+          <Stack spacing={2}>
+            {/* Resumen liquidación */}
             <Paper
               variant="outlined"
               sx={{
                 p: { xs: 1.75, sm: 2.25 },
-                mb: 2.5,
                 borderRadius: 2,
-                borderColor: "primary.light",
-                bgcolor: "action.hover",
+                borderColor: "primary.main",
+                bgcolor: "rgba(25, 118, 210, 0.04)",
               }}
             >
               <Stack
@@ -471,7 +451,16 @@ export function PagoAtencionVut({
                 }}
               >
                 <Box>
-                  <Typography variant="overline" color="text.secondary">
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: 0.4,
+                    }}
+                  >
                     Total liquidado
                   </Typography>
                   <Typography
@@ -495,11 +484,11 @@ export function PagoAtencionVut({
                     <Typography
                       variant="caption"
                       color="text.secondary"
-                      sx={{ display: "block" }}
+                      sx={{ display: "block", fontSize: 11 }}
                     >
                       Estado de la liquidación
                     </Typography>
-                    <Typography sx={{ fontWeight: 650 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 14 }}>
                       {liquidacion.estado_liquidacion}
                     </Typography>
                   </Box>
@@ -507,110 +496,126 @@ export function PagoAtencionVut({
               </Stack>
             </Paper>
 
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
-              1. Elija cómo registrará el pago
-            </Typography>
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-                gap: 1.5,
-                mb: 2.5,
-              }}
-            >
-              {(
-                [
-                  {
-                    modo: "MANUAL" as const,
-                    titulo: "Pago manual",
-                    descripcion:
-                      "Registre un pago realizado e ingrese el monto y sus referencias.",
-                    icono: (
-                      <EditNoteOutlinedIcon
-                        color={modoPago === "MANUAL" ? "primary" : "action"}
-                      />
-                    ),
-                  },
-                  {
-                    modo: "SIMULACION" as const,
-                    titulo: "Simulación de pago",
-                    descripcion:
-                      "Pruebe el flujo con una confirmación ficticia de Banco Unión.",
-                    icono: (
-                      <ScienceOutlinedIcon
-                        color={modoPago === "SIMULACION" ? "primary" : "action"}
-                      />
-                    ),
-                  },
-                ] as const
-              ).map((opcion) => (
-                <Card
-                  key={opcion.modo}
-                  variant="outlined"
-                  sx={{
-                    borderColor:
-                      modoPago === opcion.modo ? "primary.main" : "divider",
-                    bgcolor:
-                      modoPago === opcion.modo
-                        ? "action.selected"
-                        : "background.paper",
-                    boxShadow: modoPago === opcion.modo ? 1 : 0,
-                  }}
-                >
-                  <CardActionArea
-                    onClick={() => setModoPago(opcion.modo)}
-                    aria-pressed={modoPago === opcion.modo}
-                    sx={{ height: "100%" }}
-                  >
-                    <CardContent
-                      sx={{
-                        p: 2,
-                        display: "flex",
-                        gap: 1.5,
-                        alignItems: "flex-start",
-                      }}
-                    >
-                      {opcion.icono}
-                      <Box sx={{ flex: 1 }}>
-                        <Stack
-                          direction="row"
-                          sx={{
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            gap: 1,
-                          }}
-                        >
-                          <Typography sx={{ fontWeight: 750 }}>
-                            {opcion.titulo}
-                          </Typography>
-                          {modoPago === opcion.modo ? (
-                            <Chip
-                              size="small"
-                              color="primary"
-                              label="Seleccionado"
-                            />
-                          ) : null}
-                        </Stack>
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{ mt: 0.5 }}
-                        >
-                          {opcion.descripcion}
-                        </Typography>
-                      </Box>
-                    </CardContent>
-                  </CardActionArea>
-                </Card>
-              ))}
-            </Box>
-
+            {/* Modo de pago */}
             <Paper
               variant="outlined"
               sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2 }}
             >
-              <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1.5 }}>
-                2. Datos del pago
+              <Typography
+                variant="subtitle2"
+                sx={{ fontWeight: 700, mb: 1.5, fontSize: 14 }}
+              >
+                Elija cómo registrará el pago
+              </Typography>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gap: 1.25,
+                }}
+              >
+                {(
+                  [
+                    {
+                      modo: "MANUAL" as const,
+                      titulo: "Pago manual",
+                      descripcion:
+                        "Registre un pago realizado con sus referencias.",
+                      icono: <EditNoteOutlinedIcon fontSize="small" />,
+                    },
+                    {
+                      modo: "SIMULACION" as const,
+                      titulo: "Simulación de pago",
+                      descripcion:
+                        "Pruebe el flujo con una confirmación ficticia.",
+                      icono: <ScienceOutlinedIcon fontSize="small" />,
+                    },
+                  ] as const
+                ).map((opcion) => {
+                  const activo = modoPago === opcion.modo;
+                  return (
+                    <Paper
+                      key={opcion.modo}
+                      variant="outlined"
+                      onClick={() => setModoPago(opcion.modo)}
+                      sx={{
+                        p: 1.5,
+                        borderRadius: 2,
+                        cursor: "pointer",
+                        transition: "all .15s ease",
+                        borderColor: activo ? "success.main" : "divider",
+                        borderWidth: activo ? 2 : 1,
+                        bgcolor: activo
+                          ? "rgba(46, 125, 50, 0.08)"
+                          : "background.paper",
+                        "&:hover": {
+                          borderColor: activo ? "success.main" : "primary.main",
+                          bgcolor: activo
+                            ? "rgba(46, 125, 50, 0.12)"
+                            : "action.hover",
+                        },
+                      }}
+                    >
+                      <Stack
+                        direction="row"
+                        spacing={1.25}
+                        sx={{ alignItems: "flex-start" }}
+                      >
+                        <Box
+                          sx={{
+                            width: 32,
+                            height: 32,
+                            borderRadius: 1.5,
+                            bgcolor: activo
+                              ? "success.main"
+                              : "action.selected",
+                            color: activo ? "common.white" : "text.secondary",
+                            display: "grid",
+                            placeItems: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {activo ? (
+                            <CheckCircleOutlineOutlinedIcon fontSize="small" />
+                          ) : (
+                            opcion.icono
+                          )}
+                        </Box>
+                        <Box sx={{ minWidth: 0 }}>
+                          <Typography
+                            sx={{
+                              fontWeight: 700,
+                              fontSize: 14,
+                              lineHeight: 1.3,
+                            }}
+                          >
+                            {opcion.titulo}
+                          </Typography>
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: "block", mt: 0.25 }}
+                          >
+                            {opcion.descripcion}
+                          </Typography>
+                        </Box>
+                      </Stack>
+                    </Paper>
+                  );
+                })}
+              </Box>
+            </Paper>
+
+            {/* Datos del pago */}
+            <Paper
+              variant="outlined"
+              sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2 }}
+            >
+              <Typography
+                variant="subtitle2"
+                sx={{ fontWeight: 700, mb: 1.5, fontSize: 14 }}
+              >
+                Datos del pago
               </Typography>
               <Box
                 sx={{
@@ -624,6 +629,7 @@ export function PagoAtencionVut({
               >
                 <TextField
                   select
+                  size="small"
                   required
                   label="Cuenta bancaria destino"
                   value={cuenta}
@@ -645,6 +651,7 @@ export function PagoAtencionVut({
                   <>
                     <TextField
                       required
+                      size="small"
                       type="number"
                       label="Monto pagado (Bs)"
                       value={monto}
@@ -653,16 +660,19 @@ export function PagoAtencionVut({
                       slotProps={{ htmlInput: { min: 0.01, step: "0.01" } }}
                     />
                     <TextField
+                      size="small"
                       label="N.º de comprobante"
                       value={comprobante}
                       onChange={(event) => setComprobante(event.target.value)}
                     />
                     <TextField
+                      size="small"
                       label="N.º de transacción"
                       value={transaccion}
                       onChange={(event) => setTransaccion(event.target.value)}
                     />
                     <TextField
+                      size="small"
                       label="Observaciones"
                       value={observacion}
                       onChange={(event) => setObservacion(event.target.value)}
@@ -674,60 +684,91 @@ export function PagoAtencionVut({
                     sx={{ gridColumn: { sm: "1 / -1" } }}
                   >
                     Se simulará el total de Bs {moneda(liquidacion.monto_total)}
-                    . La demostración genera referencias ficticias, no se
-                    conecta con Banco Unión y no acredita un pago real.
+                    . La demostración genera referencias ficticias y no acredita
+                    un pago real.
                   </Alert>
                 )}
               </Box>
+
+              {!cuentas.length ? (
+                <Alert severity="warning" sx={{ mt: 2 }}>
+                  No hay cuentas bancarias activas para registrar el pago.
+                </Alert>
+              ) : null}
             </Paper>
-            {!cuentas.length ? (
-              <Alert severity="warning" sx={{ mt: 2 }}>
-                No hay cuentas bancarias activas para registrar el pago.
-              </Alert>
-            ) : null}
-            <Stack
-              direction={{ xs: "column-reverse", sm: "row" }}
-              sx={{ justifyContent: "space-between", mt: 3, gap: 1 }}
+
+            {/* Footer sticky mobile */}
+            <Paper
+              variant="outlined"
+              elevation={0}
+              sx={{
+                p: 1.25,
+                borderRadius: 2,
+                position: { xs: "sticky", md: "static" },
+                bottom: { xs: 0, md: "auto" },
+                bgcolor: "background.paper",
+                borderTop: { xs: "1px solid", md: undefined },
+                borderColor: "divider",
+                zIndex: 2,
+              }}
             >
-              <Button
-                component={Link}
-                href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
-                variant="outlined"
-                startIcon={<ArrowBackOutlinedIcon />}
+              <Stack
+                direction={{ xs: "column-reverse", sm: "row" }}
+                sx={{
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 1,
+                }}
               >
-                Volver a liquidación
-              </Button>
-              <Button
-                variant="contained"
-                onClick={() =>
-                  void (modoPago === "MANUAL"
-                    ? registrar()
-                    : solicitarSimulacion())
-                }
-                disabled={guardando || simulando || !cuentas.length}
-                startIcon={
-                  guardando || simulando ? (
-                    <CircularProgress size={16} color="inherit" />
-                  ) : modoPago === "MANUAL" ? (
-                    <AccountBalanceWalletOutlinedIcon />
-                  ) : (
-                    <ScienceOutlinedIcon />
-                  )
-                }
-              >
-                {guardando || simulando
-                  ? modoPago === "MANUAL"
-                    ? "Registrando…"
-                    : "Simulando pago…"
-                  : modoPago === "MANUAL"
-                    ? "Registrar pago manual"
-                    : "Simular pago Banco Unión"}
-              </Button>
-            </Stack>
-          </Paper>
+                <Button
+                  component={Link}
+                  href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
+                  color="inherit"
+                  size="small"
+                  startIcon={<ArrowBackOutlinedIcon />}
+                  sx={{ textTransform: "none" }}
+                >
+                  Volver a liquidación
+                </Button>
+                <Button
+                  variant="contained"
+                  onClick={() =>
+                    void (modoPago === "MANUAL"
+                      ? registrar()
+                      : solicitarSimulacion())
+                  }
+                  disabled={guardando || simulando || !cuentas.length}
+                  endIcon={
+                    guardando || simulando ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : modoPago === "MANUAL" ? (
+                      <AccountBalanceWalletOutlinedIcon />
+                    ) : (
+                      <ScienceOutlinedIcon />
+                    )
+                  }
+                  sx={{
+                    textTransform: "none",
+                    fontWeight: 700,
+                    px: 3,
+                    width: { xs: "100%", sm: "auto" },
+                  }}
+                >
+                  {guardando || simulando
+                    ? modoPago === "MANUAL"
+                      ? "Registrando…"
+                      : "Simulando pago…"
+                    : modoPago === "MANUAL"
+                      ? "Registrar pago manual"
+                      : "Simular pago Banco Unión"}
+                </Button>
+              </Stack>
+            </Paper>
+          </Stack>
         )}
       </Box>
 
+      {/* Diálogo de confirmación (mismo contenido) */}
       <Dialog
         open={confirmacionAbierta}
         onClose={() => setConfirmacionAbierta(false)}
@@ -836,6 +877,6 @@ export function PagoAtencionVut({
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </>
   );
 }

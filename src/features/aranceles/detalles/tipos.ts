@@ -54,7 +54,6 @@ export interface ArancelDetalleDto {
   nro_arancel: string;
   descripcion: string;
   grupo: string;
-  monto: number | null;
 }
 
 /**

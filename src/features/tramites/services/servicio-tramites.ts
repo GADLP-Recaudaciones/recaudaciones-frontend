@@ -90,3 +90,6 @@ export function listarTiposTramitePorUnidad(
     { token },
   );
 }
+export function obtenerTramite(token: string, id: string) {
+  return solicitar<Tramite>(`/tramites/${encodeURIComponent(id)}`, { token });
+}

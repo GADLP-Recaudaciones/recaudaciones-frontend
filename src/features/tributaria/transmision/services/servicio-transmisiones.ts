@@ -59,5 +59,10 @@ export function actualizarDatosBienTransmision(
     body: datos,
   });
 }
-
+export function obtenerTransmisionPorTramite(token: string, tramiteId: string) {
+  return solicitar<PaginaTransmisiones>("/tributaria/transmision", {
+    token,
+    query: { tramite_id: tramiteId, page: 1, limit: 1, status: "TODOS" },
+  });
+}
 export type { Transmision };

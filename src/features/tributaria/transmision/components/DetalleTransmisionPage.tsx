@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Alert,
-  Breadcrumbs,
   Box,
   Button,
   Chip,
@@ -170,11 +169,6 @@ export function DetalleTransmisionPage({ transmisionId }: { transmisionId: strin
       <Paper variant="outlined" sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderRadius: 2 }}>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
           <Box>
-            <Breadcrumbs sx={{ mb: 0.25 }}>
-              <Typography component={Link} href="/tributaria" color="inherit" variant="caption" sx={{ textDecoration: "none" }}>Tributaria</Typography>
-              <Typography component={Link} href="/tributaria/transmision" color="inherit" variant="caption" sx={{ textDecoration: "none" }}>Transmisiones</Typography>
-              <Typography color="text.secondary" variant="caption">Detalle</Typography>
-            </Breadcrumbs>
             <Typography variant="h5" sx={{ fontWeight: 750 }}>Detalle de transmisión</Typography>
             <Typography variant="body2" color="text.secondary">Consulta integral del expediente, sus participantes, documentos, liquidación y pago.</Typography>
           </Box>

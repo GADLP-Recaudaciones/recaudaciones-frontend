@@ -135,21 +135,17 @@ export function TablaPagos() {
       minWidth: 90,
       sortable: false,
       filterable: false,
-      renderCell: ({ row }) => {
-        const grupoTramite = row.tramite?.tipo_tramite?.grupo?.toUpperCase();
-        if (grupoTramite !== 'ARANCEL' || !row.tramite?.id) return null;
-        return (
-          <IconButton
-            size="small"
-            component={Link}
-            href={`${RUTAS.tramitesVut}/expedientes/${encodeURIComponent(row.tramite.id)}/resumen`}
-            aria-label={`Ver resumen del trámite ${row.tramite.nro_tramite}`}
-            title="Ver resumen del expediente"
-          >
-            <VisibilityOutlinedIcon fontSize="small" />
-          </IconButton>
-        );
-      },
+      renderCell: ({ row }) => (
+        <IconButton
+          size="small"
+          component={Link}
+          href={`/tramites/pagos/${encodeURIComponent(row.id)}`}
+          aria-label={`Ver detalle del pago ${row.nro_comprobante ?? row.referencia_pago}`}
+          title="Ver detalle del pago"
+        >
+          <VisibilityOutlinedIcon fontSize="small" />
+        </IconButton>
+      ),
     },
   ], []);
 

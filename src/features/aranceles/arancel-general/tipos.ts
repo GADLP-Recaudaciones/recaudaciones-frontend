@@ -45,8 +45,6 @@ export interface ArancelGeneralDetalleResponse {
   nro_arancel: string;
   grupo: string;
   descripcion: string;
-  monto_variable: boolean;
-  monto: string | null;
   estado: string;
 
   tarifas: {
@@ -95,8 +93,6 @@ export interface ArancelDetalleRelacionResponse {
     nro_arancel: string;
     descripcion: string;
     grupo: string;
-    monto_variable: boolean;
-    monto: string | null;
     estado: string;
     tarifas: {
       id: string;

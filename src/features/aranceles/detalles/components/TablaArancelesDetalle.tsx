@@ -91,25 +91,6 @@ export function TablaArancelesDetalle() {
         requerido: true,
         maxLength: 250,
       },
-      {
-        nombre: "monto_variable",
-        etiqueta: "Monto variable",
-        tipo: "boolean",
-        ayuda: "Activa esta opción para habilitar el campo de monto.",
-      },
-      {
-        nombre: "monto",
-        etiqueta: "Monto",
-        tipo: "number",
-        requerido: true,
-        min: 0,
-        step: 0.01,
-        ancho: 12,
-        mostrarSi: {
-          campo: "monto_variable",
-          valor: true,
-        },
-      },
     ],
     [gruposArancel],
   );
@@ -239,21 +220,6 @@ export function TablaArancelesDetalle() {
             : "VALORES",
       },
       {
-        field: "monto_variable",
-        headerName: "Monto variable",
-        minWidth: 120,
-        flex: 0.5,
-        sortable: false,
-        valueGetter: (_valor, fila) => (fila.monto_variable ? "Sí" : "No"),
-      },
-      {
-        field: "monto",
-        headerName: "Monto",
-        minWidth: 120,
-        flex: 0.5,
-        valueGetter: (_valor, fila) => fila.monto ?? "—",
-      },
-      {
         field: "estado",
         headerName: "Estado",
         minWidth: 110,
@@ -324,8 +290,6 @@ export function TablaArancelesDetalle() {
           arancel_general_id: fila?.arancel_general_id ?? "",
           nro_arancel: fila?.nro_arancel ?? "",
           descripcion: fila?.descripcion ?? "",
-          monto_variable: fila?.monto_variable ?? true,
-          monto: fila?.monto ?? null,
           grupo: fila?.grupo ?? GrupoArancelDetalle.VALORES,
         })}
         crear={crearArancelDetalleAction}

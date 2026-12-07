@@ -25,35 +25,6 @@ function formatearRangoFechas(desde?: string | null, hasta?: string | null) {
   return { inicio, fin };
 }
 
-function Campo({ etiqueta, valor }: { etiqueta: string; valor: ReactNode }) {
-  return (
-    <Box>
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        sx={{
-          fontWeight: 600,
-          textTransform: "uppercase",
-          letterSpacing: 0.4,
-          fontSize: "0.68rem",
-          display: "block",
-        }}
-      >
-        {etiqueta}
-      </Typography>
-      <Box sx={{ mt: 0.5 }}>
-        {typeof valor === "string" || typeof valor === "number" ? (
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-            {valor || "—"}
-          </Typography>
-        ) : (
-          (valor ?? "—")
-        )}
-      </Box>
-    </Box>
-  );
-}
-
 function ListaTarifas({
   tarifas,
 }: {
@@ -239,7 +210,6 @@ export function SeccionRelaciones({
           {relaciones.map((relacion) => {
             const activo = esActivo(relacion.estado);
             const detalle = relacion.detalle;
-            const esVariable = Boolean(detalle.monto_variable);
 
             return (
               <Accordion
@@ -367,97 +337,48 @@ export function SeccionRelaciones({
                       bgcolor: "action.hover",
                     }}
                   >
-                    {esVariable ? (
+                    <Box>
                       <Stack
                         sx={{
-                          flexDirection: { xs: "column", sm: "row" },
+                          flexDirection: "row",
                           justifyContent: "space-between",
-                          alignItems: { xs: "flex-start", sm: "center" },
-                          gap: 2,
+                          alignItems: "center",
+                          mb: 1.5,
                         }}
                       >
-                        <Campo
-                          etiqueta="Monto (Variable)"
-                          valor={
-                            detalle.monto ? (
-                              <Typography
-                                variant="subtitle1"
-                                sx={{ fontWeight: 700, color: "primary.main" }}
-                              >
-                                Bs. {detalle.monto}
-                              </Typography>
-                            ) : (
-                              "Monto no definido"
-                            )
-                          }
-                        />
-
-                        <Campo
-                          etiqueta="Estado del arancel"
-                          valor={
-                            <Chip
-                              label={detalle.estado}
-                              size="small"
-                              color={
-                                esActivo(detalle.estado) ? "success" : "default"
-                              }
-                              variant={
-                                esActivo(detalle.estado) ? "filled" : "outlined"
-                              }
-                              sx={{
-                                height: 22,
-                                fontSize: "0.72rem",
-                                fontWeight: 600,
-                                textTransform: "capitalize",
-                              }}
-                            />
-                          }
-                        />
-                      </Stack>
-                    ) : (
-                      <Box>
-                        <Stack
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
                           sx={{
-                            flexDirection: "row",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            mb: 1.5,
+                            fontWeight: 700,
+                            textTransform: "uppercase",
+                            letterSpacing: 0.4,
+                            fontSize: "0.7rem",
                           }}
                         >
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            sx={{
-                              fontWeight: 700,
-                              textTransform: "uppercase",
-                              letterSpacing: 0.4,
-                              fontSize: "0.7rem",
-                            }}
-                          >
-                            Vigencia y tarifas ({detalle.tarifas.length})
-                          </Typography>
+                          Vigencia y tarifas ({detalle.tarifas.length})
+                        </Typography>
 
-                          <Chip
-                            label={`Arancel ${detalle.estado}`}
-                            size="small"
-                            color={
-                              esActivo(detalle.estado) ? "success" : "default"
-                            }
-                            variant={
-                              esActivo(detalle.estado) ? "filled" : "outlined"
-                            }
-                            sx={{
-                              height: 20,
-                              fontSize: "0.68rem",
-                              fontWeight: 600,
-                              textTransform: "capitalize",
-                            }}
-                          />
-                        </Stack>
+                        <Chip
+                          label={`Arancel ${detalle.estado}`}
+                          size="small"
+                          color={
+                            esActivo(detalle.estado) ? "success" : "default"
+                          }
+                          variant={
+                            esActivo(detalle.estado) ? "filled" : "outlined"
+                          }
+                          sx={{
+                            height: 20,
+                            fontSize: "0.68rem",
+                            fontWeight: 600,
+                            textTransform: "capitalize",
+                          }}
+                        />
+                      </Stack>
 
-                        <ListaTarifas tarifas={detalle.tarifas} />
-                      </Box>
-                    )}
+                      <ListaTarifas tarifas={detalle.tarifas} />
+                    </Box>
                   </Box>
                 </AccordionDetails>
               </Accordion>

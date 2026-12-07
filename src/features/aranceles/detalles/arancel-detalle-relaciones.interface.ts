@@ -19,8 +19,6 @@ export interface ArancelRelacionDetalleInterface {
   nro_arancel: string;
   descripcion: string;
   grupo: string;
-  monto_variable: boolean;
-  monto: string | null;
   estado: string;
   tarifas: ArancelRelacionTarifaInterface[];
 }
@@ -47,8 +45,6 @@ export interface ArancelDetalleRelacionesResponse {
   nro_arancel: string;
   grupo: string;
   descripcion: string;
-  monto_variable: boolean;
-  monto: string | null;
   estado: string;
 
   padres: ArancelDetalleRelacionInterface[];

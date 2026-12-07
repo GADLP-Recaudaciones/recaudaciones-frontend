@@ -97,9 +97,7 @@ function crearLineasIniciales(
       esConceptoAgregado: detalle.arancel_detalle_id !== atencion.servicio.id,
     }));
   }
-  const precioServicio = atencion.servicio.monto_variable
-    ? Number(atencion.servicio.monto ?? 0)
-    : Number(atencion.servicio.tarifa?.monto ?? 0);
+  const precioServicio = Number(atencion.servicio.tarifa?.monto ?? 0);
 
   return [
     {
@@ -289,12 +287,7 @@ export function LiquidacionAtencionVut({
     const permiteCalculo = configuracion.datos.permite_calculo;
     const clave = `nuevo-${Date.now()}-${lineas.length}`;
 
-    // Precio cuando NO hay configuración de cálculo:
-    // - monto_variable === true  -> monto del arancel detalle
-    // - monto_variable === false -> monto de la tarifa vigente
-    const precioSinCalculo = concepto.monto_variable
-      ? Number(concepto.monto ?? 0)
-      : Number(concepto.tarifa?.monto ?? 0);
+    const precioSinCalculo = Number(concepto.tarifa?.monto ?? 0);
 
     setConfiguracionesCalculo((actuales) => ({
       ...actuales,
@@ -654,7 +647,7 @@ export function LiquidacionAtencionVut({
                       ? calculosCompletos[lineaServicio?.clave ?? ""]
                         ? `Bs ${moneda(lineaServicio?.precio_unitario ?? 0)} / Servicio`
                         : "Ingrese la base para calcular"
-                      : `Bs ${moneda(conceptoActual?.monto ?? atencion.servicio.monto ?? 0)} / Servicio`}
+                      : `Bs ${moneda(atencion.servicio.tarifa?.monto ?? 0)} / Servicio`}
                 </Typography>
               </Box>
               <Box>
@@ -750,11 +743,7 @@ export function LiquidacionAtencionVut({
                       )}
                     >
                       {concepto.nro_arancel} · {concepto.descripcion} · Bs{" "}
-                      {moneda(
-                        concepto.monto_variable
-                          ? (concepto.monto ?? 0)
-                          : (concepto.tarifa?.monto ?? 0),
-                      )}
+                      {moneda(concepto.tarifa?.monto ?? 0)}
                     </MenuItem>
                   ))}
                 </TextField>

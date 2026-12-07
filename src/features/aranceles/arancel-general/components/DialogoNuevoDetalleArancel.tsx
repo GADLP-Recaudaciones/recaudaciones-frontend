@@ -64,22 +64,6 @@ export function DialogoNuevoDetalleArancel({
         requerido: true,
         maxLength: 250,
       },
-      {
-        nombre: "monto_variable",
-        etiqueta: "Monto variable",
-        tipo: "boolean",
-        ayuda: "Activa esta opción para habilitar el campo de monto.",
-      },
-      {
-        nombre: "monto",
-        etiqueta: "Monto",
-        tipo: "number",
-        requerido: true,
-        min: 0,
-        step: 0.01,
-        ancho: 12,
-        mostrarSi: { campo: "monto_variable", valor: true },
-      },
     ],
     [],
   );
@@ -91,8 +75,6 @@ export function DialogoNuevoDetalleArancel({
       nro_arancel: "",
       grupo: GrupoArancelDetalle.VALORES,
       descripcion: "",
-      monto_variable: true,
-      monto: null,
     }),
     [arancelGeneralId],
   );

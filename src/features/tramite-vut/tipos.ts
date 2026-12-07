@@ -123,3 +123,71 @@ export type RespuestaCrearTramite =
       tramite: { id: string; nro_tramite: string; ingreso_tramite_id: string };
     }
   | { ok: false; mensaje: string };
+export interface AtencionLiquidacionDetalleResumen {
+  id: string;
+  arancel_detalle_id: string;
+  nro_arancel: string | null;
+  descripcion: string | null;
+  cantidad: number;
+  precio_unitario: string;
+  subtotal: string;
+  codigo_certificado: string | null;
+}
+
+export interface AtencionLiquidacionResumen {
+  id: string;
+  nro_liquidacion: string;
+  fecha: string;
+  monto_total: string;
+  estado_liquidacion: string;
+  estado: string;
+  observacion: string | null;
+  detalles: AtencionLiquidacionDetalleResumen[];
+}
+
+export interface AtencionPagoResumen {
+  id: string;
+  monto: string;
+  moneda: string;
+  fecha: string;
+  nro_comprobante: string | null;
+  nro_transaccion: string | null;
+  tipo_pago: string;
+  estado_pago: string;
+  fecha_confirmacion: string | null;
+  nombre_pagador: string | null;
+  documento_pagador: string | null;
+  observacion: string | null;
+  motivo_rechazo: string | null;
+}
+
+export type EstadoAtencionResumen =
+  | "PENDIENTE_LIQUIDACION"
+  | "EN_CURSO"
+  | "CONCLUIDA";
+
+export interface AtencionResumenTramite {
+  ingreso_tramite_id: string;
+  fecha_ingreso: string;
+  estado_ingreso: string;
+  estado_atencion: EstadoAtencionResumen;
+  servicio: {
+    id: string;
+    nro_arancel: string;
+    descripcion: string;
+    arancel_general: string | null;
+  };
+  liquidacion: AtencionLiquidacionResumen | null;
+  pagos: AtencionPagoResumen[];
+  total_pagado: string;
+  saldo: string;
+}
+
+export interface AtencionesVutResponse {
+  tramite: Tramite;
+  atenciones: AtencionResumenTramite[];
+}
+
+export type ResultadoAtencionesVut =
+  | { ok: true; datos: AtencionesVutResponse }
+  | { ok: false; mensaje: string };

@@ -48,7 +48,9 @@ export interface Tramite {
   tipo_tramite: {
     id: string;
     nombre: string;
+    grupo?: string;
   } | null;
+  tipo_tramite_grupo: string | null;
 
   fecha_ingreso: string;
   nro_tramite: string;
@@ -118,6 +120,54 @@ export interface TipoTramiteUnidad {
   updated_at: string | null;
   deleted_at: string | null;
   unidad_organizacional: UnidadOrganizacional;
+}
+export interface PagoTramiteDetalle {
+  id: string;
+  tramite_id: string;
+  cuenta_bancaria_id: string;
+  monto: string;
+  moneda: string;
+  fecha: string;
+  referencia_pago: string;
+  nro_comprobante: string | null;
+  nro_transaccion: string | null;
+  tipo_pago: string;
+  origen_registro: string;
+  estado_pago: string;
+  fecha_transaccion: string | null;
+  fecha_confirmacion: string | null;
+  nombre_pagador: string | null;
+  documento_pagador: string | null;
+  fecha_expiracion_qr: string | null;
+  observacion: string | null;
+  motivo_rechazo: string | null;
+  observacion_verificacion: string | null;
+  verificado_por_id: string | null;
+  estado: string;
+  created_at: string;
+  updated_at: string | null;
+  deleted_at: string | null;
+  user_created: string;
+  user_update: string | null;
+  user_delete: string | null;
+  responsable_creacion: string | null;
+  responsable_actualizacion: string | null;
+  responsable_verificacion: string | null;
+  tramite: {
+    id: string;
+    nro_tramite: string;
+    fecha_ingreso: string;
+    tipo_tramite_id: string;
+    tipo_tramite: { id: string; nombre: string; grupo: string } | null;
+    persona_natural?: { nombres: string; apellido_paterno: string; apellido_materno: string; numero_documento: string } | null;
+    persona_juridica?: { razon_social: string; nit: string } | null;
+  };
+  cuenta_bancaria?: {
+    id: string;
+    nro_cuenta: string;
+    nombre_cuenta: string;
+    tipo: string;
+  } | null;
 }
 
 export type TipoTramiteUnidadResponse = TipoTramiteUnidad[];

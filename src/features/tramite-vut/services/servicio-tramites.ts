@@ -8,6 +8,7 @@ import type { Tramite } from "@/features/tramites/tipos";
 import type {
   AdjuntoVut,
   AtencionVut,
+  AtencionesVutResponse,
   ConceptoLiquidacionVut,
   LiquidacionVut,
   LineaLiquidacionVut,
@@ -157,5 +158,11 @@ export function generarLiquidacionVut(
       token,
       body: { conceptos },
     },
+  );
+}
+export function obtenerAtencionesVut(token: string, tramiteId: string) {
+  return solicitar<AtencionesVutResponse>(
+    `/tramites/${encodeURIComponent(tramiteId)}/atenciones`,
+    { token },
   );
 }

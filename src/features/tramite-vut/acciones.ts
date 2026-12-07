@@ -17,6 +17,7 @@ import type {
   LineaLiquidacionVut,
   RespuestaCrearTramite,
   ResultadoAtencionVut,
+  ResultadoAtencionesVut,
   ResultadoConceptosLiquidacionVut,
   ResultadoLiquidacionVut,
   Tramite,
@@ -30,6 +31,7 @@ import {
   listarConceptosLiquidacionVut,
   listarTramitesVut,
   obtenerAtencionVut,
+  obtenerAtencionesVut,
   obtenerLiquidacionVut,
   subirAdjunto,
 } from "./services/servicio-tramites";
@@ -447,5 +449,15 @@ export async function listarPagosTramiteVutAction(
   );
   return r.ok
     ? { ok: true, pagos: r.datos.items }
+    : { ok: false, mensaje: r.mensaje };
+}
+export async function listarAtencionesVutAction(
+  tramiteId: string,
+): Promise<ResultadoAtencionesVut> {
+  const r = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) =>
+    obtenerAtencionesVut(token, tramiteId),
+  );
+  return r.ok
+    ? { ok: true, datos: r.datos }
     : { ok: false, mensaje: r.mensaje };
 }

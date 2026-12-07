@@ -1,7 +1,7 @@
 import 'server-only';
 import { solicitar } from '@/lib/http/cliente-seguridad';
 import type { Pagina, ParametrosListado } from '@/features/seguridad/comun/tipos';
-import type { PagoTramite } from '../tipos';
+import type { PagoTramite, PagoTramiteDetalle } from '../tipos';
 
 export interface FiltrosPagos {
   tramite_id?: string;
@@ -29,4 +29,8 @@ export function listarPagosTramites(
       tramite_id: filtros.tramite_id,
     },
   });
+}
+
+export function obtenerPagoPorId(token: string, id: string) {
+  return solicitar<PagoTramiteDetalle>(`/pagos/${encodeURIComponent(id)}`, { token });
 }

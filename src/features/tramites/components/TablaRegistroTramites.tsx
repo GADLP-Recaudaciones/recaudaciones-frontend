@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { Alert, Button, Chip, IconButton } from '@mui/material';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { DataTable } from '@/common/components/DataTable';
-import { RUTAS } from '@/features/seguridad/comun/constantes';
 import { useListadoSeguridad } from '@/features/seguridad/comun/hooks/useListadoSeguridad';
 import type { ParametrosListado } from '@/features/seguridad/comun/tipos';
 import { listarTramitesAction } from '../acciones';
@@ -32,7 +31,7 @@ export function TablaRegistroTramites() {
         <IconButton
           size="small"
           component={Link}
-          href={`${RUTAS.tramitesVut}/expedientes/${encodeURIComponent(row.id)}/resumen`}
+          href={`/tramites/${encodeURIComponent(row.id)}`}
           aria-label={`Ver resumen del trámite ${row.nro_tramite}`}
           title="Ver resumen del trámite"
         >

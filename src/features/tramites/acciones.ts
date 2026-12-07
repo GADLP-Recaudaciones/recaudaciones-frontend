@@ -17,7 +17,9 @@ import {
   listarTiposTramite,
   listarTiposTramitePorUnidad,
   listarTramites,
+  obtenerTramite,
 } from "./services/servicio-tramites";
+import { obtenerTransmisionPorTramite } from "@/features/tributaria/transmision/services/servicio-transmisiones";
 import type {
   ResultadoTiposTramite,
   TipoTramite,
@@ -30,9 +32,10 @@ import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { opcional, texto } from "@/features/shared/schemas/campos";
 import {
   listarPagosTramites,
+  obtenerPagoPorId,
   type FiltrosPagos,
 } from "./services/servicio-pagos";
-import type { PagoTramite } from "./tipos";
+import type { PagoTramite, PagoTramiteDetalle } from "./tipos";
 
 export async function listarTramitesAction(
   params: ParametrosListado,
@@ -152,4 +155,54 @@ export async function listarTiposTramitePorUnidadAction(
   return result.ok
     ? { ok: true, tipos: result.datos }
     : { ok: false, mensaje: result.mensaje };
+}
+export type ResultadoDetalleTramite =
+  | { ok: true; grupo: "ARANCEL"; tramiteId: string }
+  | { ok: true; grupo: "TRIBUTARIO"; tramiteId: string; transmisionId: string }
+  | { ok: false; mensaje: string };
+
+/**
+ * Detecta el grupo del trámite (ARANCEL / TRIBUTARIO) y, si es tributario,
+ * devuelve también el ID de su transmisión asociada para renderizar el detalle.
+ * Se usa en la pantalla neutral /tramites/[id] para derivar al componente correcto.
+ */
+export async function resolverDetalleTramiteAction(
+  tramiteId: string,
+): Promise<ResultadoDetalleTramite> {
+  const r = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) =>
+    obtenerTramite(token, tramiteId),
+  );
+  if (!r.ok) return { ok: false, mensaje: r.mensaje };
+  const tramite = r.datos;
+
+  const grupo = tramite.tipo_tramite_grupo;
+
+  if (grupo === "TRIBUTARIO") {
+    const t = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) =>
+      obtenerTransmisionPorTramite(token, tramiteId),
+    );
+    if (!t.ok) return { ok: false, mensaje: t.mensaje };
+    const transmision = t.datos.items[0];
+    if (!transmision) {
+      return {
+        ok: false,
+        mensaje: "El trámite tributario no tiene una transmisión registrada.",
+      };
+    }
+    return { ok: true, grupo: "TRIBUTARIO", tramiteId, transmisionId: transmision.id };
+  }
+
+  return { ok: true, grupo: "ARANCEL", tramiteId };
+}
+export type ResultadoPagoDetalle =
+  | { ok: true; pago: PagoTramiteDetalle }
+  | { ok: false; mensaje: string };
+
+export async function obtenerPagoDetalleAction(
+  id: string,
+): Promise<ResultadoPagoDetalle> {
+  const r = await ejecutarLectura(PERMISOS.pagoVer, ({ token }) =>
+    obtenerPagoPorId(token, id),
+  );
+  return r.ok ? { ok: true, pago: r.datos } : { ok: false, mensaje: r.mensaje };
 }

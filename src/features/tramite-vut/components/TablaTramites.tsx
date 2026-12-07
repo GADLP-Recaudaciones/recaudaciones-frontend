@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { useCallback, useMemo } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
-import { Alert, Button, Chip, IconButton, Stack } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  IconButton,
+  Stack,
+  Typography,
+} from "@mui/material";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import AddCircleOutlineOutlinedIcon from "@mui/icons-material/AddCircleOutlineOutlined";
 import { DataTable } from "@/common/components/DataTable";
@@ -57,6 +65,30 @@ function colorEstadoTramite(
   }
 }
 
+function colorEstadoRegistro(estado: string): "success" | "default" | "error" {
+  switch (estado) {
+    case "ACTIVO":
+      return "success";
+    case "INACTIVO":
+      return "error";
+    default:
+      return "default";
+  }
+}
+
+function calcularAntiguedad(fecha: string): number {
+  const ingreso = new Date(`${fecha}T12:00:00`);
+  const hoy = new Date();
+
+  ingreso.setHours(0, 0, 0, 0);
+  hoy.setHours(0, 0, 0, 0);
+
+  return Math.max(
+    0,
+    Math.floor((hoy.getTime() - ingreso.getTime()) / 86400000),
+  );
+}
+
 function rutaContinuar(tramite: Tramite) {
   const base = `/tramite-aranceles/expedientes/${encodeURIComponent(tramite.id)}`;
   switch (tramite.estado_tramite) {
@@ -82,44 +114,57 @@ export function TablaTramites() {
   const listado = useListadoSeguridad<Tramite>(cargar, {
     limit: 10,
     sortBy: "fecha_ingreso",
-    sortOrder: "DESC",
+    sortOrder: "ASC",
   });
   const recargar = listado.recargar;
+
   const columnas = useMemo<GridColDef<Tramite>[]>(
     () => [
       {
         field: "nro_tramite",
         headerName: "N.º trámite",
-        minWidth: 170,
+        minWidth: 155,
         flex: 0.8,
       },
       {
         field: "tipo_tramite",
         headerName: "Tipo de atención",
-        minWidth: 180,
+        minWidth: 190,
         flex: 1,
         valueGetter: (_value, row) => row.tipo_tramite?.nombre ?? "—",
       },
       {
-        field: "persona",
+        field: "titular",
         headerName: "Titular",
-        minWidth: 200,
+        minWidth: 220,
         flex: 1.2,
-        valueGetter: (_value, row) => row.persona ?? "—",
+        valueGetter: (_value, row) => row.titular?.nombre ?? "—",
+      },
+      {
+        field: "documento",
+        headerName: "Documento",
+        minWidth: 150,
+        valueGetter: (_value, row) => row.titular?.documento ?? "—",
       },
       {
         field: "fecha_ingreso",
         headerName: "Fecha de recepción",
         minWidth: 160,
-        valueFormatter: (value) =>
-          value
-            ? new Date(`${String(value)}T12:00:00`).toLocaleDateString("es-BO")
-            : "—",
+        renderCell: ({ value }) => {
+          if (!value) return "—";
+        },
+      },
+      {
+        field: "gestion",
+        headerName: "Gestión",
+        minWidth: 90,
+        align: "center",
+        headerAlign: "center",
       },
       {
         field: "estado_tramite",
-        headerName: "Estado del trámite",
-        minWidth: 170,
+        headerName: "Etapa del trámite",
+        minWidth: 155,
         renderCell: ({ row }) => (
           <Chip
             size="small"
@@ -131,6 +176,35 @@ export function TablaTramites() {
                 : "outlined"
             }
           />
+        ),
+      },
+      {
+        field: "estado",
+        headerName: "Estado registro",
+        minWidth: 125,
+        renderCell: ({ row }) => (
+          <Chip
+            size="small"
+            label={row.estado}
+            color={colorEstadoRegistro(row.estado)}
+            variant="outlined"
+          />
+        ),
+      },
+      {
+        field: "observaciones",
+        headerName: "Observaciones",
+        minWidth: 145,
+        sortable: false,
+        renderCell: ({ row }) => (
+          <Typography
+            variant="body2"
+            color={row.observaciones?.trim() ? "text.primary" : "text.disabled"}
+          >
+            {row.observaciones?.trim()
+              ? row.observaciones
+              : "Sin observaciones"}
+          </Typography>
         ),
       },
       {

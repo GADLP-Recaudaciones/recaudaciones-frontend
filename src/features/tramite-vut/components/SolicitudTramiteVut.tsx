@@ -64,24 +64,6 @@ function normalizar(texto: string): string {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-/** Dato simple etiqueta/valor usado en el resumen del tipo seleccionado. */
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  return (
-    <Box sx={{ minWidth: 0 }}>
-      <Typography
-        variant="overline"
-        color="text.secondary"
-        sx={{ display: "block", lineHeight: 1.4 }}
-      >
-        {etiqueta}
-      </Typography>
-      <Typography sx={{ fontWeight: 650, overflowWrap: "anywhere" }}>
-        {valor || "—"}
-      </Typography>
-    </Box>
-  );
-}
-
 export function SolicitudTramiteVut() {
   const router = useRouter();
   const toast = useToast();
@@ -194,9 +176,6 @@ export function SolicitudTramiteVut() {
           detalle.grupo?.trim().toLocaleUpperCase() === "REQUISITOS",
       ),
     [arancelGeneralId, detalles],
-  );
-  const detalleSeleccionado = detalles.find(
-    (detalle) => detalle.id === arancelDetalleId,
   );
 
   const tiposFiltrados = useMemo(() => {
@@ -694,14 +673,6 @@ export function SolicitudTramiteVut() {
                     )}
                   />
                 </Box>
-                {detalleSeleccionado ? (
-                  <Alert severity="info" sx={{ mt: 2 }}>
-                    Servicio seleccionado: {detalleSeleccionado.descripcion}
-                    {detalleSeleccionado.monto != null
-                      ? ` · Bs ${detalleSeleccionado.monto}`
-                      : ""}
-                  </Alert>
-                ) : null}
                 {tipoId && !cargandoAranceles && aranceles.length === 0 ? (
                   <Alert severity="warning" sx={{ mt: 2 }}>
                     No hay aranceles generales activos para la unidad del tipo

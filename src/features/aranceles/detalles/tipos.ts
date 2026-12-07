@@ -40,8 +40,6 @@ export interface ArancelDetalle {
   nro_arancel: string;
   grupo: string;
   descripcion: string;
-  monto_variable: boolean;
-  monto: number | null;
   estado: string;
 
   padres?: ArancelDetalleRelacionItem[];
@@ -55,7 +53,6 @@ export interface ArancelDetalleDto {
   arancel_general_id: string;
   nro_arancel: string;
   descripcion: string;
-  monto_variable: boolean;
   grupo: string;
   monto: number | null;
 }
@@ -69,8 +66,6 @@ export interface ArancelDetalleIdResponse {
   nro_arancel: string;
   grupo: string;
   descripcion: string;
-  monto_variable: boolean;
-  monto: string | null;
   estado: string;
 
   _created_at: Date;

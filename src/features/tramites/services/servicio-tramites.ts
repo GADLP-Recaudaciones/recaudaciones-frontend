@@ -6,8 +6,8 @@ import type {
 } from "@/features/seguridad/comun/tipos";
 import type { TipoTramite, TipoTramiteDto, Tramite } from "../tipos";
 
-export function listarTramites(token: string, params: ParametrosListado) {
-  return solicitar<Pagina<Tramite>>("/tramites", {
+export function listarTramitesVut(token: string, params: ParametrosListado) {
+  return solicitar<Pagina<Tramite>>("/tramite-vut/ingresos", {
     token,
     query: {
       page: params.page ?? 1,
@@ -16,6 +16,12 @@ export function listarTramites(token: string, params: ParametrosListado) {
       status: params.status ?? "TODOS",
       sortBy: params.sortBy ?? "fecha_ingreso",
       sortOrder: params.sortOrder ?? "DESC",
+
+      tipo_tramite_id: params.tipo_tramite_id,
+      estado_tramite: params.estado_tramite,
+      startDate: params.startDate,
+      endDate: params.endDate,
+      usuario_id: params.usuario_id,
     },
   });
 }

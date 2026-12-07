@@ -102,8 +102,6 @@ export async function crearArancelDetalleAction(
     nro_arancel: texto(valores.nro_arancel),
     grupo: texto(valores.grupo),
     descripcion: texto(valores.descripcion),
-    monto_variable: valores.monto_variable === true,
-    monto: valores.monto_variable === true ? obtenerMonto(valores.monto) : null,
   };
 
   if (!datos.arancel_general_id || !datos.nro_arancel) {
@@ -150,8 +148,6 @@ export async function actualizarArancelDetalleAction(
     nro_arancel: texto(valores.nro_arancel),
     grupo: texto(valores.grupo),
     descripcion: texto(valores.descripcion),
-    monto_variable: valores.monto_variable === true,
-    monto: valores.monto_variable === true ? obtenerMonto(valores.monto) : null,
   };
 
   return ejecutarAccion(

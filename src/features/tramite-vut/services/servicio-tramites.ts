@@ -23,6 +23,11 @@ export function listarTramitesVut(token: string, params: ParametrosListado) {
       status: params.status ?? "TODOS",
       sortBy: params.sortBy ?? "fecha_ingreso",
       sortOrder: params.sortOrder ?? "DESC",
+      usuario_id: params.usuario_id,
+      tipo_tramite_id: params.tipo_tramite_id,
+      estado_tramite: params.estado_tramite,
+      startDate: params.startDate,
+      endDate: params.endDate,
     },
   });
 }

@@ -15,8 +15,6 @@ export interface AtencionVut {
     id: string;
     nro_arancel: string;
     descripcion: string;
-    monto: string | number | null;
-    monto_variable: boolean;
     arancel_general?: string | null;
     tarifa: {
       id: string;
@@ -86,8 +84,6 @@ export interface ConceptoLiquidacionVut {
   nro_arancel: string;
   descripcion: string;
   arancel_general: string;
-  monto_variable: boolean;
-  monto: string | number;
   tarifa: {
     id: string;
     vigente_desde: string;

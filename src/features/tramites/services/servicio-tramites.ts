@@ -44,6 +44,19 @@ export function crearTipoTramite(token: string, data: TipoTramiteDto) {
     body: data,
   });
 }
+export function listarTramites(token: string, params: ParametrosListado) {
+  return solicitar<Pagina<Tramite>>("/tramites", {
+    token,
+    query: {
+      page: params.page ?? 1,
+      limit: params.limit ?? 10,
+      search: params.search,
+      status: params.status ?? "TODOS",
+      sortBy: params.sortBy ?? "fecha_ingreso",
+      sortOrder: params.sortOrder ?? "DESC",
+    },
+  });
+}
 
 export function actualizarTipoTramite(
   token: string,

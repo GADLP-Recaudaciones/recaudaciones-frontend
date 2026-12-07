@@ -5,7 +5,6 @@ import { useCallback, useMemo } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 import {
   Alert,
-  Box,
   Button,
   Chip,
   IconButton,
@@ -74,19 +73,6 @@ function colorEstadoRegistro(estado: string): "success" | "default" | "error" {
     default:
       return "default";
   }
-}
-
-function calcularAntiguedad(fecha: string): number {
-  const ingreso = new Date(`${fecha}T12:00:00`);
-  const hoy = new Date();
-
-  ingreso.setHours(0, 0, 0, 0);
-  hoy.setHours(0, 0, 0, 0);
-
-  return Math.max(
-    0,
-    Math.floor((hoy.getTime() - ingreso.getTime()) / 86400000),
-  );
 }
 
 function rutaContinuar(tramite: Tramite) {

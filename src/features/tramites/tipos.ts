@@ -6,12 +6,25 @@ export interface TipoTramite {
   nombre: string;
   grupo: "ARANCEL" | "TRIBUTARIO";
   descripcion: string | null;
+
   unidad_organizacional_id: string | null;
+
   unidad_organizacional: {
     id: string;
     codigo: string;
     nombre: string;
   } | null;
+
+  usuario_creador: {
+    id: string;
+    username: string;
+  } | null;
+
+  usuario_actualizador: {
+    id: string;
+    username: string;
+  } | null;
+
   estado: string;
   _created_at: string;
   _updated_at: string | null;

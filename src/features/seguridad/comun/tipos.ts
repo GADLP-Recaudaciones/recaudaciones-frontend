@@ -42,6 +42,13 @@ export interface ParametrosListado {
   sortBy?: string;
   sortOrder?: "ASC" | "DESC";
   status?: FiltroEstado;
+
+  usuario_id?: string;
+  tipo_tramite_id?: string;
+  estado_tramite?: string;
+  startDate?: string;
+  endDate?: string;
+
   unidad_organizacional_id?: string;
   fecha?: string;
 }

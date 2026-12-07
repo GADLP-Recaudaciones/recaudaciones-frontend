@@ -16,7 +16,6 @@ import {
   crearTipoTramite,
   listarTiposTramite,
   listarTiposTramitePorUnidad,
-  listarTramites,
 } from "./services/servicio-tramites";
 import type {
   ResultadoTiposTramite,
@@ -33,17 +32,6 @@ import {
   type FiltrosPagos,
 } from "./services/servicio-pagos";
 import type { PagoTramite } from "./tipos";
-
-export async function listarTramitesAction(
-  params: ParametrosListado,
-): Promise<ResultadoListado<Tramite>> {
-  const result = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) =>
-    listarTramites(token, params),
-  );
-  return result.ok
-    ? { ok: true, pagina: result.datos }
-    : { ok: false, mensaje: result.mensaje };
-}
 
 export async function listarTiposTramiteAction(
   filtros:

@@ -5,7 +5,6 @@ import {
   Alert,
   Box,
   Button,
-  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -14,13 +13,9 @@ import {
   DialogTitle,
   Paper,
   Stack,
-  Step,
-  StepLabel,
-  Stepper,
   Typography,
 } from "@mui/material";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
-import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { guardarPasoTransmisionAction } from "@/features/tributaria/transmision/acciones";

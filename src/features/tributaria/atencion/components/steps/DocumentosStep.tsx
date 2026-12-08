@@ -52,16 +52,6 @@ const ESTADOS: RequisitoAtencion["estado_revision"][] = [
   "VERIFICADO",
 ];
 
-const PASOS = [
-  "Solicitud y persona",
-  "Documentos",
-  "Participantes",
-  "Bien / Servicios",
-  "Liquidación",
-  "Pago",
-  "Finalización",
-];
-
 const VERDE_BG = "rgba(46, 125, 50, 0.08)";
 const ROJO_BG = "rgba(211, 47, 47, 0.06)";
 
@@ -81,11 +71,6 @@ function fechaLocal(fecha?: string | null) {
   return Number.isNaN(valor.getTime())
     ? "—"
     : valor.toLocaleDateString("es-BO");
-}
-
-function fechaHora(valor: string) {
-  const fecha = new Date(valor);
-  return Number.isNaN(fecha.getTime()) ? "—" : fecha.toLocaleString("es-BO");
 }
 
 export function DocumentosStep({ transmisionId }: { transmisionId: string }) {
@@ -620,10 +605,6 @@ export function DocumentosStep({ transmisionId }: { transmisionId: string }) {
                             Archivo
                           </TableCell>
                           <TableCell sx={{ fontWeight: 700 }}>Tipo</TableCell>
-                          <TableCell sx={{ fontWeight: 700 }}>Fecha</TableCell>
-                          <TableCell align="right" sx={{ fontWeight: 700 }}>
-                            Acción
-                          </TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
@@ -639,18 +620,6 @@ export function DocumentosStep({ transmisionId }: { transmisionId: string }) {
                               >
                                 {adjunto.mime_type}
                               </Typography>
-                            </TableCell>
-
-                            <TableCell align="right">
-                              <Button
-                                component={Link}
-                                href={`/api/tributaria/adjuntos/${encodeURIComponent(adjunto.id)}/descargar`}
-                                size="small"
-                                startIcon={<DownloadOutlinedIcon />}
-                                sx={{ textTransform: "none" }}
-                              >
-                                Descargar
-                              </Button>
                             </TableCell>
                           </TableRow>
                         ))}

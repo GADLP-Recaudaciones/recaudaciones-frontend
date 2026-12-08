@@ -8,11 +8,9 @@ import {
   Avatar,
   Box,
   Button,
-  Checkbox,
   Chip,
   CircularProgress,
   Divider,
-  FormControlLabel,
   IconButton,
   InputAdornment,
   Paper,
@@ -236,7 +234,7 @@ export function SolicitudTramiteVut() {
         }
 
         const tiposVut = resultadoTipos.tipos.filter(
-          (tipo) => tipo.grupo === "ARANCEL",
+          (tipo) => tipo.grupo === "ARANCEL" && tipo.estado === "ACTIVO",
         );
 
         setTipos(tiposVut);

@@ -189,7 +189,12 @@ export async function resolverDetalleTramiteAction(
         mensaje: "El trámite tributario no tiene una transmisión registrada.",
       };
     }
-    return { ok: true, grupo: "TRIBUTARIO", tramiteId, transmisionId: transmision.id };
+    return {
+      ok: true,
+      grupo: "TRIBUTARIO",
+      tramiteId,
+      transmisionId: transmision.id,
+    };
   }
 
   return { ok: true, grupo: "ARANCEL", tramiteId };

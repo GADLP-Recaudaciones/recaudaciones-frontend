@@ -17,7 +17,6 @@ import {
 } from "@mui/material";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import { useAtencionTributariaWizard } from "../hooks/useAtencionTributariaWizard";
 import { useToastError } from "../hooks/useToastError";
 import type { SubtipoTramiteAtencion } from "../tipos-api";

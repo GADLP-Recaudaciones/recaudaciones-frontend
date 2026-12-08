@@ -8,7 +8,6 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Divider,
   Dialog,
   DialogActions,
   DialogContent,
@@ -777,7 +776,11 @@ export function LiquidacionAtencionVut({
                   slotProps={{ htmlInput: { min: 1, max: 100000, step: 1 } }}
                   value={cantidadNueva}
                   onChange={(event) =>
-                    setCantidadNueva(Number(event.target.value))
+                    setCantidadNueva(
+                      event.target.value === ""
+                        ? ("" as unknown as number)
+                        : Number(event.target.value),
+                    )
                   }
                 />
                 <Button
@@ -856,12 +859,24 @@ export function LiquidacionAtencionVut({
                                 htmlInput: { min: 1, max: 100000, step: 1 },
                               }}
                               value={linea.cantidad}
-                              onChange={(event) =>
-                                cambiarCantidad(
-                                  linea.clave,
-                                  Number(event.target.value),
-                                )
-                              }
+                              onChange={(event) => {
+                                const valor = event.target.value;
+                                if (valor === "") {
+                                  setLineas((actuales) =>
+                                    actuales.map((item) =>
+                                      item.clave === linea.clave
+                                        ? {
+                                            ...item,
+                                            cantidad: "" as unknown as number,
+                                          }
+                                        : item,
+                                    ),
+                                  );
+                                  return;
+                                }
+
+                                cambiarCantidad(linea.clave, Number(valor));
+                              }}
                             />
                           )}
                         </TableCell>

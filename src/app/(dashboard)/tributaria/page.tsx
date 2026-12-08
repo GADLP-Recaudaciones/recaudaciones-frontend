@@ -1,4 +1,3 @@
-
 import { DashboardCardGrid } from "@/common/components/DashboardCardGrid";
 
 import HomeWorkOutlinedIcon from "@mui/icons-material/HomeWorkOutlined";
@@ -56,19 +55,15 @@ const SUBMODULOS: Submodulo[] = [
   {
     href: "/tributaria/transmision",
     titulo: "Transmisiones",
-    descripcion: "Consulte y continúe las transmisiones tributarias registradas.",
+    descripcion:
+      "Consulte y continúe las transmisiones tributarias registradas.",
     icono: <SwapHorizOutlinedIcon fontSize="large" />,
-  },
-  {
-    href: "/tributaria/sujeto-transmision",
-    titulo: "Actuantes de operación",
-    descripcion: "Personas que intervienen en una operación tributaria.",
-    icono: <PeopleAltOutlinedIcon fontSize="large" />,
   },
   {
     href: "/tributaria/requisito-tributario",
     titulo: "Requisitos tributarios",
-    descripcion: "Requisitos documentales configurados para cada tipo de trámite.",
+    descripcion:
+      "Requisitos documentales configurados para cada tipo de trámite.",
     icono: <RuleOutlinedIcon fontSize="large" />,
   },
   {
@@ -76,18 +71,6 @@ const SUBMODULOS: Submodulo[] = [
     titulo: "Calculadora tributaria",
     descripcion: "Simule el impuesto estimado antes de iniciar una atención.",
     icono: <FunctionsOutlinedIcon fontSize="large" />,
-  },
-  {
-    href: "/tributaria/calculo-tributario",
-    titulo: "Cálculos tributarios",
-    descripcion: "Determinación del monto tributario.",
-    icono: <CalculateOutlinedIcon fontSize="large" />,
-  },
-  {
-    href: "/tributaria/tributario-adjunto",
-    titulo: "Adjuntos tributarios",
-    descripcion: "Documentos adjuntos al trámite tributario.",
-    icono: <AttachFileOutlinedIcon fontSize="large" />,
   },
 ];
 

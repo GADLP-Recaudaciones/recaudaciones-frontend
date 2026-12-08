@@ -512,7 +512,6 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
                           <TableCell>Archivo</TableCell>
                           <TableCell>Descripción</TableCell>
                           <TableCell>Fecha</TableCell>
-                          <TableCell align="right">Acción</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
@@ -524,17 +523,6 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
                             <TableCell>{adjunto.descripcion || "—"}</TableCell>
                             <TableCell sx={{ whiteSpace: "nowrap" }}>
                               {fechaHora(adjunto.created_at)}
-                            </TableCell>
-                            <TableCell align="right">
-                              <Button
-                                component={Link}
-                                href={`/api/tramite-vut/adjuntos/${encodeURIComponent(adjunto.id)}/descargar`}
-                                size="small"
-                                startIcon={<DownloadOutlinedIcon />}
-                                sx={{ textTransform: "none" }}
-                              >
-                                Descargar
-                              </Button>
                             </TableCell>
                           </TableRow>
                         ))}

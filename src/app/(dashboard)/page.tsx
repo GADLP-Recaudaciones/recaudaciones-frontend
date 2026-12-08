@@ -33,6 +33,32 @@ const CODIGOS_SEGURIDAD = new Set([
   "UNIDAD_ORGANIZACIONAL",
 ]);
 
+/**
+ * Descripciones por defecto para los módulos operativos. Se usan como
+ * fallback cuando `modulo.descripcion` viene nulo desde la BD, para
+ * evitar mostrar la ruta cruda como texto descriptivo.
+ *
+ * Si en el futuro se cargan descripciones en `seguridad.modulo`, este
+ * mapa queda como respaldo y no rompe nada.
+ */
+const DESCRIPCIONES_POR_DEFECTO: Record<string, string> = {
+  ARANCELES: "Gestión de aranceles generales, tarifas y requisitos.",
+  ARANCEL: "Gestión de aranceles generales, tarifas y requisitos.",
+  CATALOGOS: "Catálogos compartidos, bancos, UFV y calendario.",
+  TRAMITES: "Consulta y administración de trámites registrados.",
+  TRAMITE: "Consulta y administración de trámites registrados.",
+  TRAMITES_ARANCELES:
+    "Atenciones de aranceles, liquidaciones y pagos por expediente.",
+  TRAMITESVUT:
+    "Atenciones de aranceles, liquidaciones y pagos por expediente.",
+  TRAMITE_VUT:
+    "Atenciones de aranceles, liquidaciones y pagos por expediente.",
+  TRIBUTARIA:
+    "Gestión tributaria de inmuebles, muebles y transmisiones.",
+  RECAUDACIONES: "Control de recaudaciones y aplicación de pagos.",
+  TESORERIA: "Tesorería y movimientos financieros.",
+};
+
 function iconoInicio(codigo: string): React.ReactNode {
   switch (codigo.trim().toUpperCase()) {
     case "CATALOGOS":
@@ -52,6 +78,18 @@ function iconoInicio(codigo: string): React.ReactNode {
     default:
       return <DashboardOutlined fontSize="large" />;
   }
+}
+
+function descripcionDeModulo(modulo: {
+  codigo: string;
+  descripcion: string | null;
+}): string {
+  const codigo = modulo.codigo.trim().toUpperCase();
+  return (
+    modulo.descripcion?.trim() ||
+    DESCRIPCIONES_POR_DEFECTO[codigo] ||
+    "Accede a las funcionalidades de este módulo."
+  );
 }
 
 export default async function Home() {
@@ -79,7 +117,7 @@ export default async function Home() {
     ...modulosVisibles.map((modulo) => ({
       href: modulo.ruta,
       title: modulo.nombre,
-      description: modulo.descripcion ?? modulo.ruta,
+      description: descripcionDeModulo(modulo),
       icon: iconoInicio(modulo.codigo),
     })),
     ...(tieneAccesoSeguridad

@@ -14,6 +14,7 @@ type FiltrosTransmision = ParametrosListado & {
   tipo_tramite_id?: string;
   subtipo_tramite_id?: string;
   estado_transmision?: string;
+  tipo_bien?: "INMUEBLE" | "MUEBLE";
 };
 
 export async function listarTransmisionesAction(

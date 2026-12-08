@@ -13,6 +13,7 @@ export interface ParametrosTransmisiones {
   subtipo_tramite_id?: string;
   tipo_tramite_id?: string;
   estado_transmision?: string;
+  tipo_bien?: "INMUEBLE" | "MUEBLE";
 }
 
 /** Lista usando únicamente filtros soportados por QueryTransmisionDto. */
@@ -32,6 +33,7 @@ export function listarTransmisiones(
       subtipo_tramite_id: parametros.subtipo_tramite_id,
       tipo_tramite_id: parametros.tipo_tramite_id,
       estado_transmision: parametros.estado_transmision,
+      tipo_bien: parametros.tipo_bien,
     },
   });
 }

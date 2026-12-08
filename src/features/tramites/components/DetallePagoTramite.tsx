@@ -24,12 +24,6 @@ function fecha(valor: string | null | undefined) {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('es-BO');
 }
 
-function fechaHora(valor: string | null | undefined) {
-  if (!valor) return '—';
-  const d = new Date(valor);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('es-BO');
-}
-
 function dinero(valor: string | number | null | undefined, moneda: string | null | undefined) {
   const n = Number(valor ?? 0);
   if (!Number.isFinite(n)) return '—';
@@ -54,7 +48,8 @@ function Campo({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }
       <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
         {etiqueta}
       </Typography>
-      <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+      {/* Usamos component="div" para evitar el error de hidratación cuando pasamos un Chip */}
+      <Typography component="div" variant="body2" sx={{ overflowWrap: 'anywhere' }}>
         {valor || '—'}
       </Typography>
     </Box>
@@ -78,6 +73,7 @@ function Seccion({
   );
 }
 
+// Mientras no se modifique el backend, leerá los datos si están disponibles
 function nombreTitular(pago: PagoTramiteDetalle) {
   const natural = pago.tramite?.persona_natural;
   const juridica = pago.tramite?.persona_juridica;
@@ -239,40 +235,6 @@ export function DetallePagoTramite({ pago }: { pago: PagoTramiteDetalle }) {
             </Stack>
           </>
         ) : null}
-      </Seccion>
-
-      {/* Verificación */}
-      <Seccion titulo="Verificación">
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0,1fr))' },
-            gap: 2,
-          }}
-        >
-          <Campo etiqueta="Fecha de transacción" valor={fechaHora(pago.fecha_transaccion)} />
-          <Campo etiqueta="Fecha de confirmación" valor={fechaHora(pago.fecha_confirmacion)} />
-          <Campo etiqueta="Verificado por" valor={pago.responsable_verificacion ?? '—'} />
-          <Campo etiqueta="Observación general" valor={pago.observacion ?? '—'} />
-          <Campo etiqueta="Motivo de rechazo" valor={pago.motivo_rechazo ?? '—'} />
-          <Campo etiqueta="Observación de verificación" valor={pago.observacion_verificacion ?? '—'} />
-        </Box>
-      </Seccion>
-
-      {/* Auditoría */}
-      <Seccion titulo="Auditoría">
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0,1fr))' },
-            gap: 2,
-          }}
-        >
-          <Campo etiqueta="Creado por" valor={pago.responsable_creacion ?? '—'} />
-          <Campo etiqueta="Fecha de creación" valor={fechaHora(pago.created_at)} />
-          <Campo etiqueta="Actualizado por" valor={pago.responsable_actualizacion ?? '—'} />
-          <Campo etiqueta="Fecha de actualización" valor={fechaHora(pago.updated_at)} />
-        </Box>
       </Seccion>
 
       {mostrarFlechaArriba ? (

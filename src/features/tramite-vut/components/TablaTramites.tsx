@@ -9,7 +9,9 @@ import {
   Chip,
   IconButton,
   Stack,
+  Tooltip,
   Typography,
+  Paper,
 } from "@mui/material";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import AddCircleOutlineOutlinedIcon from "@mui/icons-material/AddCircleOutlineOutlined";
@@ -20,6 +22,8 @@ import { listarTramitesVutAction } from "../acciones";
 import { FinalizarTramiteVut } from "./FinalizarTramiteVut";
 import type { Tramite } from "../tipos";
 import { RUTAS } from "@/features/seguridad/comun/constantes";
+
+// ... (las funciones pasoTramite, colorEstadoTramite, rutaContinuar y TextoCelda se quedan igual)
 
 function pasoTramite(estado: string) {
   switch (estado) {
@@ -41,7 +45,6 @@ function pasoTramite(estado: string) {
   }
 }
 
-/** Color del chip según el estado del trámite. */
 function colorEstadoTramite(
   estado: string,
 ): "default" | "info" | "warning" | "secondary" | "primary" | "success" {
@@ -93,6 +96,18 @@ function rutaContinuar(tramite: Tramite) {
   }
 }
 
+function TextoCelda({ texto, destacado = false }: { texto: string; destacado?: boolean }) {
+  return (
+    <Stack spacing={0.2} sx={{ width: "100%", minWidth: 0, overflow: "hidden", justifyContent: "center", height: "100%" }}>
+      <Tooltip title={texto} placement="top-start">
+        <Typography variant="body2" noWrap sx={{ fontWeight: destacado ? 700 : 400, lineHeight: 1.35 }}>
+          {texto || "—"}
+        </Typography>
+      </Tooltip>
+    </Stack>
+  );
+}
+
 export function TablaTramites() {
   const cargar = useCallback(
     (params: ParametrosListado) => listarTramitesVutAction(params),
@@ -112,13 +127,17 @@ export function TablaTramites() {
         headerName: "N.º trámite",
         minWidth: 155,
         flex: 0.8,
+        renderCell: ({ value }) => <TextoCelda texto={String(value ?? "—")} destacado />,
       },
       {
         field: "tipo_tramite",
         headerName: "Tipo de atención",
         minWidth: 190,
-        flex: 1,
+        flex: 1.2,
         valueGetter: (_value, row) => row.tipo_tramite?.nombre ?? "—",
+        renderCell: ({ value }) => (
+          <TextoCelda texto={String(value ?? "—")} destacado />
+        ),
       },
       {
         field: "titular",
@@ -126,6 +145,9 @@ export function TablaTramites() {
         minWidth: 220,
         flex: 1.2,
         valueGetter: (_value, row) => row.titular?.nombre ?? "—",
+        renderCell: ({ value }) => (
+          <TextoCelda texto={String(value ?? "—")} destacado />
+        ),
       },
       {
         field: "documento",
@@ -139,6 +161,7 @@ export function TablaTramites() {
         minWidth: 160,
         renderCell: ({ value }) => {
           if (!value) return "—";
+          return new Date(`${String(value)}T12:00:00`).toLocaleDateString("es-BO");
         },
       },
       {
@@ -162,6 +185,7 @@ export function TablaTramites() {
                 ? "filled"
                 : "outlined"
             }
+            sx={{ fontWeight: 600 }}
           />
         ),
       },
@@ -187,10 +211,10 @@ export function TablaTramites() {
           <Typography
             variant="body2"
             color={row.observaciones?.trim() ? "text.primary" : "text.disabled"}
+            noWrap
+            sx={{ width: "100%" }}
           >
-            {row.observaciones?.trim()
-              ? row.observaciones
-              : "Sin observaciones"}
+            {row.observaciones?.trim() ? row.observaciones : "Sin observaciones"}
           </Typography>
         ),
       },
@@ -201,13 +225,14 @@ export function TablaTramites() {
         sortable: false,
         filterable: false,
         renderCell: ({ row }) => (
-          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", height: "100%" }}>
             {row.estado_tramite !== "FINALIZADO" ? (
               <Button
                 component={Link}
                 href={rutaContinuar(row)}
                 size="small"
                 variant="outlined"
+                sx={{ fontWeight: 650 }}
               >
                 Continuar
               </Button>

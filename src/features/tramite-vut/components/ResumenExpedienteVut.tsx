@@ -8,8 +8,12 @@ import {
   Button,
   Chip,
   CircularProgress,
+  Dialog,
+  DialogContent,
+  DialogTitle,
   Divider,
   Fab,
+  IconButton,
   Paper,
   Stack,
   Table,
@@ -22,10 +26,11 @@ import {
 } from '@mui/material';
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
 import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import RadioButtonUncheckedOutlinedIcon from '@mui/icons-material/RadioButtonUncheckedOutlined';
-import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
+import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
+import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import type {
   AtencionPagoResumen,
   AtencionResumenTramite,
@@ -35,24 +40,6 @@ import type {
 import { listarAtencionesVutAction, obtenerResumenPersonasTramiteAction } from '../acciones';
 import { PersonasTramiteVut } from './PersonasTramiteVut';
 import { AcordeonRecurso } from '@/features/aranceles/comun/components/AcordeonRecursoArancel';
-
-const PASOS = [
-  { clave: 'REGISTRADO', etiqueta: 'Solicitud y persona', ruta: '' },
-  { clave: 'DOCUMENTOS', etiqueta: 'Documentos', ruta: '' },
-  { clave: 'LIQUIDACION', etiqueta: 'Liquidación', ruta: '/liquidacion' },
-  { clave: 'PAGO', etiqueta: 'Pago', ruta: '/pago' },
-  { clave: 'FINALIZACION', etiqueta: 'Finalización', ruta: '/finalizacion' },
-] as const;
-
-const ORDEN_ESTADO: Record<string, number> = {
-  REGISTRADO: 0,
-  DOCUMENTOS: 1,
-  LIQUIDACION: 2,
-  PAGO: 3,
-  FINALIZACION: 4,
-  CONCLUIDO: 5,
-  FINALIZADO: 5,
-};
 
 function Campo({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }) {
   return (
@@ -126,8 +113,10 @@ interface ItemAcordeonAtencion {
 
 function TablaDetallesLiquidacion({
   atencion,
+  onImprimir,
 }: {
   atencion: AtencionResumenTramite;
+  onImprimir: (ingresoId: string) => void;
 }) {
   if (!atencion.liquidacion) {
     return (
@@ -148,23 +137,22 @@ function TablaDetallesLiquidacion({
           <Typography sx={{ fontWeight: 700 }}>
             Liquidación {liquidacion.nro_liquidacion}
           </Typography>
-          <Chip
-            size="small"
-            label={liquidacion.estado_liquidacion}
-            color={
-              ['PAGADO', 'CONCLUIDO'].includes(liquidacion.estado_liquidacion)
-                ? 'success'
-                : 'warning'
-            }
-          />
         </Stack>
-        <Stack direction="row" spacing={2}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
           <Typography variant="caption" color="text.secondary">
             Fecha: {fecha(liquidacion.fecha)}
           </Typography>
           <Typography variant="caption" color="text.secondary">
             Total: Bs {moneda(liquidacion.monto_total)}
           </Typography>
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<PrintOutlinedIcon />}
+            onClick={() => onImprimir(atencion.ingreso_tramite_id)}
+          >
+            Imprimir
+          </Button>
         </Stack>
       </Stack>
       <Table size="small" aria-label={`Detalles de la liquidación ${liquidacion.nro_liquidacion}`}>
@@ -206,11 +194,6 @@ function TablaDetallesLiquidacion({
           )}
         </TableBody>
       </Table>
-      {liquidacion.observacion ? (
-        <Alert severity="info" sx={{ mt: 1 }}>
-          {liquidacion.observacion}
-        </Alert>
-      ) : null}
     </Box>
   );
 }
@@ -271,64 +254,12 @@ function TablaPagosAtencion({ pagos }: { pagos: AtencionPagoResumen[] }) {
   );
 }
 
-/** Bloque informativo del avance del trámite. Sin botones (solo lectura). */
-function AvanceExpedienteInformativo({ estadoTramite }: { estadoTramite: string }) {
-  const estadoActual = ORDEN_ESTADO[estadoTramite] ?? 0;
-  return (
-    <Box>
-      <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-        Avance del expediente
-      </Typography>
-      <Stack spacing={1}>
-        {PASOS.map((paso, index) => {
-          const completado = index < estadoActual;
-          const actual = index === estadoActual;
-          return (
-            <Stack
-              key={paso.clave}
-              direction={{ xs: 'column', sm: 'row' }}
-              sx={{
-                alignItems: { sm: 'center' },
-                justifyContent: 'space-between',
-                gap: 1,
-                p: 1.25,
-                borderRadius: 1,
-                border: '1px solid',
-                borderColor: actual ? 'primary.main' : 'divider',
-                bgcolor: actual ? 'action.selected' : 'transparent',
-              }}
-            >
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                {completado ? (
-                  <CheckCircleOutlineOutlinedIcon fontSize="small" color="success" />
-                ) : (
-                  <RadioButtonUncheckedOutlinedIcon
-                    fontSize="small"
-                    color={actual ? 'primary' : 'disabled'}
-                  />
-                )}
-                <Typography sx={{ fontWeight: actual ? 700 : 500 }}>
-                  {index + 1}. {paso.etiqueta}
-                </Typography>
-                {actual ? <Chip size="small" label="En curso" color="primary" /> : null}
-                {completado ? (
-                  <Chip size="small" label="Completado" color="success" variant="outlined" />
-                ) : null}
-              </Stack>
-            </Stack>
-          );
-        })}
-      </Stack>
-    </Box>
-  );
-}
-
 function ContenidoAtencion({
   atencion,
-  estadoTramite,
+  onImprimir,
 }: {
   atencion: AtencionResumenTramite;
-  estadoTramite: string;
+  onImprimir: (ingresoId: string) => void;
 }) {
   return (
     <Stack spacing={2}>
@@ -353,22 +284,17 @@ function ContenidoAtencion({
 
       <Divider />
 
-      <TablaDetallesLiquidacion atencion={atencion} />
+      <TablaDetallesLiquidacion atencion={atencion} onImprimir={onImprimir} />
 
       <Divider />
 
       <TablaPagosAtencion pagos={atencion.pagos} />
-
-      <Divider />
-
-      <AvanceExpedienteInformativo estadoTramite={estadoTramite} />
     </Stack>
   );
 }
 
 export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
   const { tramite, requisitos } = atencion;
-  const base = `/tramite-aranceles/expedientes/${encodeURIComponent(tramite.id)}`;
   const verificados = requisitos.filter(
     (r: AtencionVut['requisitos'][number]) => r.estado_revision === 'VERIFICADO',
   ).length;
@@ -378,6 +304,9 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
   const [errorAtenciones, setErrorAtenciones] = useState('');
   const [titularNombre, setTitularNombre] = useState<string | null>(null);
   const [mostrarFlechaArriba, setMostrarFlechaArriba] = useState(false);
+  
+  // Estado para el modal de impresión
+  const [ingresoAImprimir, setIngresoAImprimir] = useState<string | null>(null);
 
   useEffect(() => {
     let vigente = true;
@@ -399,7 +328,6 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
 
   useEffect(() => {
     let vigente = true;
-    // Si el TramiteResponse ya trae el titular, no hacemos la llamada extra.
     if (tramite.titular?.nombre || tramite.persona) {
       setTitularNombre(tramite.titular?.nombre ?? tramite.persona ?? null);
       return;
@@ -442,8 +370,6 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
     [atenciones],
   );
 
-  // Mostrar el bloque de "Servicio consultado" solo si hay UNA atención
-  // (si hay varias, la información ya se ve dentro del acordeón).
   const mostrarServicioConsultado = atenciones.length <= 1;
 
   return (
@@ -532,7 +458,7 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
         </Box>
       </Paper>
 
-      {/* Servicio consultado (solo si hay una única atención, si no es redundante) */}
+      {/* Servicio consultado (solo si hay una única atención) */}
       {mostrarServicioConsultado ? (
         <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
           <Typography variant="h6" sx={{ fontWeight: 700, mb: 1.5 }}>
@@ -631,7 +557,7 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
               renderContenido={(item) => (
                 <ContenidoAtencion
                   atencion={item.atencion}
-                  estadoTramite={tramite.estado_tramite}
+                  onImprimir={(id) => setIngresoAImprimir(id)}
                 />
               )}
             />
@@ -676,6 +602,48 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
           </Fab>
         </Tooltip>
       ) : null}
+
+      {/* Modal de Impresión de la Proforma */}
+      <Dialog
+        open={Boolean(ingresoAImprimir)}
+        onClose={() => setIngresoAImprimir(null)}
+        fullWidth
+        maxWidth="lg"
+        slotProps={{ paper: { sx: { height: { xs: "92vh", md: "90vh" } } } }}
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
+          }}
+        >
+          Vista previa de liquidación
+          <IconButton
+            aria-label="Cerrar vista previa"
+            onClick={() => setIngresoAImprimir(null)}
+          >
+            <CloseOutlinedIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 0, overflow: "hidden" }}>
+          {ingresoAImprimir && (
+            <Box
+              component="iframe"
+              title="Vista previa de liquidación"
+              src={`/api/tramite-vut/ingresos/${encodeURIComponent(ingresoAImprimir)}/liquidacion/impresion`}
+              sx={{
+                width: "100%",
+                height: "100%",
+                minHeight: 500,
+                border: 0,
+                display: "block",
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </Stack>
   );
 }

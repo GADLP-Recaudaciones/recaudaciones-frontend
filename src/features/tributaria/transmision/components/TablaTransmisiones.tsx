@@ -2,7 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Alert, Box, Button, Chip, CircularProgress, IconButton, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from "@mui/material";
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  IconButton,
+  MenuItem,
+  Paper,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import type { ChipProps } from "@mui/material/Chip";
@@ -11,12 +24,19 @@ import { DataTable } from "@/common/components/DataTable";
 import { useListadoSeguridad } from "@/features/seguridad/comun/hooks/useListadoSeguridad";
 import type { ParametrosListado } from "@/features/seguridad/comun/tipos";
 import { PASOS_ATENCION } from "@/features/tributaria/atencion/tipos";
-import { listarSubtiposTramiteAtencionAction, listarTiposTramiteAtencionAction } from "@/features/tributaria/atencion/acciones";
-import type { SubtipoTramiteAtencion, TipoTramiteAtencion } from "@/features/tributaria/atencion/tipos-api";
+import {
+  listarSubtiposTramiteAtencionAction,
+  listarTiposTramiteAtencionAction,
+} from "@/features/tributaria/atencion/acciones";
+import type {
+  SubtipoTramiteAtencion,
+  TipoTramiteAtencion,
+} from "@/features/tributaria/atencion/tipos-api";
 import { listarTransmisionesAction } from "../acciones";
 import type { Transmision } from "../tipos";
 
 type ColorEstado = NonNullable<ChipProps["color"]>;
+type TipoBienFiltro = "" | "INMUEBLE" | "MUEBLE";
 
 function normalizar(valor: string | null | undefined): string {
   return valor?.trim().toUpperCase().replace(/[\s-]+/g, "_") ?? "";
@@ -63,9 +83,48 @@ function TextoCelda({ texto, destacado = false }: { texto: string; destacado?: b
   );
 }
 
+/** Determina si una transmisión es de inmueble o mueble. */
+function tipoBienDe(row: Transmision): "INMUEBLE" | "MUEBLE" | null {
+  if (row.inmueble_id || row.inmueble_datos) return "INMUEBLE";
+  if (row.mueble_id || row.mueble_datos) return "MUEBLE";
+  return null;
+}
+
+/** Fila principal del bien (dirección / marca + modelo / descripción). */
+function descripcionBien(row: Transmision): string {
+  if (row.inmueble_datos) {
+    const d = row.inmueble_datos;
+    return d.direccion || `Inmueble ${d.numero_inmueble}` || "Inmueble registrado";
+  }
+  if (row.mueble_datos) {
+    const d = row.mueble_datos;
+    const marcaModelo = [d.marca, d.modelo].filter(Boolean).join(" ");
+    return marcaModelo || d.descripcion || d.tipo_bien || `Mueble ${d.numero_mueble}`;
+  }
+  return "Pendiente de registro";
+}
+
+/** Identificador secundario (catastro / placa / matrícula). */
+function identificadorBien(row: Transmision): string {
+  if (row.inmueble_datos) {
+    const d = row.inmueble_datos;
+    if (d.codigo_catastral) return `Catastro ${d.codigo_catastral}`;
+    if (d.folio_real) return `Folio ${d.folio_real}`;
+    return "Sin catastro";
+  }
+  if (row.mueble_datos) {
+    const d = row.mueble_datos;
+    if (d.placa) return `Placa ${d.placa}`;
+    if (d.matricula) return `Matrícula ${d.matricula}`;
+    return "Sin placa / matrícula";
+  }
+  return "—";
+}
+
 export function TablaTransmisiones() {
   const [tipoTramiteId, setTipoTramiteId] = useState("");
   const [subtipoTramiteId, setSubtipoTramiteId] = useState("");
+  const [tipoBien, setTipoBien] = useState<TipoBienFiltro>("");
   const [tipos, setTipos] = useState<TipoTramiteAtencion[]>([]);
   const [subtipos, setSubtipos] = useState<SubtipoTramiteAtencion[]>([]);
   const [cargandoTipos, setCargandoTipos] = useState(true);
@@ -74,17 +133,21 @@ export function TablaTransmisiones() {
 
   useEffect(() => {
     let vigente = true;
-    void listarTiposTramiteAtencionAction().then((resultado) => {
-      if (!vigente) return;
-      if (resultado.ok) setTipos(resultado.opciones);
-      else setErrorCatalogos(resultado.mensaje);
-      setCargandoTipos(false);
-    }).catch(() => {
-      if (!vigente) return;
-      setErrorCatalogos("No se pudieron cargar los tipos de trámite.");
-      setCargandoTipos(false);
-    });
-    return () => { vigente = false; };
+    void listarTiposTramiteAtencionAction()
+      .then((resultado) => {
+        if (!vigente) return;
+        if (resultado.ok) setTipos(resultado.opciones);
+        else setErrorCatalogos(resultado.mensaje);
+        setCargandoTipos(false);
+      })
+      .catch(() => {
+        if (!vigente) return;
+        setErrorCatalogos("No se pudieron cargar los tipos de trámite.");
+        setCargandoTipos(false);
+      });
+    return () => {
+      vigente = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -96,31 +159,38 @@ export function TablaTransmisiones() {
     }
     let vigente = true;
     setCargandoSubtipos(true);
-    void listarSubtiposTramiteAtencionAction(tipoTramiteId).then((resultado) => {
-      if (!vigente) return;
-      if (resultado.ok) setSubtipos(resultado.opciones);
-      else {
+    void listarSubtiposTramiteAtencionAction(tipoTramiteId)
+      .then((resultado) => {
+        if (!vigente) return;
+        if (resultado.ok) setSubtipos(resultado.opciones);
+        else {
+          setSubtipos([]);
+          setErrorCatalogos(resultado.mensaje);
+        }
+        setCargandoSubtipos(false);
+      })
+      .catch(() => {
+        if (!vigente) return;
         setSubtipos([]);
-        setErrorCatalogos(resultado.mensaje);
-      }
-      setCargandoSubtipos(false);
-    }).catch(() => {
-      if (!vigente) return;
-      setSubtipos([]);
-      setErrorCatalogos("No se pudieron cargar los subtipos del trámite.");
-      setCargandoSubtipos(false);
-    });
-    return () => { vigente = false; };
+        setErrorCatalogos("No se pudieron cargar los subtipos del trámite.");
+        setCargandoSubtipos(false);
+      });
+    return () => {
+      vigente = false;
+    };
   }, [tipoTramiteId]);
 
   const cargar = useMemo(
-    () => (parametros: ParametrosListado) => listarTransmisionesAction({
-      ...parametros,
-      tipo_tramite_id: tipoTramiteId || undefined,
-      subtipo_tramite_id: subtipoTramiteId || undefined,
-    }),
-    [tipoTramiteId, subtipoTramiteId],
+    () => (parametros: ParametrosListado) =>
+      listarTransmisionesAction({
+        ...parametros,
+        tipo_tramite_id: tipoTramiteId || undefined,
+        subtipo_tramite_id: subtipoTramiteId || undefined,
+        tipo_bien: tipoBien || undefined,
+      }),
+    [tipoTramiteId, subtipoTramiteId, tipoBien],
   );
+
   const listado = useListadoSeguridad<Transmision>(cargar, {
     limit: 10,
     sortBy: "createdAt",
@@ -166,25 +236,54 @@ export function TablaTransmisiones() {
         renderCell: ({ value }) => <TextoCelda texto={String(value ?? "—")} />,
       },
       {
-        field: "bien",
+        field: "tipo_bien",
+        headerName: "Tipo de bien",
+        minWidth: 120,
+        flex: 0.75,
+        valueGetter: (_value, row) => tipoBienDe(row),
+        renderCell: ({ row }) => {
+          const tipo = tipoBienDe(row);
+          if (!tipo) {
+            return (
+              <Chip
+                size="small"
+                variant="outlined"
+                label="Pendiente"
+                color="default"
+                sx={{ fontWeight: 600 }}
+              />
+            );
+          }
+          return (
+            <Chip
+              size="small"
+              label={tipo === "INMUEBLE" ? "Inmueble" : "Mueble"}
+              color={tipo === "INMUEBLE" ? "primary" : "success"}
+              sx={{ fontWeight: 600 }}
+            />
+          );
+        },
+      },
+      {
+        field: "bien_descripcion",
         headerName: "Bien asociado",
-        minWidth: 175,
-        flex: 1,
-        valueGetter: (_value, row) => row.bien_descripcion || (row.inmueble_id ? "Inmueble registrado" : row.mueble_id ? "Mueble registrado" : "Pendiente de registro"),
-        renderCell: ({ value }) => <TextoCelda texto={String(value ?? "Pendiente de registro")} />,
+        minWidth: 220,
+        flex: 1.3,
+        valueGetter: (_value, row) => descripcionBien(row),
+        renderCell: ({ row }) => (
+          <Stack spacing={0.2} sx={{ width: "100%", minWidth: 0, overflow: "hidden" }}>
+            <TextoCelda texto={descripcionBien(row)} destacado />
+            <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.2 }}>
+              {identificadorBien(row)}
+            </Typography>
+          </Stack>
+        ),
       },
       {
         field: "fecha_ingreso",
         headerName: "Recepción",
         minWidth: 120,
         flex: 0.75,
-        valueFormatter: (value) => fechaCorta(value ? String(value) : null),
-      },
-      {
-        field: "fecha_hecho_generador",
-        headerName: "Hecho generador",
-        minWidth: 125,
-        flex: 0.8,
         valueFormatter: (value) => fechaCorta(value ? String(value) : null),
       },
       {
@@ -217,7 +316,12 @@ export function TablaTransmisiones() {
         renderCell: ({ row }) => (
           <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
             <Tooltip title="Ver detalle completo">
-              <IconButton component={Link} href={`/tributaria/transmision/${encodeURIComponent(row.id)}`} size="small" aria-label={`Ver detalle del trámite ${row.nro_tramite ?? ""}`}>
+              <IconButton
+                component={Link}
+                href={`/tributaria/transmision/${encodeURIComponent(row.id)}`}
+                size="small"
+                aria-label={`Ver detalle del trámite ${row.nro_tramite ?? ""}`}
+              >
                 <VisibilityOutlinedIcon fontSize="small" />
               </IconButton>
             </Tooltip>
@@ -247,7 +351,7 @@ export function TablaTransmisiones() {
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" }, mb: 1.5 }}>
           <Box sx={{ flex: 1 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Filtros de trámite</Typography>
-            <Typography variant="body2" color="text.secondary">Seleccione un tipo para filtrar y, si lo necesita, precise el subtipo.</Typography>
+            <Typography variant="body2" color="text.secondary">Seleccione un tipo para filtrar y, si lo necesita, precise el subtipo o el tipo de bien.</Typography>
           </Box>
           {cargandoTipos ? <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}><CircularProgress size={18} /><Typography variant="body2">Cargando catálogos…</Typography></Stack> : null}
           <Tooltip title="Restablecer filtros y búsqueda">
@@ -258,9 +362,10 @@ export function TablaTransmisiones() {
                 onClick={() => {
                   setTipoTramiteId("");
                   setSubtipoTramiteId("");
+                  setTipoBien("");
                   listado.limpiarFiltrosYRecargar();
                 }}
-                disabled={!tipoTramiteId && !subtipoTramiteId && !listado.busqueda.trim() && listado.parametros.page === 1}
+                disabled={!tipoTramiteId && !subtipoTramiteId && !tipoBien && !listado.busqueda.trim() && listado.parametros.page === 1}
                 sx={{ border: 1, borderColor: "divider" }}
               >
                 <RestartAltIcon />
@@ -268,24 +373,63 @@ export function TablaTransmisiones() {
             </span>
           </Tooltip>
         </Stack>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
-          <TextField select label="Tipo de trámite" size="small" value={tipoTramiteId} onChange={(event) => {
-            const id = event.target.value;
-            setTipoTramiteId(id);
-            setSubtipoTramiteId("");
-            listado.actualizarFiltro("tipo_tramite_id", id || undefined);
-            listado.actualizarFiltro("subtipo_tramite_id", undefined);
-          }} disabled={cargandoTipos}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" },
+            gap: 1.5,
+          }}
+        >
+          <TextField
+            select
+            label="Tipo de trámite"
+            size="small"
+            value={tipoTramiteId}
+            onChange={(event) => {
+              const id = event.target.value;
+              setTipoTramiteId(id);
+              setSubtipoTramiteId("");
+              listado.actualizarFiltro("tipo_tramite_id", id || undefined);
+              listado.actualizarFiltro("subtipo_tramite_id", undefined);
+            }}
+            disabled={cargandoTipos}
+          >
             <MenuItem value="">Todos los tipos</MenuItem>
-            {tipos.map((tipo) => <MenuItem key={tipo.id} value={tipo.id}>{tipo.nombre}</MenuItem>)}
+            {tipos.map((tipo) => (
+              <MenuItem key={tipo.id} value={tipo.id}>{tipo.nombre}</MenuItem>
+            ))}
           </TextField>
-          <TextField select label="Subtipo de trámite" size="small" value={subtipoTramiteId} disabled={!tipoTramiteId || cargandoSubtipos} onChange={(event) => {
-            const id = event.target.value;
-            setSubtipoTramiteId(id);
-            listado.actualizarFiltro("subtipo_tramite_id", id || undefined);
-          }}>
+          <TextField
+            select
+            label="Subtipo de trámite"
+            size="small"
+            value={subtipoTramiteId}
+            disabled={!tipoTramiteId || cargandoSubtipos}
+            onChange={(event) => {
+              const id = event.target.value;
+              setSubtipoTramiteId(id);
+              listado.actualizarFiltro("subtipo_tramite_id", id || undefined);
+            }}
+          >
             <MenuItem value="">Todos los subtipos</MenuItem>
-            {subtipos.map((subtipo) => <MenuItem key={subtipo.id} value={subtipo.id}>{subtipo.nombre}</MenuItem>)}
+            {subtipos.map((subtipo) => (
+              <MenuItem key={subtipo.id} value={subtipo.id}>{subtipo.nombre}</MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            label="Tipo de bien"
+            size="small"
+            value={tipoBien}
+            onChange={(event) => {
+              const valor = event.target.value as TipoBienFiltro;
+              setTipoBien(valor);
+              listado.actualizarFiltro("tipo_bien", valor || undefined);
+            }}
+          >
+            <MenuItem value="">Todos los bienes</MenuItem>
+            <MenuItem value="INMUEBLE">Inmuebles</MenuItem>
+            <MenuItem value="MUEBLE">Muebles</MenuItem>
           </TextField>
         </Box>
       </Paper>

@@ -3,20 +3,16 @@
 import { useCallback, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { GridColDef } from '@mui/x-data-grid';
-import { Alert, Chip, IconButton, MenuItem, TextField } from '@mui/material';
+import { Alert, Chip, IconButton, MenuItem, TextField, InputAdornment, Typography, Tooltip, Stack } from '@mui/material';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
+import SearchIcon from '@mui/icons-material/Search';
 import { DataTable } from '@/common/components/DataTable';
-import { RUTAS } from '@/features/seguridad/comun/constantes';
 import { useListadoSeguridad } from '@/features/seguridad/comun/hooks/useListadoSeguridad';
 import type { ParametrosListado } from '@/features/seguridad/comun/tipos';
 import { listarPagosTramitesAction } from '../acciones';
 import type { PagoTramite } from '../tipos';
 
-const ESTADOS_PAGO = [
-  'PENDIENTE',
-  'PAGADO',
-] as const;
-
+const ESTADOS_PAGO = ['PENDIENTE', 'PAGADO'] as const;
 const GRUPOS = ['TODOS', 'ARANCEL', 'TRIBUTARIO'] as const;
 
 function colorEstado(estado: string): 'success' | 'warning' | 'error' | 'default' {
@@ -38,6 +34,20 @@ function fechaCorta(valor: string | Date | null | undefined) {
   if (!valor) return '—';
   const d = typeof valor === 'string' ? new Date(`${valor}T12:00:00`) : valor;
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('es-BO');
+}
+
+function TextoCelda({ texto, destacado = false }: { texto: string; destacado?: boolean }) {
+  return (
+    <Tooltip title={texto} placement="top-start">
+      <Typography
+        variant="body2"
+        noWrap
+        sx={{ width: "100%", minWidth: 0, fontWeight: destacado ? 700 : 400, lineHeight: 1.35 }}
+      >
+        {texto}
+      </Typography>
+    </Tooltip>
+  );
 }
 
 export function TablaPagos() {
@@ -77,6 +87,7 @@ export function TablaPagos() {
       minWidth: 160,
       flex: 0.8,
       valueGetter: (_value, row) => row.tramite?.nro_tramite ?? '—',
+      renderCell: ({ value }) => <TextoCelda texto={String(value ?? '—')} destacado />,
     },
     {
       field: 'tipo_tramite',
@@ -87,6 +98,7 @@ export function TablaPagos() {
         const tipo = row.tramite?.tipo_tramite;
         return tipo ? `${tipo.nombre} (${tipo.grupo})` : '—';
       },
+      renderCell: ({ value }) => <TextoCelda texto={String(value ?? '—')} />,
     },
     {
       field: 'nro_comprobante',
@@ -94,6 +106,7 @@ export function TablaPagos() {
       minWidth: 160,
       flex: 0.8,
       valueGetter: (_value, row) => row.nro_comprobante ?? row.referencia_pago ?? '—',
+      renderCell: ({ value }) => <TextoCelda texto={String(value ?? '—')} destacado />,
     },
     {
       field: 'tipo_pago',
@@ -109,6 +122,7 @@ export function TablaPagos() {
       align: 'right',
       headerAlign: 'right',
       valueGetter: (_value, row) => monto(row.monto, row.moneda),
+      renderCell: ({ value }) => <TextoCelda texto={String(value ?? '—')} destacado />,
     },
     {
       field: 'estado_pago',
@@ -116,7 +130,7 @@ export function TablaPagos() {
       minWidth: 140,
       flex: 0.6,
       renderCell: ({ row }) => (
-        <Chip size="small" label={row.estado_pago} color={colorEstado(row.estado_pago)} />
+        <Chip size="small" label={row.estado_pago} color={colorEstado(row.estado_pago)} sx={{ fontWeight: 600 }} />
       ),
     },
     {

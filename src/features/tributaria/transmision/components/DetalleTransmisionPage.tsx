@@ -167,11 +167,7 @@ export function DetalleTransmisionPage({ transmisionId }: { transmisionId: strin
     <>
     <Stack spacing={2}>
       <Paper variant="outlined" sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderRadius: 2 }}>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
-          <Box>
-            <Typography variant="h5" sx={{ fontWeight: 750 }}>Detalle de transmisión</Typography>
-            <Typography variant="body2" color="text.secondary">Consulta integral del expediente, sus participantes, documentos, liquidación y pago.</Typography>
-          </Box>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "flex-end", alignItems: { sm: "center" } }}>
           <Button component={Link} href="/tributaria/transmision" variant="outlined" startIcon={<ArrowBackOutlinedIcon />}>Volver al listado</Button>
         </Stack>
       </Paper>

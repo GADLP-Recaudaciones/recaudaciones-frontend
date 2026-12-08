@@ -73,6 +73,18 @@ function esContextoValido(valor: unknown): valor is ContextoSesion {
       );
     });
 
+  const rolActivoValido =
+    datos.rol_activo_id === undefined ||
+    datos.rol_activo_id === null ||
+    (typeof datos.rol_activo_id === "string" &&
+      Array.isArray(datos.roles) &&
+      datos.roles.some(
+        (rol) =>
+          typeof rol === "object" &&
+          rol !== null &&
+          (rol as Record<string, unknown>).id === datos.rol_activo_id,
+      ));
+
   const permisosValidos =
     Array.isArray(datos.permisos) &&
     datos.permisos.every((permiso) => typeof permiso === "string");
@@ -92,6 +104,7 @@ function esContextoValido(valor: unknown): valor is ContextoSesion {
 
   return (
     rolesValidos &&
+    rolActivoValido &&
     permisosValidos &&
     modulosValidos &&
     (datos.sesion_id === null || typeof datos.sesion_id === "string") &&
@@ -144,7 +157,11 @@ async function verificarContexto(
     const contexto = valorContexto;
     if (!esContextoValido(contexto)) return null;
     if (new Date(contexto.expira_en).getTime() <= Date.now()) return null;
-    return contexto;
+    return {
+      ...contexto,
+      rol_activo_id:
+        contexto.rol_activo_id ?? contexto.roles[0]?.id ?? null,
+    };
   } catch {
     return null;
   }
@@ -234,6 +251,7 @@ export async function borrarSesion(): Promise<void> {
 export function construirContexto(datos: {
   usuario: UsuarioSesion;
   roles: RolSesion[];
+  rolActivoId: string | null;
   permisos: string[];
   modulos: ModuloNavegacion[];
   sesionId: string | null;
@@ -243,6 +261,7 @@ export function construirContexto(datos: {
     v: 1,
     usuario: datos.usuario,
     roles: datos.roles,
+    rol_activo_id: datos.rolActivoId,
     permisos: datos.permisos,
     modulos: datos.modulos,
     sesion_id: datos.sesionId,

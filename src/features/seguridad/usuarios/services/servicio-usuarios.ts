@@ -144,6 +144,18 @@ export async function desactivarRolesDeUsuario(
   );
 }
 
+/** Reemplaza en una sola operación el conjunto completo de roles del usuario. */
+export async function reemplazarRolesDeUsuario(
+  token: string,
+  usuarioId: string,
+  roles: string[],
+): Promise<{ message: string }> {
+  return solicitar<{ message: string }>(
+    `/usuario-rol/usuario/${encodeURIComponent(usuarioId)}/roles`,
+    { method: "PUT", token, body: { roles } },
+  );
+}
+
 /**
  * Unidades organizacionales del usuario (relación N:N).
  *

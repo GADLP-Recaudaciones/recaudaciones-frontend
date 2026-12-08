@@ -3,7 +3,6 @@
 import { createContext, useContext, useMemo } from "react";
 import type { ContextoSesion } from "../tipos";
 import {
-  descripcionRoles,
   inicialesUsuario,
   nombreCompleto,
   puedeAlguno,
@@ -26,6 +25,8 @@ interface ValorSesion {
   nombre: string;
   iniciales: string;
   rolesTexto: string;
+  rolActivo: ContextoSesion["roles"][number] | null;
+  rolActivoId: string | null;
   esSuperusuario: boolean;
   puede: (codigoPermiso: string) => boolean;
   puedeAlguno: (codigos: readonly string[]) => boolean;
@@ -47,7 +48,12 @@ export function SessionProvider({
       usuario: contexto.usuario,
       nombre: nombreCompleto(contexto.usuario),
       iniciales: inicialesUsuario(contexto.usuario),
-      rolesTexto: descripcionRoles(contexto.roles),
+      rolActivo:
+        contexto.roles.find((rol) => rol.id === contexto.rol_activo_id) ?? null,
+      rolActivoId: contexto.rol_activo_id,
+      rolesTexto:
+        contexto.roles.find((rol) => rol.id === contexto.rol_activo_id)
+          ?.descripcion ?? "Sin roles asignados",
       esSuperusuario: contexto.permisos.includes("*"),
       puede: (codigoPermiso) => puedePermiso(contexto, codigoPermiso),
       puedeAlguno: (codigos) => puedeAlguno(contexto, codigos),

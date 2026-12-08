@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import ChevronLeft from "@mui/icons-material/ChevronLeft";
 import ChevronRight from "@mui/icons-material/ChevronRight";
+import ExpandMore from "@mui/icons-material/ExpandMore";
 import HomeRounded from "@mui/icons-material/HomeRounded";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import MenuRounded from "@mui/icons-material/MenuRounded";
+import AccountCircleOutlined from "@mui/icons-material/AccountCircleOutlined";
 import {
   AccountBalanceOutlined,
   AdminPanelSettingsOutlined,
@@ -21,15 +23,22 @@ import {
 } from "@mui/icons-material";
 import {
   AppBar,
+  Alert,
   Avatar,
   Box,
+  Button,
+  CircularProgress,
   Divider,
   Drawer,
+  FormControlLabel,
   IconButton,
   List,
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Menu,
+  Radio,
+  RadioGroup,
   Stack,
   Toolbar,
   Tooltip,
@@ -39,7 +48,10 @@ import {
 } from "@mui/material";
 import type { ModuloNavegacion } from "@/features/seguridad/modulos/tipos";
 import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
-import { cerrarSesionAction } from "@/features/seguridad/auth/acciones";
+import {
+  cambiarRolActivoAction,
+  cerrarSesionAction,
+} from "@/features/seguridad/auth/acciones";
 import { esModuloDeMenu } from "@/features/seguridad/comun/constantes";
 
 const expandedWidth = 272;
@@ -105,12 +117,35 @@ export function ApplicationShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("md"));
   const sesion = useSession();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [cuentaAnchor, setCuentaAnchor] = useState<HTMLElement | null>(null);
+  const [cambiandoRol, setCambiandoRol] = useState(false);
+  const [errorCambioRol, setErrorCambioRol] = useState<string | null>(null);
   const drawerWidth = collapsed ? collapsedWidth : expandedWidth;
+  const cuentaAbierta = Boolean(cuentaAnchor);
+  const rolActivoId =
+    sesion.contexto.rol_activo_id ?? sesion.contexto.roles[0]?.id ?? "";
+  const abrirCuenta = (event: React.MouseEvent<HTMLElement>) => {
+    setCuentaAnchor(event.currentTarget);
+    setErrorCambioRol(null);
+  };
+  const cambiarRol = async (_event: React.ChangeEvent<HTMLInputElement>, rolId: string) => {
+    if (!rolId || rolId === rolActivoId || cambiandoRol) return;
+    setCambiandoRol(true);
+    setErrorCambioRol(null);
+    const resultado = await cambiarRolActivoAction(rolId);
+    setCambiandoRol(false);
+    if (!resultado.ok) {
+      setErrorCambioRol(resultado.mensaje);
+      return;
+    }
+    router.refresh();
+  };
 
   // Un módulo puede llegar repetido desde la base (por ejemplo, con ruta
   // antigua y nueva) o coincidir con los accesos de arranque. Se deduplica
@@ -364,28 +399,103 @@ export function ApplicationShell({
             </Typography>
           </Box>
           <Box sx={{ flex: 1 }} />
-          {!mobile && (
-            <Box sx={{ minWidth: 0, textAlign: "right" }}>
-              <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
-                {sesion.nombre}
+          <Tooltip title="Cuenta y cambio de rol">
+            <Button
+              onClick={abrirCuenta}
+              aria-haspopup="menu"
+              aria-expanded={cuentaAbierta ? "true" : undefined}
+              endIcon={<ExpandMore />}
+              sx={{
+                minWidth: 0,
+                maxWidth: { xs: 150, sm: 300 },
+                px: 1,
+                py: 0.5,
+                color: "text.primary",
+                border: "1px solid",
+                borderColor: cuentaAbierta ? "primary.main" : "divider",
+                borderRadius: 2,
+                textTransform: "none",
+                justifyContent: "flex-start",
+                gap: 1,
+              }}
+            >
+              <Avatar sx={{ width: 34, height: 34, bgcolor: "action.selected", color: "text.secondary" }}>
+                {sesion.iniciales || <AccountCircleOutlined />}
+              </Avatar>
+              <Box sx={{ display: { xs: "none", sm: "block" }, minWidth: 0, textAlign: "left" }}>
+                <Typography variant="body2" sx={{ fontWeight: 750, lineHeight: 1.25 }} noWrap>
+                  {sesion.nombre}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" noWrap>
+                  {sesion.rolActivo?.descripcion ?? "Sin rol activo"}
+                </Typography>
+              </Box>
+            </Button>
+          </Tooltip>
+          <Menu
+            anchorEl={cuentaAnchor}
+            open={cuentaAbierta}
+            onClose={() => setCuentaAnchor(null)}
+            anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+            transformOrigin={{ vertical: "top", horizontal: "right" }}
+            slotProps={{ paper: { sx: { width: 360, maxWidth: "calc(100vw - 24px)", mt: 1, p: 2, borderRadius: 3 } } }}
+          >
+            <Stack spacing={1.5}>
+              <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
+                <Avatar sx={{ width: 48, height: 48, bgcolor: "action.selected", color: "text.secondary" }}>
+                  {sesion.iniciales || <AccountCircleOutlined />}
+                </Avatar>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 800 }} noWrap>
+                    {sesion.nombre}
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" noWrap>
+                    {sesion.usuario.username}
+                  </Typography>
+                </Box>
+              </Box>
+              <Divider />
+              <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+                Roles
               </Typography>
-              <Typography variant="caption" color="text.secondary" noWrap>
-                {sesion.rolesTexto}
-              </Typography>
-            </Box>
-          )}
-          {mobile && (
-            <Avatar sx={{ width: 34, height: 34, bgcolor: "primary.main", fontSize: 14 }}>
-              {sesion.iniciales}
-            </Avatar>
-          )}
-          <Box component="form" action={cerrarSesionAction}>
-            <Tooltip title="Cerrar sesión">
-              <IconButton type="submit" aria-label="Cerrar sesión">
-                <LogoutOutlined />
-              </IconButton>
-            </Tooltip>
-          </Box>
+              {errorCambioRol ? <Alert severity="error">{errorCambioRol}</Alert> : null}
+              {sesion.contexto.roles.length > 0 ? (
+                <RadioGroup value={rolActivoId} onChange={cambiarRol}>
+                  {sesion.contexto.roles.map((rol) => (
+                    <FormControlLabel
+                      key={rol.id}
+                      value={rol.id}
+                      disabled={cambiandoRol}
+                      control={<Radio size="small" />}
+                      label={rol.descripcion || rol.codigo}
+                      sx={{ m: 0, minHeight: 38, "& .MuiFormControlLabel-label": { fontSize: 14 } }}
+                    />
+                  ))}
+                </RadioGroup>
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  No tiene roles asignados.
+                </Typography>
+              )}
+              {cambiandoRol ? (
+                <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+                  <CircularProgress size={16} />
+                  <Typography variant="caption" color="text.secondary">Cambiando rol y permisos…</Typography>
+                </Box>
+              ) : null}
+              <Divider />
+              <Box component="form" action={cerrarSesionAction}>
+                <Button
+                  type="submit"
+                  color="error"
+                  startIcon={<LogoutOutlined />}
+                  sx={{ justifyContent: "flex-start", textTransform: "none", fontWeight: 700 }}
+                >
+                  Cerrar sesión
+                </Button>
+              </Box>
+            </Stack>
+          </Menu>
         </Toolbar>
       </AppBar>
 

@@ -42,6 +42,8 @@ export interface ContextoSesion {
   v: 1;
   usuario: UsuarioSesion;
   roles: RolSesion[];
+  /** Rol seleccionado para la autorización efectiva de esta sesión. */
+  rol_activo_id: string | null;
   permisos: string[];
   modulos: ModuloNavegacion[];
   /** UUID de la fila `seguridad.sesion`; `null` si no se pudo registrar. */

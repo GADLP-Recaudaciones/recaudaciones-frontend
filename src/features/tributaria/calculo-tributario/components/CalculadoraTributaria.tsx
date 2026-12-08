@@ -63,6 +63,9 @@ export function CalculadoraTributaria() {
   const [baseDeclarada, setBaseDeclarada] = useState("");
   const [baseDocumental, setBaseDocumental] = useState("");
   const [tipoTransmision, setTipoTransmision] = useState<"SUCESION" | "ENTRE_VIVOS">("SUCESION");
+  const [tipoContribuyente, setTipoContribuyente] = useState<"NATURAL" | "JURIDICA">("NATURAL");
+  const [pagoACuenta, setPagoACuenta] = useState("0");
+  const [sancionConducta, setSancionConducta] = useState("0");
   const [simulacion, setSimulacion] = useState<SimulacionCalculoTributario | null>(null);
   const [cargandoTipos, setCargandoTipos] = useState(true);
   const [cargandoAlicuotas, setCargandoAlicuotas] = useState(false);
@@ -135,6 +138,9 @@ export function CalculadoraTributaria() {
         base_imponible_declarada: declarada,
         base_imponible_documental: documental,
         tipo_transmision: tipoTransmision,
+        tipo_contribuyente: tipoContribuyente,
+        pago_a_cuenta: Number(pagoACuenta || 0),
+        sancion_conducta: Number(sancionConducta || 0),
       });
       if (!resultado.ok) {
         setError(resultado.mensaje);
@@ -163,6 +169,9 @@ export function CalculadoraTributaria() {
     setBaseDeclarada("");
     setBaseDocumental("");
     setTipoTransmision("SUCESION");
+    setTipoContribuyente("NATURAL");
+    setPagoACuenta("0");
+    setSancionConducta("0");
     setSimulacion(null);
     setError("");
   }
@@ -176,21 +185,27 @@ export function CalculadoraTributaria() {
     ["Base imponible declarada", `Bs ${formatoBs(leerParametro("base_declarada"))}`],
     ["Base imponible documental", `Bs ${formatoBs(leerParametro("base_documental"))}`],
     ["Base de referencia (mayor valor)", `Bs ${formatoBs(leerParametro("base_referencia"))}`],
-    ["UFV de cierre del mes anterior", `${leerParametro("ufv_valor_mes_anterior")} · ${fechaCorta(leerParametro("ufv_fecha_base"))}`],
-    ["UFV de cierre del año anterior", `${leerParametro("ufv_valor_anio_anterior")} · ${fechaCorta(leerParametro("ufv_base_anual_fecha"))}`],
-    ["UFV a fecha de liquidación", leerParametro("ufv_valor_liquidacion") === "—" ? "No registrada" : `${leerParametro("ufv_valor_liquidacion")} · ${fechaCorta(leerParametro("ufv_fecha_liquidacion"))}`],
+    ["UFV a fecha de vencimiento", `${leerParametro("ufv_valor_vencimiento")} · ${fechaCorta(leerParametro("ufv_fecha_vencimiento"))}`],
+    ["UFV a fecha de liquidación", `${leerParametro("ufv_valor_liquidacion")} · ${fechaCorta(leerParametro("ufv_fecha_liquidacion"))}`],
     ["Base imponible actualizada", `Bs ${formatoBs(leerParametro("base_actualizada"))}`],
+    ["Tributo omitido", `Bs ${formatoBs(simulacion.tributo_omitido)}`],
+    ["Mantenimiento de valor", `Bs ${formatoBs(simulacion.mantenimiento_valor)}`],
+    ["Tributo actualizado", `Bs ${formatoBs(simulacion.tributo_actualizado)}`],
     ["Plazo para el vencimiento", tipoTransmision === "SUCESION" ? "90 días calendario" : "5 días hábiles"],
     ["Alícuota aplicable", `${Number(simulacion.alicuota_aplicada).toFixed(4)} %`],
     ["Parentesco aplicado", leerParametro("alicuota_parentesco").replaceAll("_", " ")],
     ["Fecha límite de pago", fechaCorta(simulacion.fecha_limite_pago)],
     ["Días de mora", String(simulacion.dias_mora)],
-    ["Interés aplicado", `${simulacion.interes_aplicado} %`],
+    ["Días al 4 % / 6 % / 10 %", `${leerParametro("dias_interes_4")} / ${leerParametro("dias_interes_6")} / ${leerParametro("dias_interes_10")}`],
+    ["Interés al 4 %", `Bs ${formatoBs(simulacion.intereses_4)}`],
+    ["Interés al 6 %", `Bs ${formatoBs(simulacion.intereses_6)}`],
+    ["Interés al 10 %", `Bs ${formatoBs(simulacion.intereses_10)}`],
     ["Intereses", `Bs ${formatoBs(simulacion.intereses)}`],
-    ["Multa", `Bs ${formatoBs(simulacion.multa)}`],
-    ["Exención", `Bs ${formatoBs(simulacion.exencion)}`],
-    ["Pago a cuenta", `Bs ${formatoBs(simulacion.pago_a_cuenta)}`],
-    ["Tributo calculado", `Bs ${formatoBs(simulacion.tributo_omitido)}`],
+    ["Multa de incumplimiento", `${formatoBs(simulacion.multa_ufv)} UFV · Bs ${formatoBs(simulacion.multa)}`],
+    ["Sanción por conducta neta", `Bs ${formatoBs(simulacion.sancion_conducta)}`],
+    ["Incentivo aplicado", `Bs ${formatoBs(simulacion.exencion)}`],
+    ["Total antes de pagos a cuenta", `Bs ${formatoBs(simulacion.total_bruto)}`],
+    ["Pagos a cuenta", `Bs ${formatoBs(simulacion.pago_a_cuenta)}`],
     ["Deuda tributaria", `Bs ${formatoBs(simulacion.deuda_tributaria)}`],
   ] : [];
 
@@ -204,7 +219,7 @@ export function CalculadoraTributaria() {
             <Typography variant="body2" color="text.secondary">Ingrese los datos para obtener un monto referencial antes de iniciar la atención.</Typography>
           </Box>
         </Stack>
-        <Alert severity="info" sx={{ mb: 2 }}>La calculadora no registra transmisiones, liquidaciones ni pagos. El cálculo usa la alícuota y los valores UFV disponibles en el catálogo.</Alert>
+        <Alert severity="info" sx={{ mb: 2 }}>La simulación aplica actualización por UFV, intereses escalonados al 4 %, 6 % y 10 %, multa según tipo de contribuyente y pagos a cuenta. No registra transmisiones, liquidaciones ni pagos.</Alert>
 
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
           <TextField select fullWidth label="Tipo de trámite" value={tipoId} disabled={cargandoTipos} onChange={(event) => { setTipoId(event.target.value); setError(""); }}>
@@ -221,6 +236,12 @@ export function CalculadoraTributaria() {
             <MenuItem value="SUCESION">Sucesión</MenuItem>
             <MenuItem value="ENTRE_VIVOS">Entre vivos</MenuItem>
           </TextField>
+          <TextField select fullWidth label="Tipo de contribuyente" value={tipoContribuyente} onChange={(event) => { setTipoContribuyente(event.target.value as "NATURAL" | "JURIDICA"); setSimulacion(null); }}>
+            <MenuItem value="NATURAL">Natural / empresa unipersonal</MenuItem>
+            <MenuItem value="JURIDICA">Jurídica</MenuItem>
+          </TextField>
+          <Numero label="Pagos a cuenta (Bs.)" value={pagoACuenta} onChange={(value) => { setPagoACuenta(value); setSimulacion(null); }} />
+          <Numero label="Sanción por conducta (Bs.), si corresponde" value={sancionConducta} onChange={(value) => { setSancionConducta(value); setSimulacion(null); }} />
           <Typography variant="caption" color="text.secondary" sx={{ alignSelf: "center" }}>
             Se toma como base de cálculo el mayor valor entre la base declarada y la documental.
           </Typography>
@@ -242,7 +263,7 @@ export function CalculadoraTributaria() {
             <Stack direction={{ xs: "column", sm: "row" }} sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, gap: 1 }}>
               <Box>
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>Resultado estimado</Typography>
-                <Typography variant="body2" color="text.secondary">{alicuotaElegida?.parentesco} · {Number(simulacion.alicuota_aplicada).toFixed(4)} %</Typography>
+            <Typography variant="body2" color="text.secondary">{alicuotaElegida?.parentesco} · {Number(simulacion.alicuota_aplicada).toFixed(4)} % · {tipoContribuyente === "NATURAL" ? "Natural / empresa unipersonal" : "Jurídica"}</Typography>
               </Box>
               <Typography variant="h4" color="primary.main" sx={{ fontWeight: 800 }}>Bs {formatoBs(simulacion.total_pagar)}</Typography>
             </Stack>

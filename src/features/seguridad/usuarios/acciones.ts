@@ -20,13 +20,12 @@ import type {
 } from "./tipos";
 import {
   actualizarUsuario,
-  asignarRolesAUsuario,
   cambiarEstadoUsuario,
   crearUsuario,
-  desactivarRolesDeUsuario,
   listarUsuarios,
   listarUsuariosPorSucursal,
   obtenerRolesDeUsuario,
+  reemplazarRolesDeUsuario,
   obtenerUnidadesDeUsuario,
   reasignarVentanilla,
 } from "./services/servicio-usuarios";
@@ -181,31 +180,17 @@ export async function listarRolesDisponiblesAction(): Promise<
 }
 
 /**
- * Aplica el diferencial de roles de un usuario.
- *
- * El backend no ofrece una operación atómica de reemplazo: se asignan los
- * nuevos y luego se desactivan los retirados. Si el primer paso falla, no
- * se ejecuta el segundo y la UI informa el error.
+ * Reemplaza el conjunto de roles de un usuario en una única transacción.
  */
 export async function guardarRolesDeUsuarioAction(
   usuarioId: string,
-  agregar: string[],
-  quitar: string[],
+  roles: string[],
 ): Promise<ResultadoAccion> {
-  if (agregar.length === 0 && quitar.length === 0) {
-    return { ok: true, mensaje: "No hay cambios en los roles." };
-  }
-
   return ejecutarAccion(
     PERMISOS.usuarioAsignarRol,
     async ({ token }) => {
-      if (agregar.length > 0) {
-        await asignarRolesAUsuario(token, usuarioId, agregar);
-      }
-      if (quitar.length > 0) {
-        await desactivarRolesDeUsuario(token, usuarioId, quitar);
-      }
-      return "Roles del usuario actualizado correctamente.";
+      const respuesta = await reemplazarRolesDeUsuario(token, usuarioId, roles);
+      return respuesta.message || "Roles del usuario actualizados correctamente.";
     },
     [RUTAS.usuarios],
   );

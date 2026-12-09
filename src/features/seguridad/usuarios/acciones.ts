@@ -190,7 +190,9 @@ export async function guardarRolesDeUsuarioAction(
     PERMISOS.usuarioAsignarRol,
     async ({ token }) => {
       const respuesta = await reemplazarRolesDeUsuario(token, usuarioId, roles);
-      return respuesta.message || "Roles del usuario actualizados correctamente.";
+      return (
+        respuesta.message || "Roles del usuario actualizados correctamente."
+      );
     },
     [RUTAS.usuarios],
   );
@@ -223,32 +225,10 @@ export async function obtenerUnidadesDeUsuarioAction(
  * Reutiliza la acción del módulo de sucursales para no duplicar.
  */
 export async function listarSucursalesParaUsuarioAction(): Promise<
-  { ok: true; opciones: { valor: string; etiqueta: string }[] }
+  | { ok: true; opciones: { valor: string; etiqueta: string }[] }
   | { ok: false; mensaje: string }
 > {
   return listarSucursalesActivasAction();
-}
-
-/**
- * Usuarios activos de una sucursal.
- * Solo requiere permiso de consulta de usuarios.
- */
-export async function listarUsuariosPorSucursalAction(
-  sucursalId: string,
-): Promise<
-  { ok: true; usuarios: UsuarioSeguridad[] } | { ok: false; mensaje: string }
-> {
-  if (!texto(sucursalId)) {
-    return { ok: false, mensaje: "Sucursal no válida." };
-  }
-
-  const resultado = await ejecutarLectura(PERMISOS.usuarioVer, ({ token }) =>
-    listarUsuariosPorSucursal(token, sucursalId),
-  );
-
-  return resultado.ok
-    ? { ok: true, usuarios: resultado.datos }
-    : { ok: false, mensaje: resultado.mensaje };
 }
 
 /**

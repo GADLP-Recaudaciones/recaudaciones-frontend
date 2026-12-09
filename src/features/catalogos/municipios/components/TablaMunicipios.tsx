@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 import { MenuItem, TextField } from "@mui/material";
 import { GridActionsCellItem } from "@mui/x-data-grid";
@@ -18,8 +18,15 @@ import { municipioSchema } from "../schemas/municipio.schema";
 import { actualizarMunicipioAction, cambiarEstadoMunicipioAction, crearMunicipioAction, listarMunicipiosAction } from "../acciones";
 
 const CAMPOS_MUNICIPIO: CampoFormulario[] = [
-  { nombre: "codigo_municipio", etiqueta: "Código municipal", requerido: true, maxLength: 6, ayuda: "Código oficial de seis dígitos." },
-  { nombre: "provincia_id", etiqueta: "Provincia", tipo: "select", requerido: true, opciones: [], buscarOpciones: true, placeholderBusqueda: "Buscar provincia…" },
+  {
+    nombre: "codigo_municipio",
+    etiqueta: "Código municipal",
+    requerido: false,
+    maxLength: 6,
+    ayuda: "Se genera automáticamente a partir de la provincia seleccionada (2 dígitos de departamento + 4 de provincia).",
+    soloLectura: true,
+  },
+  { nombre: "provincia_id", etiqueta: "Provincia", tipo: "select", requerido: true, opciones: [], opcionesDinamicas: true, placeholderBusqueda: "Buscar provincia…" },
   { nombre: "nombre", etiqueta: "Nombre del municipio", requerido: true, maxLength: 150, mayusculas: true },
   { nombre: "latitud", etiqueta: "Latitud", tipo: "number", min: -90, max: 90, step: 0.000001, ayuda: "Opcional. Ingrese junto con la longitud." },
   { nombre: "longitud", etiqueta: "Longitud", tipo: "number", min: -180, max: 180, step: 0.000001, ayuda: "Opcional. Ingrese junto con la latitud." },
@@ -29,11 +36,18 @@ function formatoFecha(valor: string | Date | null) {
   return valor ? new Date(valor).toLocaleString("es-BO") : "—";
 }
 
+function codigoSugerido(provinciaId: string, provincias: ProvinciaMunicipioOpcion[]): string {
+  const provincia = provincias.find((item) => item.id === provinciaId);
+  if (!provincia) return "";
+  const codigo = `${provincia.codigo_departamento ?? ""}${provincia.codigo_provincia}`;
+  return /^\d{6}$/.test(codigo) ? codigo : "";
+}
+
 export function TablaMunicipios({ provincias }: { provincias: ProvinciaMunicipioOpcion[] }) {
   const [municipioEnMapa, setMunicipioEnMapa] = useState<Municipio | null>(null);
   const opcionesProvincia: OpcionSelect[] = provincias.map((provincia) => ({
     valor: provincia.id,
-    etiqueta: `${provincia.nombre} · ${provincia.departamento_nombre}`,
+    etiqueta: `${provincia.codigo_provincia} · ${provincia.nombre} · ${provincia.departamento_nombre}`,
   }));
 
   const columnas: GridColDef<Municipio>[] = [
@@ -45,6 +59,7 @@ export function TablaMunicipios({ provincias }: { provincias: ProvinciaMunicipio
     { field: "estado", headerName: "Estado", minWidth: 105, sortable: false, renderCell: (params) => <EtiquetaEstado estado={params.row.estado} /> },
     { field: "_user_created", headerName: "Creado por", minWidth: 145, sortable: false, valueFormatter: (value) => value || "—" },
     { field: "_created_at", headerName: "Fecha de creación", minWidth: 175, sortable: false, valueFormatter: formatoFecha },
+    { field: "_user_update", headerName: "Actualizado por", minWidth: 145, sortable: false, valueFormatter: (value) => value || "—" },
     { field: "_updated_at", headerName: "Última actualización", minWidth: 190, sortable: false, valueFormatter: formatoFecha },
   ];
 

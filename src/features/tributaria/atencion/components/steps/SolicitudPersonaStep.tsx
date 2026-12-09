@@ -19,9 +19,9 @@ import {
 } from "../PersonaCatalogoPicker";
 import { useToastError } from "../../hooks/useToastError";
 import {
-  listarSubtiposTramiteAtencionAction,
-  listarTiposTramiteAtencionAction,
-} from "../../acciones";
+  listarSubtiposTramiteAtencionActionTR,
+  listarTiposTramiteAtencionActionTR,
+} from "../../acciones-tributaria";
 import type {
   SubtipoTramiteAtencion,
   TipoTramiteAtencion,
@@ -213,7 +213,7 @@ export function SolicitudPersonaStep({
       setCargandoTipos(false);
     }, 10_000);
 
-    void listarTiposTramiteAtencionAction()
+    void listarTiposTramiteAtencionActionTR()
       .then((resultado) => {
         if (!vigente) return;
         if (resultado.ok) {
@@ -260,7 +260,7 @@ export function SolicitudPersonaStep({
     setCargandoSubtipos(true);
     setErrorSubtipos("");
     try {
-      const resultado = await listarSubtiposTramiteAtencionAction(id);
+      const resultado = await listarSubtiposTramiteAtencionActionTR(id);
       if (solicitud !== solicitudSubtipos.current) return;
       if (resultado.ok) {
         onSubtiposTramiteChange(resultado.opciones);
@@ -579,6 +579,7 @@ export function SolicitudPersonaStep({
                   onSolicitanteChange(persona);
                   setCambiarSolicitante(false);
                 }}
+                origen="TRIBUTARIA"
               />
               {solicitante ? (
                 <Button

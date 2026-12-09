@@ -34,15 +34,15 @@ import {
   type PersonaSeleccionada,
 } from "@/features/tributaria/atencion/components/PersonaCatalogoPicker";
 import type { ArancelGeneral } from "@/features/aranceles/arancel-general/tipos";
-import { listarArancelesGeneralesPorUnidadesAction } from "@/features/aranceles/arancel-general/acciones";
 import type { ArancelDetalle } from "@/features/aranceles/detalles/tipos";
-import { listarTiposTramitePorUnidadAction } from "@/features/tramites/acciones";
 import {
-  crearTramiteAction,
-  listarDetallesArancelVutAction,
+  crearTramiteActionTA,
+  listarArancelesGeneralesPorUnidadesActionTA,
+  listarDetallesArancelVutActionTA,
+  listarTiposTramitePorUnidadActionTA,
+  obtenerMisUnidadesActionTA,
 } from "../acciones";
 import type { TipoTramite } from "../tipos";
-import { obtenerMisUnidadesAction } from "@/features/seguridad/auth/acciones-auth-usuario";
 import { UnidadUsuarioResponse } from "@/features/seguridad/usuarios/tipos";
 
 const PASOS = [
@@ -68,7 +68,7 @@ function normalizar(texto: string): string {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-/* ─────────────── Tarjeta de tipo (para carrusel) ─────────────── */
+/* ─────────────── Tarjeta de tipo (diseño mejorado) ─────────────── */
 function TarjetaTipo({
   tipo,
   seleccionado,
@@ -85,54 +85,76 @@ function TarjetaTipo({
       variant="outlined"
       onClick={disabled ? undefined : onSelect}
       sx={{
-        p: 1.75,
+        p: 2,
         height: "100%",
-        minHeight: 110,
+        minHeight: 145,
+        width: "100%",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
         cursor: disabled ? "not-allowed" : "pointer",
         opacity: disabled ? 0.6 : 1,
-        borderRadius: 2,
-        borderColor: seleccionado ? VERDE_BORDE : "divider",
+        borderRadius: 3,
         borderWidth: seleccionado ? 2 : 1,
-        bgcolor: seleccionado ? VERDE_BG : "background.paper",
-        transition: "all .15s ease",
+        borderColor: seleccionado ? "success.main" : "divider",
+        bgcolor: seleccionado ? "rgba(46, 125, 50, 0.06)" : "background.paper",
+        boxShadow: seleccionado
+          ? "0 4px 14px rgba(46, 125, 50, 0.12)"
+          : "0 2px 8px rgba(0,0,0,0.035)",
+        transition: "all .2s ease",
         position: "relative",
         overflow: "hidden",
+
         "&:hover": disabled
           ? undefined
           : {
-              borderColor: seleccionado ? VERDE_BORDE : "primary.main",
-              bgcolor: seleccionado ? VERDE_BG : "action.hover",
-              boxShadow: 1,
+              transform: "translateY(-3px)",
+              borderColor: "success.main",
+              boxShadow: "0 7px 18px rgba(0,0,0,0.09)",
             },
       }}
     >
-      {seleccionado ? (
-        <Box
-          sx={{
-            position: "absolute",
-            top: 8,
-            right: 8,
-            width: 20,
-            height: 20,
-            borderRadius: "50%",
-            bgcolor: "success.main",
-            color: "common.white",
-            display: "grid",
-            placeItems: "center",
-          }}
-        >
-          <CheckCircleOutlineOutlinedIcon sx={{ fontSize: 13 }} />
-        </Box>
-      ) : null}
-      <Box sx={{ minWidth: 0, pr: seleccionado ? 2.5 : 0 }}>
+      {/* Encabezado */}
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          mb: 2,
+        }}
+      >
+        {seleccionado ? (
+          <Chip
+            size="small"
+            color="success"
+            icon={<CheckCircleOutlineOutlinedIcon />}
+            label="Seleccionado"
+            sx={{
+              fontWeight: 700,
+              fontSize: 11,
+            }}
+          />
+        ) : (
+          <Typography
+            variant="caption"
+            color="text.disabled"
+            sx={{ fontWeight: 600 }}
+          >
+            Seleccionar
+          </Typography>
+        )}
+      </Box>
+
+      {/* Contenido */}
+      <Box sx={{ flex: 1 }}>
         <Typography
           sx={{
-            fontWeight: 700,
+            fontWeight: 800,
             fontSize: 14,
-            lineHeight: 1.3,
+            lineHeight: 1.4,
+            color: seleccionado ? "success.dark" : "text.primary",
+            mb: 0.75,
             display: "-webkit-box",
             WebkitLineClamp: 2,
             WebkitBoxOrient: "vertical",
@@ -141,11 +163,13 @@ function TarjetaTipo({
         >
           {tipo.nombre}
         </Typography>
+
         <Typography
-          variant="caption"
+          variant="body2"
           color="text.secondary"
           sx={{
-            mt: 0.5,
+            fontSize: 12,
+            lineHeight: 1.5,
             display: "-webkit-box",
             WebkitLineClamp: 2,
             WebkitBoxOrient: "vertical",
@@ -203,7 +227,7 @@ export function SolicitudTramiteVut() {
       setError("");
 
       try {
-        const resultadoUnidades = await obtenerMisUnidadesAction();
+        const resultadoUnidades = await obtenerMisUnidadesActionTA();
 
         if (!resultadoUnidades.ok) {
           throw new Error(resultadoUnidades.mensaje);
@@ -225,7 +249,7 @@ export function SolicitudTramiteVut() {
         }
 
         const resultadoTipos =
-          await listarTiposTramitePorUnidadAction(unidadesIds);
+          await listarTiposTramitePorUnidadActionTA(unidadesIds);
 
         if (!vigente) return;
 
@@ -334,7 +358,7 @@ export function SolicitudTramiteVut() {
 
     setCargandoAranceles(true);
     try {
-      const resultado = await listarArancelesGeneralesPorUnidadesAction([
+      const resultado = await listarArancelesGeneralesPorUnidadesActionTA([
         unidadId,
       ]);
 
@@ -363,7 +387,7 @@ export function SolicitudTramiteVut() {
     if (!arancel) return;
     setCargandoDetalles(true);
     try {
-      const resultado = await listarDetallesArancelVutAction(arancel.id);
+      const resultado = await listarDetallesArancelVutActionTA(arancel.id);
       if (!resultado.ok) setError(resultado.mensaje);
       else setDetalles(resultado.opciones);
     } catch {
@@ -394,7 +418,7 @@ export function SolicitudTramiteVut() {
     }
     setGuardando(true);
     setError("");
-    const resultado = await crearTramiteAction({
+    const resultado = await crearTramiteActionTA({
       tipo_tramite_id: tipoId,
       arancel_detalle_id: arancelDetalleId,
       persona_natural_id: persona.tipo === "NATURAL" ? persona.id : undefined,
@@ -871,7 +895,11 @@ export function SolicitudTramiteVut() {
                 </Paper>
               ) : (
                 <>
-                  <PersonaCatalogoPicker compact onSeleccionar={setPersona} />
+                  <PersonaCatalogoPicker
+                    compact
+                    onSeleccionar={setPersona}
+                    origen="TRAMITE_ARANCELES"
+                  />
                   <Typography variant="caption" color="text.secondary">
                     Busque antes de registrar una nueva persona.
                   </Typography>
@@ -1088,6 +1116,7 @@ export function SolicitudTramiteVut() {
                           ]);
                           setAgregandoRepresentante(false);
                         }}
+                        origen="TRAMITE_ARANCELES"
                       />
                     </Paper>
                   )}

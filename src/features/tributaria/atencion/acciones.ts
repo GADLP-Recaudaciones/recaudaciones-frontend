@@ -10,7 +10,7 @@ import {
 
 export async function listarTiposTramiteAtencionAction(): Promise<ResultadoOpciones<TipoTramiteAtencion>> {
   const resultado = await ejecutarLectura(
-    PERMISOS.tipoTramiteVer,
+    PERMISOS.TributariaTipoTramiteVer,
     ({ token }) => listarTiposTramiteAtencion(token),
   );
   return resultado.ok

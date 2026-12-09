@@ -1,8 +1,8 @@
-import { Alert } from '@mui/material';
-import { exigirModulo } from '@/features/seguridad/auth/services/guardias';
-import { MODULOS } from '@/features/seguridad/comun/constantes';
-import { obtenerAtencionVutAction } from '@/features/tramite-vut/acciones';
-import { ResumenExpedienteVut } from '@/features/tramite-vut/components/ResumenExpedienteVut';
+import { Alert } from "@mui/material";
+import { exigirModulo } from "@/features/seguridad/auth/services/guardias";
+import { MODULOS } from "@/features/seguridad/comun/constantes";
+import { obtenerAtencionVutActionTA } from "@/features/tramite-vut/acciones";
+import { ResumenExpedienteVut } from "@/features/tramite-vut/components/ResumenExpedienteVut";
 
 export const instant = false;
 
@@ -16,7 +16,7 @@ export default async function ResumenExpedienteVutPage({
   await exigirModulo(MODULOS.tramitesVutCodigos);
   const { id } = await params;
   const { ingreso } = await searchParams;
-  const resultado = await obtenerAtencionVutAction(id, ingreso);
+  const resultado = await obtenerAtencionVutActionTA(id, ingreso);
 
   return resultado.ok ? (
     <ResumenExpedienteVut atencion={resultado.atencion} />

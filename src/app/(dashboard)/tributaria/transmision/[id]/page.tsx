@@ -1,7 +1,8 @@
-import { PageHeader } from "@/common/components/PageHeader";
+import { DetalleTransmisionPage } from "@/features/tributaria/transmision/components/DetalleTransmisionPage";
 import { exigirPermiso } from "@/features/seguridad/auth/services/guardias";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
-import { DetalleTransmisionPage } from "@/features/tributaria/transmision/components/DetalleTransmisionPage";
+
+export const instant = false;
 
 export default async function DetalleTransmisionRoute({
   params,
@@ -11,10 +12,5 @@ export default async function DetalleTransmisionRoute({
   await exigirPermiso(PERMISOS.transmisionVer);
   const { id } = await params;
 
-  return (
-    <>
-      <PageHeader title="Transmisión tributaria" subtitle="Detalle del expediente y seguimiento de la atención." />
-      <DetalleTransmisionPage transmisionId={id} />
-    </>
-  );
+  return <DetalleTransmisionPage transmisionId={id} />;
 }

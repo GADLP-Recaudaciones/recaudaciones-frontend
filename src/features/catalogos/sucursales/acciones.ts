@@ -22,15 +22,16 @@ import {
   listarSucursales,
   opcionesSucursales,
 } from "./services/servicio-sucursales";
+import { listarUsuariosPorSucursal } from "@/features/seguridad/usuarios/services/servicio-usuarios";
+import { UsuarioSeguridad } from "@/features/seguridad/usuarios/tipos";
 
 /* ------------------------------------------------------------ Sucursales */
 
 export async function listarSucursalesAction(
   parametros: ParametrosListado,
 ): Promise<ResultadoListado<Sucursal>> {
-  const resultado = await ejecutarLectura(
-    PERMISOS.sucursalVer,
-    ({ token }) => listarSucursales(token, parametros),
+  const resultado = await ejecutarLectura(PERMISOS.sucursalVer, ({ token }) =>
+    listarSucursales(token, parametros),
   );
 
   return resultado.ok
@@ -58,7 +59,7 @@ export async function crearSucursalAction(
   }
 
   return ejecutarAccion(
-    PERMISOS.sucursalGestionar,
+    PERMISOS.sucursalCrear,
     async ({ token }) => {
       const respuesta = await crearSucursal(token, {
         nombre,
@@ -86,7 +87,7 @@ export async function actualizarSucursalAction(
   }
 
   return ejecutarAccion(
-    PERMISOS.sucursalGestionar,
+    PERMISOS.sucursalEditar,
     async ({ token }) => {
       const respuesta = await actualizarSucursal(token, id, {
         nombre: texto(valores.nombre),
@@ -101,9 +102,13 @@ export async function actualizarSucursalAction(
 
 export async function cambiarEstadoSucursalAction(
   id: string,
+  accion: "ACTIVAR" | "INACTIVAR",
 ): Promise<ResultadoAccion> {
+  const permiso =
+    accion === "ACTIVAR" ? PERMISOS.sucursalActivar : PERMISOS.sucursalEliminar;
+
   return ejecutarAccion(
-    PERMISOS.sucursalGestionar,
+    permiso,
     async ({ token }) => {
       const respuesta = await cambiarEstadoSucursal(token, id);
       return respuesta.message || "Estado de la sucursal actualizado.";
@@ -118,7 +123,7 @@ export async function cambiarEstadoSucursalAction(
  * no llamen directamente al backend.
  */
 export async function listarSucursalesActivasAction(): Promise<
-  { ok: true; opciones: { valor: string; etiqueta: string }[] }
+  | { ok: true; opciones: { valor: string; etiqueta: string }[] }
   | { ok: false; mensaje: string }
 > {
   const resultado = await ejecutarLectura(PERMISOS.sucursalVer, ({ token }) =>
@@ -127,5 +132,28 @@ export async function listarSucursalesActivasAction(): Promise<
 
   return resultado.ok
     ? { ok: true, opciones: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
+/**
+ * Usuarios activos de una sucursal.
+ * Solo requiere permiso de consulta de usuarios.
+ */
+export async function listarUsuariosPorSucursalAction(
+  sucursalId: string,
+): Promise<
+  { ok: true; usuarios: UsuarioSeguridad[] } | { ok: false; mensaje: string }
+> {
+  if (!texto(sucursalId)) {
+    return { ok: false, mensaje: "Sucursal no válida." };
+  }
+
+  const resultado = await ejecutarLectura(
+    PERMISOS.sucursalUsuariosVer,
+    ({ token }) => listarUsuariosPorSucursal(token, sucursalId),
+  );
+
+  return resultado.ok
+    ? { ok: true, usuarios: resultado.datos }
     : { ok: false, mensaje: resultado.mensaje };
 }

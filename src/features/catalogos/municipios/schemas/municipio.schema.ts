@@ -4,7 +4,12 @@ import { idRequerido, numeroOpcional, textoRequerido } from "@/features/shared/s
 const coordenada = numeroOpcional("la coordenada", { min: -180, max: 180 });
 
 export const municipioSchema = z.object({
-  codigo_municipio: z.string().trim().regex(/^\d{6}$/, "El código debe contener exactamente 6 dígitos."),
+  codigo_municipio: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "El código debe contener exactamente 6 dígitos.")
+    .or(z.literal(""))
+    .optional(),
   provincia_id: idRequerido("la provincia"),
   nombre: textoRequerido("el nombre", 150),
   latitud: coordenada,

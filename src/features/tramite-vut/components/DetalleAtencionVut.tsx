@@ -26,14 +26,13 @@ import {
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
-import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import {
-  actualizarRequisitoEntregadoAction,
-  avanzarTramiteVutAction,
-  subirAdjuntoAction,
+  actualizarRequisitoEntregadoActionTA,
+  avanzarTramiteVutActionTA,
+  subirAdjuntoActionTA,
 } from "../acciones";
 import type { AdjuntoVut, AtencionVut } from "../tipos";
 
@@ -108,7 +107,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
     const observacionActual =
       observacionInputs.current[id]?.value ?? actual.observacion ?? "";
     setActualizandoId(id);
-    const resultado = await actualizarRequisitoEntregadoAction(id, {
+    const resultado = await actualizarRequisitoEntregadoActionTA(id, {
       estado_revision: estado,
       ...(estado === "OBSERVADO" ? { observacion: observacionActual } : {}),
     });
@@ -137,7 +136,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
     const actual = requisitos.find((item) => item.id === id);
     if (!actual || (actual.observacion ?? "") === observacion) return;
     setActualizandoId(id);
-    const resultado = await actualizarRequisitoEntregadoAction(id, {
+    const resultado = await actualizarRequisitoEntregadoActionTA(id, {
       observacion,
     });
     setActualizandoId("");
@@ -163,7 +162,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
     datos.set("requisito_entregado_id", requisitoId);
     datos.set("descripcion", archivo.name);
     datos.set("archivo", archivo);
-    const resultado = await subirAdjuntoAction(datos);
+    const resultado = await subirAdjuntoActionTA(datos);
     setSubiendoId("");
     if (!resultado.ok) {
       setError(resultado.mensaje);
@@ -205,7 +204,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
       return;
     }
     setAvanzando(true);
-    const resultado = await avanzarTramiteVutAction(
+    const resultado = await avanzarTramiteVutActionTA(
       atencion.tramite.id,
       "LIQUIDACION",
     );

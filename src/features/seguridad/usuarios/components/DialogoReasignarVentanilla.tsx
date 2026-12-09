@@ -20,6 +20,14 @@ import {
 } from "../acciones";
 
 /**
+ * Opciones de ventanilla permitidas (1 a 10).
+ * El backend almacena `ventanilla` como texto, por eso se envía como string.
+ */
+const OPCIONES_VENTANILLA = Array.from({ length: 10 }, (_, indice) =>
+  String(indice + 1),
+);
+
+/**
  * Módulo: Seguridad / Usuarios
  * Archivo: DialogoReasignarVentanilla.tsx
  *
@@ -151,14 +159,23 @@ export function DialogoReasignarVentanilla({
           </TextField>
 
           <TextField
+            select
             fullWidth
             size="small"
             label="Ventanilla"
             value={ventanilla}
             onChange={(evento) => setVentanilla(evento.target.value)}
-            slotProps={{ htmlInput: { maxLength: 20 } }}
-            helperText="Opcional. Ej.: 1, 2, CAJA-01."
-          />
+            helperText="Opcional. Seleccione una ventanilla entre 1 y 10."
+          >
+            <MenuItem value="">
+              <em>Sin asignar</em>
+            </MenuItem>
+            {OPCIONES_VENTANILLA.map((opcion) => (
+              <MenuItem key={opcion} value={opcion}>
+                Ventanilla {opcion}
+              </MenuItem>
+            ))}
+          </TextField>
         </Box>
       )}
     </FormModal>

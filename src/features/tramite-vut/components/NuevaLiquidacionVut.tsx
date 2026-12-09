@@ -16,7 +16,7 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
 import { useToast } from "@/common/components/ToastProvider";
-import { crearNuevaLiquidacionVutAction } from "../acciones";
+import { crearNuevaLiquidacionVutActionTA } from "../acciones";
 import type { ArancelDetalleRelacionItem } from "@/features/aranceles/detalles/tipos";
 
 export function NuevaLiquidacionVut({
@@ -40,7 +40,7 @@ export function NuevaLiquidacionVut({
     }
     setGuardando(true);
     setError("");
-    const resultado = await crearNuevaLiquidacionVutAction(
+    const resultado = await crearNuevaLiquidacionVutActionTA(
       tramiteId,
       seleccionado,
     );

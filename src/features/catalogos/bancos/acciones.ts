@@ -1,5 +1,4 @@
-﻿
-"use server";
+﻿"use server";
 
 import { validarFormulario } from "@/features/shared/schemas/zod";
 import { bancoSchema } from "./schemas/banco.schema";
@@ -28,9 +27,8 @@ import {
 export async function listarBancosAction(
   parametros: ParametrosListado,
 ): Promise<ResultadoListado<Banco>> {
-  const resultado = await ejecutarLectura(
-    PERMISOS.bancoVer,
-    ({ token }) => listarBancos(token, parametros),
+  const resultado = await ejecutarLectura(PERMISOS.bancoVer, ({ token }) =>
+    listarBancos(token, parametros),
   );
 
   return resultado.ok
@@ -60,8 +58,9 @@ export async function crearBancoAction(
     };
   }
 
+  // Crear banco
   return ejecutarAccion(
-    PERMISOS.bancoGestionar,
+    PERMISOS.bancoCrear,
     async ({ token }) => {
       const respuesta = await crearBanco(token, {
         nombre,
@@ -88,8 +87,9 @@ export async function actualizarBancoAction(
     };
   }
 
+  // Editar banco
   return ejecutarAccion(
-    PERMISOS.bancoGestionar,
+    PERMISOS.bancoEditar,
     async ({ token }) => {
       const respuesta = await actualizarBanco(token, id, {
         nombre: texto(valores.nombre),
@@ -104,9 +104,13 @@ export async function actualizarBancoAction(
 
 export async function cambiarEstadoBancoAction(
   id: string,
+  accion: "ACTIVAR" | "INACTIVAR",
 ): Promise<ResultadoAccion> {
+  const permiso =
+    accion === "ACTIVAR" ? PERMISOS.bancoActivar : PERMISOS.bancoEliminar;
+
   return ejecutarAccion(
-    PERMISOS.bancoGestionar,
+    permiso,
     async ({ token }) => {
       const respuesta = await cambiarEstadoBanco(token, id);
 

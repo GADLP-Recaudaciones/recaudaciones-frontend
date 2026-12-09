@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
@@ -23,51 +23,64 @@ import {
   TableRow,
   Tooltip,
   Typography,
-} from '@mui/material';
-import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined';
-import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
-import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined';
-import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
-import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
+} from "@mui/material";
+import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
+import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
+import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
+import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
+import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
+import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import type {
   AtencionPagoResumen,
   AtencionResumenTramite,
   AtencionVut,
   EstadoAtencionResumen,
-} from '../tipos';
-import { listarAtencionesVutAction, obtenerResumenPersonasTramiteAction } from '../acciones';
-import { PersonasTramiteVut } from './PersonasTramiteVut';
-import { AcordeonRecurso } from '@/features/aranceles/comun/components/AcordeonRecursoArancel';
+} from "../tipos";
+import {
+  listarAtencionesVutActionTA,
+  obtenerResumenPersonasTramiteActionTA,
+} from "../acciones";
+import { PersonasTramiteVut } from "./PersonasTramiteVut";
+import { AcordeonRecurso } from "@/features/aranceles/comun/components/AcordeonRecursoArancel";
 
-function Campo({ etiqueta, valor }: { etiqueta: string; valor: React.ReactNode }) {
+function Campo({
+  etiqueta,
+  valor,
+}: {
+  etiqueta: string;
+  valor: React.ReactNode;
+}) {
   return (
     <Box>
-      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ fontWeight: 600 }}
+      >
         {etiqueta}
       </Typography>
-      <Typography variant="body2">{valor || '—'}</Typography>
+      <Typography variant="body2">{valor || "—"}</Typography>
     </Box>
   );
 }
 
 function fecha(valor: string | null | undefined) {
-  if (!valor) return '—';
+  if (!valor) return "—";
   const d = new Date(`${valor}T12:00:00`);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('es-BO');
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("es-BO");
 }
 
 function fechaHora(valor: string | null | undefined) {
-  if (!valor) return '—';
+  if (!valor) return "—";
   const d = new Date(valor);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('es-BO');
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("es-BO");
 }
 
 function moneda(valor: string | number | null | undefined) {
   const n = Number(valor ?? 0);
-  if (!Number.isFinite(n)) return '0,00';
-  return new Intl.NumberFormat('es-BO', {
+  if (!Number.isFinite(n)) return "0,00";
+  return new Intl.NumberFormat("es-BO", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(n);
@@ -75,30 +88,32 @@ function moneda(valor: string | number | null | undefined) {
 
 function etiquetaEstadoAtencion(estado: EstadoAtencionResumen) {
   switch (estado) {
-    case 'CONCLUIDA':
-      return 'Concluida y pagada';
-    case 'EN_CURSO':
-      return 'En curso';
-    case 'PENDIENTE_LIQUIDACION':
+    case "CONCLUIDA":
+      return "Concluida y pagada";
+    case "EN_CURSO":
+      return "En curso";
+    case "PENDIENTE_LIQUIDACION":
     default:
-      return 'Pendiente de liquidación';
+      return "Pendiente de liquidación";
   }
 }
 
 function colorEstadoAtencion(
   estado: EstadoAtencionResumen,
-): 'success' | 'warning' | 'default' {
-  if (estado === 'CONCLUIDA') return 'success';
-  if (estado === 'EN_CURSO') return 'warning';
-  return 'default';
+): "success" | "warning" | "default" {
+  if (estado === "CONCLUIDA") return "success";
+  if (estado === "EN_CURSO") return "warning";
+  return "default";
 }
 
-function colorEstadoPago(estado: string): 'success' | 'warning' | 'error' | 'default' {
+function colorEstadoPago(
+  estado: string,
+): "success" | "warning" | "error" | "default" {
   const e = estado.toUpperCase();
-  if (['PAGADO', 'CONFIRMADO'].includes(e)) return 'success';
-  if (['PENDIENTE', 'EN_VERIFICACION'].includes(e)) return 'warning';
-  if (['RECHAZADO', 'ANULADO'].includes(e)) return 'error';
-  return 'default';
+  if (["PAGADO", "CONFIRMADO"].includes(e)) return "success";
+  if (["PENDIENTE", "EN_VERIFICACION"].includes(e)) return "warning";
+  if (["RECHAZADO", "ANULADO"].includes(e)) return "error";
+  return "default";
 }
 
 interface ItemAcordeonAtencion {
@@ -127,18 +142,18 @@ function TablaDetallesLiquidacion({
   }
   const { liquidacion } = atencion;
   return (
-    <Box sx={{ width: '100%', overflowX: 'auto', mb: 1.5 }}>
+    <Box sx={{ width: "100%", overflowX: "auto", mb: 1.5 }}>
       <Stack
-        direction={{ xs: 'column', sm: 'row' }}
-        sx={{ justifyContent: 'space-between', gap: 1, mb: 1 }}
+        direction={{ xs: "column", sm: "row" }}
+        sx={{ justifyContent: "space-between", gap: 1, mb: 1 }}
       >
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           <ReceiptLongOutlinedIcon fontSize="small" color="primary" />
           <Typography sx={{ fontWeight: 700 }}>
             Liquidación {liquidacion.nro_liquidacion}
           </Typography>
         </Stack>
-        <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
           <Typography variant="caption" color="text.secondary">
             Fecha: {fecha(liquidacion.fecha)}
           </Typography>
@@ -155,7 +170,10 @@ function TablaDetallesLiquidacion({
           </Button>
         </Stack>
       </Stack>
-      <Table size="small" aria-label={`Detalles de la liquidación ${liquidacion.nro_liquidacion}`}>
+      <Table
+        size="small"
+        aria-label={`Detalles de la liquidación ${liquidacion.nro_liquidacion}`}
+      >
         <TableHead>
           <TableRow>
             <TableCell>Concepto</TableCell>
@@ -179,16 +197,18 @@ function TablaDetallesLiquidacion({
               <TableRow key={d.id}>
                 <TableCell>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {d.nro_arancel ?? '—'}
+                    {d.nro_arancel ?? "—"}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {d.descripcion ?? '—'}
+                    {d.descripcion ?? "—"}
                   </Typography>
                 </TableCell>
                 <TableCell align="right">{d.cantidad}</TableCell>
-                <TableCell align="right">Bs {moneda(d.precio_unitario)}</TableCell>
+                <TableCell align="right">
+                  Bs {moneda(d.precio_unitario)}
+                </TableCell>
                 <TableCell align="right">Bs {moneda(d.subtotal)}</TableCell>
-                <TableCell>{d.codigo_certificado || '—'}</TableCell>
+                <TableCell>{d.codigo_certificado || "—"}</TableCell>
               </TableRow>
             ))
           )}
@@ -200,11 +220,15 @@ function TablaDetallesLiquidacion({
 
 function TablaPagosAtencion({ pagos }: { pagos: AtencionPagoResumen[] }) {
   return (
-    <Box sx={{ width: '100%', overflowX: 'auto' }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
+    <Box sx={{ width: "100%", overflowX: "auto" }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 1 }}>
         <PaymentsOutlinedIcon fontSize="small" color="primary" />
         <Typography sx={{ fontWeight: 700 }}>Pagos de esta atención</Typography>
-        <Chip size="small" label={`${pagos.length} registrados`} variant="outlined" />
+        <Chip
+          size="small"
+          label={`${pagos.length} registrados`}
+          variant="outlined"
+        />
       </Stack>
       <Table size="small" aria-label="Pagos de la atención">
         <TableHead>
@@ -231,18 +255,24 @@ function TablaPagosAtencion({ pagos }: { pagos: AtencionPagoResumen[] }) {
             pagos.map((p) => (
               <TableRow key={p.id}>
                 <TableCell>{fecha(p.fecha)}</TableCell>
-                <TableCell>{p.nro_comprobante ?? p.nro_transaccion ?? '—'}</TableCell>
+                <TableCell>
+                  {p.nro_comprobante ?? p.nro_transaccion ?? "—"}
+                </TableCell>
                 <TableCell>{p.tipo_pago}</TableCell>
                 <TableCell align="right">
                   {p.moneda} {moneda(p.monto)}
                 </TableCell>
                 <TableCell>
                   {p.nombre_pagador
-                    ? `${p.nombre_pagador}${p.documento_pagador ? ` · ${p.documento_pagador}` : ''}`
-                    : '—'}
+                    ? `${p.nombre_pagador}${p.documento_pagador ? ` · ${p.documento_pagador}` : ""}`
+                    : "—"}
                 </TableCell>
                 <TableCell>
-                  <Chip size="small" color={colorEstadoPago(p.estado_pago)} label={p.estado_pago} />
+                  <Chip
+                    size="small"
+                    color={colorEstadoPago(p.estado_pago)}
+                    label={p.estado_pago}
+                  />
                 </TableCell>
                 <TableCell>{fechaHora(p.fecha_confirmacion)}</TableCell>
               </TableRow>
@@ -265,8 +295,8 @@ function ContenidoAtencion({
     <Stack spacing={2}>
       <Box
         sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0,1fr))' },
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0,1fr))" },
           gap: 2,
         }}
       >
@@ -274,8 +304,14 @@ function ContenidoAtencion({
           etiqueta="Arancel detallado"
           valor={`${atencion.servicio.nro_arancel} · ${atencion.servicio.descripcion}`}
         />
-        <Campo etiqueta="Arancel general" valor={atencion.servicio.arancel_general ?? '—'} />
-        <Campo etiqueta="Fecha de ingreso" valor={fecha(atencion.fecha_ingreso)} />
+        <Campo
+          etiqueta="Arancel general"
+          valor={atencion.servicio.arancel_general ?? "—"}
+        />
+        <Campo
+          etiqueta="Fecha de ingreso"
+          valor={fecha(atencion.fecha_ingreso)}
+        />
         <Campo
           etiqueta="Total pagado / Saldo"
           valor={`Bs ${moneda(atencion.total_pagado)} / Bs ${moneda(atencion.saldo)}`}
@@ -296,29 +332,30 @@ function ContenidoAtencion({
 export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
   const { tramite, requisitos } = atencion;
   const verificados = requisitos.filter(
-    (r: AtencionVut['requisitos'][number]) => r.estado_revision === 'VERIFICADO',
+    (r: AtencionVut["requisitos"][number]) =>
+      r.estado_revision === "VERIFICADO",
   ).length;
 
   const [atenciones, setAtenciones] = useState<AtencionResumenTramite[]>([]);
   const [cargandoAtenciones, setCargandoAtenciones] = useState(true);
-  const [errorAtenciones, setErrorAtenciones] = useState('');
+  const [errorAtenciones, setErrorAtenciones] = useState("");
   const [titularNombre, setTitularNombre] = useState<string | null>(null);
   const [mostrarFlechaArriba, setMostrarFlechaArriba] = useState(false);
-  
+
   // Estado para el modal de impresión
   const [ingresoAImprimir, setIngresoAImprimir] = useState<string | null>(null);
 
   useEffect(() => {
     let vigente = true;
     setCargandoAtenciones(true);
-    void listarAtencionesVutAction(tramite.id).then((resultado) => {
+    void listarAtencionesVutActionTA(tramite.id).then((resultado) => {
       if (!vigente) return;
       setCargandoAtenciones(false);
       if (!resultado.ok) {
         setErrorAtenciones(resultado.mensaje);
         return;
       }
-      setErrorAtenciones('');
+      setErrorAtenciones("");
       setAtenciones(resultado.datos.atenciones);
     });
     return () => {
@@ -332,7 +369,7 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
       setTitularNombre(tramite.titular?.nombre ?? tramite.persona ?? null);
       return;
     }
-    void obtenerResumenPersonasTramiteAction(tramite.id).then((resultado) => {
+    void obtenerResumenPersonasTramiteActionTA(tramite.id).then((resultado) => {
       if (!vigente) return;
       if (resultado.ok && resultado.resumen.titular?.persona) {
         setTitularNombre(resultado.resumen.titular.persona);
@@ -346,8 +383,8 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
   useEffect(() => {
     const actualizar = () => setMostrarFlechaArriba(window.scrollY > 350);
     actualizar();
-    window.addEventListener('scroll', actualizar, { passive: true });
-    return () => window.removeEventListener('scroll', actualizar);
+    window.addEventListener("scroll", actualizar, { passive: true });
+    return () => window.removeEventListener("scroll", actualizar);
   }, []);
 
   const itemsAcordeon = useMemo<ItemAcordeonAtencion[]>(
@@ -361,8 +398,10 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
           <Chip
             size="small"
             color={colorEstadoAtencion(a.estado_atencion)}
-            label={a.liquidacion ? a.liquidacion.nro_liquidacion : 'Sin liquidación'}
-            variant={a.estado_atencion === 'CONCLUIDA' ? 'filled' : 'outlined'}
+            label={
+              a.liquidacion ? a.liquidacion.nro_liquidacion : "Sin liquidación"
+            }
+            variant={a.estado_atencion === "CONCLUIDA" ? "filled" : "outlined"}
           />
         ),
         atencion: a,
@@ -375,11 +414,14 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
   return (
     <Stack spacing={2}>
       {/* Barra superior: título de la página + botón volver al listado */}
-      <Paper variant="outlined" sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderRadius: 2 }}>
+      <Paper
+        variant="outlined"
+        sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderRadius: 2 }}
+      >
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
+          direction={{ xs: "column", sm: "row" }}
           spacing={1.5}
-          sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' } }}
+          sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}
         >
           <Box>
             <Typography variant="h5" sx={{ fontWeight: 750 }}>
@@ -403,10 +445,10 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
       {/* Datos del trámite */}
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
+          direction={{ xs: "column", sm: "row" }}
           sx={{
-            justifyContent: 'space-between',
-            alignItems: { sm: 'flex-start' },
+            justifyContent: "space-between",
+            alignItems: { sm: "flex-start" },
             gap: 1,
             mb: 2,
           }}
@@ -416,44 +458,49 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
               {tramite.nro_tramite}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              {tramite.tipo_tramite?.nombre ?? 'Trámite VUT'} · Gestión {tramite.gestion}
+              {tramite.tipo_tramite?.nombre ?? "Trámite VUT"} · Gestión{" "}
+              {tramite.gestion}
             </Typography>
           </Box>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: "center", flexWrap: "wrap" }}
+          >
             <Chip
               size="small"
-              label={tramite.estado_tramite.replaceAll('_', ' ')}
+              label={tramite.estado_tramite.replaceAll("_", " ")}
               color={
-                ['CONCLUIDO', 'FINALIZADO'].includes(tramite.estado_tramite)
-                  ? 'success'
-                  : 'default'
+                ["CONCLUIDO", "FINALIZADO"].includes(tramite.estado_tramite)
+                  ? "success"
+                  : "default"
               }
             />
             <Chip
               size="small"
               variant="outlined"
               label={tramite.estado}
-              color={tramite.estado === 'ACTIVO' ? 'success' : 'default'}
+              color={tramite.estado === "ACTIVO" ? "success" : "default"}
             />
           </Stack>
         </Stack>
 
         <Box
           sx={{
-            display: 'grid',
+            display: "grid",
             gridTemplateColumns: {
-              xs: '1fr',
-              sm: 'repeat(2, minmax(0,1fr))',
-              md: 'repeat(3, minmax(0,1fr))',
+              xs: "1fr",
+              sm: "repeat(2, minmax(0,1fr))",
+              md: "repeat(3, minmax(0,1fr))",
             },
             gap: 2,
           }}
         >
+          <Campo etiqueta="Titular" valor={titularNombre ?? "—"} />
           <Campo
-            etiqueta="Titular"
-            valor={titularNombre ?? '—'}
+            etiqueta="Fecha de recepción"
+            valor={fecha(tramite.fecha_ingreso)}
           />
-          <Campo etiqueta="Fecha de recepción" valor={fecha(tramite.fecha_ingreso)} />
           <Campo etiqueta="Observaciones" valor={tramite.observaciones} />
         </Box>
       </Paper>
@@ -466,13 +513,22 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
           </Typography>
           <Box
             sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0,1fr))' },
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, minmax(0,1fr))",
+              },
               gap: 2,
             }}
           >
-            <Campo etiqueta="Nro. arancel" valor={atencion.servicio.nro_arancel} />
-            <Campo etiqueta="Descripción" valor={atencion.servicio.descripcion} />
+            <Campo
+              etiqueta="Nro. arancel"
+              valor={atencion.servicio.nro_arancel}
+            />
+            <Campo
+              etiqueta="Descripción"
+              valor={atencion.servicio.descripcion}
+            />
             <Campo
               etiqueta="Requisitos verificados"
               valor={`${verificados} de ${requisitos.length}`}
@@ -487,10 +543,10 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
       {/* Atenciones / liquidaciones del trámite (acordeón) */}
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}>
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
+          direction={{ xs: "column", sm: "row" }}
           sx={{
-            justifyContent: 'space-between',
-            alignItems: { sm: 'center' },
+            justifyContent: "space-between",
+            alignItems: { sm: "center" },
             gap: 1,
             mb: 1.5,
           }}
@@ -500,10 +556,15 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
               Atenciones del trámite
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Cada liquidación generada para este trámite, con sus detalles y pagos.
+              Cada liquidación generada para este trámite, con sus detalles y
+              pagos.
             </Typography>
           </Box>
-          <Chip size="small" label={`${atenciones.length} atención(es)`} variant="outlined" />
+          <Chip
+            size="small"
+            label={`${atenciones.length} atención(es)`}
+            variant="outlined"
+          />
         </Stack>
 
         {errorAtenciones ? (
@@ -513,39 +574,39 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
         ) : null}
 
         {cargandoAtenciones ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+          <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
             <CircularProgress size={24} />
           </Box>
         ) : (
           <Box
             sx={{
-              display: 'flex',
-              flexDirection: 'column',
+              display: "flex",
+              flexDirection: "column",
               gap: 1.5,
-              '& .MuiAccordion-root': {
-                borderLeft: '4px solid',
-                borderColor: 'divider',
+              "& .MuiAccordion-root": {
+                borderLeft: "4px solid",
+                borderColor: "divider",
                 borderRadius: 2,
-                overflow: 'hidden',
-                transition: 'box-shadow .15s, border-color .15s',
-                '&:hover': { boxShadow: 2 },
+                overflow: "hidden",
+                transition: "box-shadow .15s, border-color .15s",
+                "&:hover": { boxShadow: 2 },
               },
-              '& .MuiAccordion-root:nth-of-type(odd)': {
-                borderLeftColor: 'primary.light',
+              "& .MuiAccordion-root:nth-of-type(odd)": {
+                borderLeftColor: "primary.light",
               },
-              '& .MuiAccordion-root:nth-of-type(even)': {
-                borderLeftColor: 'secondary.light',
+              "& .MuiAccordion-root:nth-of-type(even)": {
+                borderLeftColor: "secondary.light",
               },
-              '& .MuiAccordionSummary-root': {
-                bgcolor: 'action.hover',
+              "& .MuiAccordionSummary-root": {
+                bgcolor: "action.hover",
               },
-              '& .MuiAccordionSummary-root.Mui-expanded': {
-                bgcolor: 'action.selected',
-                borderBottom: '1px solid',
-                borderBottomColor: 'divider',
+              "& .MuiAccordionSummary-root.Mui-expanded": {
+                bgcolor: "action.selected",
+                borderBottom: "1px solid",
+                borderBottomColor: "divider",
               },
-              '& .MuiAccordionDetails-root': {
-                bgcolor: 'background.paper',
+              "& .MuiAccordionDetails-root": {
+                bgcolor: "background.paper",
                 pt: 2,
               },
             }}
@@ -568,13 +629,13 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
       {/* Footer mínimo */}
       <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
         <Stack
-          direction={{ xs: 'column-reverse', sm: 'row' }}
-          sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}
+          direction={{ xs: "column-reverse", sm: "row" }}
+          sx={{ justifyContent: "space-between", alignItems: "center", gap: 1 }}
         >
           <Button component={Link} href="/tramite-aranceles" color="inherit">
             ← Volver al listado
           </Button>
-          {tramite.estado_tramite === 'FINALIZADO' ? (
+          {tramite.estado_tramite === "FINALIZADO" ? (
             <Chip
               icon={<CheckCircleOutlineOutlinedIcon />}
               color="success"
@@ -590,9 +651,9 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
             color="primary"
             size="medium"
             aria-label="Volver al inicio del detalle"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             sx={{
-              position: 'fixed',
+              position: "fixed",
               right: { xs: 16, sm: 28 },
               bottom: { xs: 16, sm: 28 },
               zIndex: (tema) => tema.zIndex.drawer + 1,
@@ -603,13 +664,19 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
         </Tooltip>
       ) : null}
 
-      {/* Modal de Impresión de la Proforma */}
+      {/* Diálogo de impresión */}
       <Dialog
         open={Boolean(ingresoAImprimir)}
         onClose={() => setIngresoAImprimir(null)}
         fullWidth
         maxWidth="lg"
-        slotProps={{ paper: { sx: { height: { xs: "92vh", md: "90vh" } } } }}
+        slotProps={{
+          paper: {
+            sx: {
+              height: { xs: "92vh", md: "90vh" },
+            },
+          },
+        }}
       >
         <DialogTitle
           sx={{
@@ -627,8 +694,15 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
             <CloseOutlinedIcon />
           </IconButton>
         </DialogTitle>
-        <DialogContent dividers sx={{ p: 0, overflow: "hidden" }}>
-          {ingresoAImprimir && (
+
+        <DialogContent
+          dividers
+          sx={{
+            p: 0,
+            overflow: "hidden",
+          }}
+        >
+          {ingresoAImprimir ? (
             <Box
               component="iframe"
               title="Vista previa de liquidación"
@@ -641,7 +715,7 @@ export function ResumenExpedienteVut({ atencion }: { atencion: AtencionVut }) {
                 display: "block",
               }}
             />
-          )}
+          ) : null}
         </DialogContent>
       </Dialog>
     </Stack>

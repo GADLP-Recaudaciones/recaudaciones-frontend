@@ -18,7 +18,7 @@ import {
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { useToast } from "@/common/components/ToastProvider";
-import { guardarPasoTransmisionAction } from "@/features/tributaria/transmision/acciones";
+import { guardarPasoTransmisionActionTR } from "../../acciones-tributaria";
 
 const VERDE_BG = "rgba(46, 125, 50, 0.06)";
 
@@ -48,7 +48,7 @@ export function FinalizacionStep({
   /* ─────────── Handler (intacto) ─────────── */
   async function finalizar() {
     setGuardando(true);
-    const resultado = await guardarPasoTransmisionAction(
+    const resultado = await guardarPasoTransmisionActionTR(
       transmisionId,
       "FINALIZADO",
     );

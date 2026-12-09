@@ -126,10 +126,24 @@ export const PERMISOS = {
   // Catálogos maestros (fase 2). `VER` consulta; `GESTIONAR` crea, edita y
   // cambia estado. El seed de la fase 2 registra estos códigos.
   bancoVer: "BANCO_VER",
-  bancoGestionar: "BANCO_GESTIONAR",
+  bancoCrear: "BANCO_CREAR",
+  bancoEditar: "BANCO_EDITAR",
+  bancoEliminar: "BANCO_ELIMINAR",
+  bancoActivar: "BANCO_ACTIVAR",
+
   sucursalVer: "SUCURSAL_VER",
-  sucursalGestionar: "SUCURSAL_GESTIONAR",
+  sucursalCrear: "SUCURSAL_CREAR",
+  sucursalEditar: "SUCURSAL_EDITAR",
+  sucursalEliminar: "SUCURSAL_ELIMINAR",
+  sucursalActivar: "SUCURSAL_ACTIVAR",
+  sucursalUsuariosVer: "SUCURSAL_USUARIOS_VER",
+
   cuentaBancariaVer: "CUENTA_BANCARIA_VER",
+  cuentaBancariaCrear: "CUENTA_BANCARIA_CREAR",
+  cuentaBancariaEliminar: "CUENTA_BANCARIA_ELIMINAR",
+  cuentaBancariaEditar: "CUENTA_BANCARIA_EDITAR",
+  cuentaBancariaActivar: "CUENTA_BANCARIA_ACTIVAR",
+
   cuentaBancariaGestionar: "CUENTA_BANCARIA_GESTIONAR",
   calendarioVer: "CALENDARIO_VER",
   calendarioGestionar: "CALENDARIO_GESTIONAR",
@@ -204,12 +218,54 @@ export const PERMISOS = {
   muebleCrear: "MUEBLE_CREAR",
   muebleEditar: "MUEBLE_EDITAR",
   muebleEstado: "MUEBLE_ESTADO",
+
   // tipo tramite tributario
   tipoTramiteTributarioVer: "TIPO_TRAMITE_TRIBUTARIO_VER",
   tipoTramiteTributarioCrear: "TIPO_TRAMITE_TRIBUTARIO_CREAR",
   tipoTramiteTributarioEditar: "TIPO_TRAMITE_TRIBUTARIO_EDITAR",
   tipoTramiteTributarioEstado: "TIPO_TRAMITE_TRIBUTARIO_ESTADO",
+
+  // Tributaria
+  tributariaCrear: "TRIBUTARIA_CREAR",
+  TributariaTipoTramiteVer: "TRIBUTARIA_TIPO_TRAMITE_VER",
+  TributariaPersonaJuridicaVer: "TRIBUTARIA_PERSONA_JURIDICA_VER",
+  TributariaPersonaJuridicaCrear: "TRIBUTARIA_PERSONA_JURIDICA_CREAR",
+  TributariaPersonaNaturalCrear: "TRIBUTARIA_PERSONA_NATURAL_CREAR",
+  TributariaPersonaNaturalVer: "TRIBUTARIA_PERSONA_NATURAL_VER",
+
+  tributariaEditar: "TRIBUTARIA_EDITAR",
+  TributariaTransmisionVer: "TRIBUTARIA_TRANSMISION_VER",
+  TributariaRequisitoVer: "TRIBUTARIA_REQUISITO_VER",
+  TributariaPagoVer: "TRIBUTARIA_PAGO_VER",
+
+  TributariaRequisitoCrear: "TRIBUTARIA_REQUISITO_CREAR",
+  tributariaVer: "TRIBUTARIA_VER",
+
+  tributariaInmuebleVer: "TRIBUTARIA_INMUEBLE_VER",
+  tributariaInmuebleCrear: "TRIBUTARIA_INMUEBLE_CREAR",
+  tributariaInmuebleEditar: "TRIBUTARIA_INMUEBLE_EDITAR",
+
+  tributariaMuebleVer: "TRIBUTARIA_MUEBLE_VER",
+  tributariaMuebleCrear: "TRIBUTARIA_MUEBLE_CREAR",
+  tributariaMuebleEditar: "TRIBUTARIA_MUEBLE_EDITAR",
+
+  TributariaCuentaBancariaVer: "TRIBUTARIA_CUENTA_BANCARIA_VER",
+  tributariaPagoCrear: "TRIBUTARIA_PAGO_CREAR",
+  // Subtipos
+  subtipoTramiteVer: "SUBTIPO_TRAMITE_TRIBUTARIO_VER",
+
+  // ALICUOTA
+  alicuotaVer: "ALICUOTA_VER",
+
+  // requisitoTributarioVer
+  requisitoTributarioVer: "REQUISITO_TRIBUTARIO_VER",
+
+  // calculadora
+  calculadoraVer: "CALCULADORA_VER",
+
+  // Transmision
   transmisionVer: "TRANSMISION_VER",
+
   tramiteVer: "TRAMITE_VER",
   tramiteCrear: "TRAMITE_CREAR",
   tramiteEditar: "TRAMITE_EDITAR",
@@ -217,6 +273,23 @@ export const PERMISOS = {
   tipoTramiteCrear: "TIPO_TRAMITE_CREAR",
   tipoTramiteEditar: "TIPO_TRAMITE_EDITAR",
   tipoTramiteEstado: "TIPO_TRAMITE_ESTADO",
+
+  // TRAMITE DE ARANCELES
+  tramiteArancelUsuarioVer: "TRAMITE_ARANCEL_USUARIO_VER",
+  tramiteArancelTipoTramiteVer: "TRAMITE_ARANCEL_TIPO_TRAMITE_VER",
+  tramiteArancelArancelGeneralVer: "TRAMITE_ARANCEL_ARANCEL_GENERAL_VER",
+  tramiteArancelTramiteCrear: "TRAMITE_ARANCEL_TRAMITE_CREAR",
+  tramiteArancelTramiteVer: "TRAMITE_ARANCEL_TRAMITE_VER",
+  tramiteArancelTramiteEditar: "TRAMITE_ARANCEL_TRAMITE_EDITAR",
+  tramiteArancelArancelDetalleVer: "TRAMITE_ARANCEL_ARANCEL_DETALLE_VER",
+  tramiteArancelArancelCalculoVer: "TRAMITE_ARANCEL_ARANCEL_CALCULO_VER",
+  tramiteArancelPagoVer: "TRAMITE_ARANCEL_PAGO_VER",
+  tramiteArancelCuentaBancariaVer: "TRAMITE_ARANCEL_CUENTA_BANCARIA_VER",
+  tramiteArancelPagoCrear: "TRAMITE_ARANCEL_PAGO_CREAR",
+  tramiteArancelPersonaJuridicaVer: "TRAMITE_ARANCEL_PERSONA_JURIDICA_VER",
+  tramiteArancelPersonaJuridicaCrear: "TRAMITE_ARANCEL_PERSONA_JURIDICA_CREAR",
+  tramiteArancelPersonaNaturalVer: "TRAMITE_ARANCEL_PERSONA_NATURAL_VER",
+  tramiteArancelPersonaNaturalCrear: "TRAMITE_ARANCEL_PERSONA_NATURAL_CREAR",
   pagoVer: "PAGO_VER",
   pagoGestionar: "PAGO_GESTIONAR",
 } as const;
@@ -250,11 +323,11 @@ export const MENSAJES = {
   inesperado: "Ocurrió un error inesperado. Intenta nuevamente.",
 } as const;
 export const MODULOS_MENU: readonly string[] = [
-  MODULOS.catalogos,      // CATALOGOS
-  MODULOS.aranceles,      // ARANCELES
-  MODULOS.tramites,       // TRAMITES
-  MODULOS.tramitesVut,    // TRAMITES_ARANCELES
-  "TRAMITESVUT",          // alias del backend si existe
+  MODULOS.catalogos, // CATALOGOS
+  MODULOS.aranceles, // ARANCELES
+  MODULOS.tramites, // TRAMITES
+  MODULOS.tramitesVut, // TRAMITES_ARANCELES
+  "TRAMITESVUT", // alias del backend si existe
   "TRIBUTARIA",
   "RECAUDACIONES",
   "TESORERIA",

@@ -12,9 +12,6 @@ import {
   MenuItem,
   Paper,
   Stack,
-  Step,
-  StepLabel,
-  Stepper,
   Table,
   TableBody,
   TableCell,
@@ -24,20 +21,18 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
-import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { useToastError } from "../../hooks/useToastError";
-import { obtenerTransmisionAction } from "@/features/tributaria/transmision/acciones";
 import {
-  guardarRequisitoAtencionAction,
-  listarAdjuntosTributariosAction,
-  listarRequisitosAtencionAction,
-  subirAdjuntoTributarioAction,
-} from "../../acciones-wizard";
+  guardarRequisitoAtencionActionTR,
+  listarAdjuntosTributariosActionTR,
+  listarRequisitosAtencionActionTR,
+  obtenerTransmisionActionTR,
+  subirAdjuntoTributarioActionTR,
+} from "../../acciones-tributaria";
 import type { AdjuntoTributario, RequisitoAtencion } from "../../tipos-wizard";
 import type { Transmision } from "@/features/tributaria/transmision/tipos";
 
@@ -102,9 +97,9 @@ export function DocumentosStep({ transmisionId }: { transmisionId: string }) {
     setCargando(true);
     const [resultadoRequisitos, resultadoAdjuntos, resultadoTransmision] =
       await Promise.all([
-        listarRequisitosAtencionAction(transmisionId),
-        listarAdjuntosTributariosAction(transmisionId),
-        obtenerTransmisionAction(transmisionId),
+        listarRequisitosAtencionActionTR(transmisionId),
+        listarAdjuntosTributariosActionTR(transmisionId),
+        obtenerTransmisionActionTR(transmisionId),
       ]);
 
     if (!resultadoRequisitos.ok) {
@@ -175,7 +170,7 @@ export function DocumentosStep({ transmisionId }: { transmisionId: string }) {
       return;
     }
     setGuardandoId(requisito.id);
-    const resultado = await guardarRequisitoAtencionAction(
+    const resultado = await guardarRequisitoAtencionActionTR(
       requisito.id,
       edicion.estado_revision,
       edicion.observaciones,
@@ -238,7 +233,7 @@ export function DocumentosStep({ transmisionId }: { transmisionId: string }) {
     datos.set("requisito_entregado_id", requisitoId);
     datos.set("descripcion", archivo.name);
     datos.set("archivo", archivo);
-    const resultado = await subirAdjuntoTributarioAction(datos);
+    const resultado = await subirAdjuntoTributarioActionTR(datos);
     setSubiendoId("");
     if (!resultado.ok) {
       toast.error(resultado.mensaje);

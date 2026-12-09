@@ -19,7 +19,7 @@ import {
 import { FormModal } from "@/common/components/FormModal";
 import type { Sucursal } from "../tipos";
 import type { UsuarioSeguridad } from "@/features/seguridad/usuarios/tipos";
-import { listarUsuariosPorSucursalAction } from "@/features/seguridad/usuarios/acciones";
+import { listarUsuariosPorSucursalAction } from "../acciones";
 
 /**
  * Módulo: Catálogos / Sucursal

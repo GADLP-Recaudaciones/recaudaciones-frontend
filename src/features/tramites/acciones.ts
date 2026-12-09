@@ -156,6 +156,7 @@ export async function listarTiposTramitePorUnidadAction(
     ? { ok: true, tipos: result.datos }
     : { ok: false, mensaje: result.mensaje };
 }
+
 export type ResultadoDetalleTramite =
   | { ok: true; grupo: "ARANCEL"; tramiteId: string }
   | { ok: true; grupo: "TRIBUTARIO"; tramiteId: string; transmisionId: string }

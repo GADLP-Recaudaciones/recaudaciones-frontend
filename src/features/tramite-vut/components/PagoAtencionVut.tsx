@@ -36,8 +36,8 @@ import { DateField } from "@/common/components/DateField";
 import type { CuentaBancaria } from "@/features/catalogos/cuentas-bancarias/tipos";
 import type { AtencionVut, LiquidacionVut } from "../tipos";
 import {
-  registrarPagoVutAction,
-  simularConfirmacionPagoVutAction,
+  registrarPagoVutActionTA,
+  simularConfirmacionPagoVutActionTA,
 } from "../acciones";
 import type { PagoVut } from "../services/servicio-pago-vut";
 
@@ -131,7 +131,7 @@ export function PagoAtencionVut({
       return;
     }
     setGuardando(true);
-    const resultado = await registrarPagoVutAction({
+    const resultado = await registrarPagoVutActionTA({
       tramite_id: atencion.tramite.id,
       ingreso_tramite_id: atencion.ingreso_tramite_id,
       cuenta_bancaria_id: cuenta,
@@ -154,7 +154,7 @@ export function PagoAtencionVut({
   async function simularConfirmacion() {
     if (!pago) return;
     setSimulando(true);
-    const resultado = await simularConfirmacionPagoVutAction(pago.id);
+    const resultado = await simularConfirmacionPagoVutActionTA(pago.id);
     setSimulando(false);
     if (!resultado.ok) {
       toast.error(resultado.mensaje);
@@ -170,7 +170,7 @@ export function PagoAtencionVut({
       return;
     }
     setGuardando(true);
-    const registro = await registrarPagoVutAction({
+    const registro = await registrarPagoVutActionTA({
       tramite_id: atencion.tramite.id,
       ingreso_tramite_id: atencion.ingreso_tramite_id,
       cuenta_bancaria_id: cuenta,
@@ -187,7 +187,7 @@ export function PagoAtencionVut({
 
     setPago(registro.pago);
     setSimulando(true);
-    const confirmacion = await simularConfirmacionPagoVutAction(
+    const confirmacion = await simularConfirmacionPagoVutActionTA(
       registro.pago.id,
     );
     setSimulando(false);

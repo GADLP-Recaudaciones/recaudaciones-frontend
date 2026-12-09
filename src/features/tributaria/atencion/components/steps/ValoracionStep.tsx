@@ -29,16 +29,16 @@ import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { useToastError } from "../../hooks/useToastError";
-import { listarAlicuotasAction } from "@/features/tributaria/alicuota/acciones";
 import type { AlicuotaTributaria } from "@/features/tributaria/alicuota/tipos";
-import { obtenerTransmisionAction } from "@/features/tributaria/transmision/acciones";
 import type { Transmision } from "@/features/tributaria/transmision/tipos";
 import {
-  calcularTributariaAction,
-  previsualizarTributariaAction,
-  obtenerImpresionLiquidacionTributariaAction,
-  obtenerCalculoVigenteTributarioAction,
-} from "../../acciones-wizard";
+  calcularTributariaActionTR,
+  previsualizarTributariaActionTR,
+  obtenerCalculoVigenteTributarioActionTR,
+  obtenerImpresionLiquidacionTributariaActionTR,
+  obtenerTransmisionActionTR,
+  listarAlicuotasActionTR,
+} from "../../acciones-tributaria";
 import type { CalculoPagoTributario } from "../../tipos-wizard";
 import type {
   CalculoTributarioResultado,
@@ -124,7 +124,7 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
   useEffect(() => {
     let vigente = true;
     void (async () => {
-      const resultado = await obtenerTransmisionAction(transmisionId);
+      const resultado = await obtenerTransmisionActionTR(transmisionId);
       if (!vigente) return;
       if (!resultado.ok) {
         setError(resultado.mensaje);
@@ -140,14 +140,14 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
       const tipoId = actual.tipo_tramite_id;
       const [tasas, calculoAnterior] = await Promise.all([
         tipoId
-          ? listarAlicuotasAction({
+          ? listarAlicuotasActionTR({
               page: 1,
               limit: 100,
               status: "ACTIVO",
               tipo_tramite_id: tipoId,
             })
           : Promise.resolve(null),
-        obtenerCalculoVigenteTributarioAction(transmisionId),
+        obtenerCalculoVigenteTributarioActionTR(transmisionId),
       ]);
       if (!vigente) return;
       if (tasas?.ok) {
@@ -181,7 +181,7 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
     setCalculando(true);
     setError("");
     try {
-      const resultado = await previsualizarTributariaAction({
+      const resultado = await previsualizarTributariaActionTR({
         transmision_id: transmisionId,
         alicuota_id: alicuotaId,
         tipo_transmision: tipoTransmision,
@@ -211,7 +211,7 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
     setCalculando(true);
     setError("");
     try {
-      const resultado = await calcularTributariaAction({
+      const resultado = await calcularTributariaActionTR({
         transmision_id: transmisionId,
         alicuota_id: alicuotaId,
         tipo_transmision: tipoTransmision,
@@ -224,7 +224,7 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
       setPrevisualizacion(null);
       setCalculoDesactualizado(false);
       const documento =
-        await obtenerImpresionLiquidacionTributariaAction(transmisionId);
+        await obtenerImpresionLiquidacionTributariaActionTR(transmisionId);
       if (!documento.ok) {
         setError(
           `La liquidación se registró, pero no se pudo preparar la impresión: ${documento.mensaje}`,

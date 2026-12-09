@@ -34,15 +34,15 @@ import {
   type PersonaSeleccionada,
 } from "@/features/tributaria/atencion/components/PersonaCatalogoPicker";
 import type { ArancelGeneral } from "@/features/aranceles/arancel-general/tipos";
-import { listarArancelesGeneralesPorUnidadesAction } from "@/features/aranceles/arancel-general/acciones";
 import type { ArancelDetalle } from "@/features/aranceles/detalles/tipos";
-import { listarTiposTramitePorUnidadAction } from "@/features/tramites/acciones";
 import {
-  crearTramiteAction,
-  listarDetallesArancelVutAction,
+  crearTramiteActionTA,
+  listarArancelesGeneralesPorUnidadesActionTA,
+  listarDetallesArancelVutActionTA,
+  listarTiposTramitePorUnidadActionTA,
+  obtenerMisUnidadesActionTA,
 } from "../acciones";
 import type { TipoTramite } from "../tipos";
-import { obtenerMisUnidadesAction } from "@/features/seguridad/auth/acciones-auth-usuario";
 import { UnidadUsuarioResponse } from "@/features/seguridad/usuarios/tipos";
 
 const PASOS = [
@@ -227,7 +227,7 @@ export function SolicitudTramiteVut() {
       setError("");
 
       try {
-        const resultadoUnidades = await obtenerMisUnidadesAction();
+        const resultadoUnidades = await obtenerMisUnidadesActionTA();
 
         if (!resultadoUnidades.ok) {
           throw new Error(resultadoUnidades.mensaje);
@@ -249,7 +249,7 @@ export function SolicitudTramiteVut() {
         }
 
         const resultadoTipos =
-          await listarTiposTramitePorUnidadAction(unidadesIds);
+          await listarTiposTramitePorUnidadActionTA(unidadesIds);
 
         if (!vigente) return;
 
@@ -358,7 +358,7 @@ export function SolicitudTramiteVut() {
 
     setCargandoAranceles(true);
     try {
-      const resultado = await listarArancelesGeneralesPorUnidadesAction([
+      const resultado = await listarArancelesGeneralesPorUnidadesActionTA([
         unidadId,
       ]);
 
@@ -387,7 +387,7 @@ export function SolicitudTramiteVut() {
     if (!arancel) return;
     setCargandoDetalles(true);
     try {
-      const resultado = await listarDetallesArancelVutAction(arancel.id);
+      const resultado = await listarDetallesArancelVutActionTA(arancel.id);
       if (!resultado.ok) setError(resultado.mensaje);
       else setDetalles(resultado.opciones);
     } catch {
@@ -418,7 +418,7 @@ export function SolicitudTramiteVut() {
     }
     setGuardando(true);
     setError("");
-    const resultado = await crearTramiteAction({
+    const resultado = await crearTramiteActionTA({
       tipo_tramite_id: tipoId,
       arancel_detalle_id: arancelDetalleId,
       persona_natural_id: persona.tipo === "NATURAL" ? persona.id : undefined,
@@ -895,7 +895,11 @@ export function SolicitudTramiteVut() {
                 </Paper>
               ) : (
                 <>
-                  <PersonaCatalogoPicker compact onSeleccionar={setPersona} />
+                  <PersonaCatalogoPicker
+                    compact
+                    onSeleccionar={setPersona}
+                    origen="TRAMITE_ARANCELES"
+                  />
                   <Typography variant="caption" color="text.secondary">
                     Busque antes de registrar una nueva persona.
                   </Typography>
@@ -1112,6 +1116,7 @@ export function SolicitudTramiteVut() {
                           ]);
                           setAgregandoRepresentante(false);
                         }}
+                        origen="TRAMITE_ARANCELES"
                       />
                     </Paper>
                   )}

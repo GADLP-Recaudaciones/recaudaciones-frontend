@@ -1,10 +1,21 @@
 ﻿"use server";
 
 import { validarFormulario } from "@/features/shared/schemas/zod";
-import { personaNaturalAtencionSchema, personaNaturalSchema } from "./schemas/persona-natural.schema";
+import {
+  personaNaturalAtencionSchema,
+  personaNaturalSchema,
+} from "./schemas/persona-natural.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
-import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
-import { ejecutarAccion, ejecutarAccionConDato, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
+import type {
+  ParametrosListado,
+  ResultadoAccion,
+  ResultadoListado,
+} from "@/features/seguridad/comun/tipos";
+import {
+  ejecutarAccion,
+  ejecutarAccionConDato,
+  ejecutarLectura,
+} from "@/features/seguridad/auth/services/accion-protegida";
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { texto, opcional } from "@/features/shared/schemas/campos";
 import type { PersonaNatural, PersonaNaturalDto } from "./tipos";
@@ -35,8 +46,9 @@ export async function buscarPersonaNaturalParaAtencionAction(criterio: {
   complemento?: string;
   expedido?: string;
 }) {
-  const resultado = await ejecutarLectura(PERMISOS.personaNaturalVer, ({ token }) =>
-    buscarPersonaNaturalPorDocumento(token, criterio),
+  const resultado = await ejecutarLectura(
+    PERMISOS.personaNaturalVer,
+    ({ token }) => buscarPersonaNaturalPorDocumento(token, criterio),
   );
   return resultado.ok
     ? { ok: true as const, personas: resultado.datos.persona }
@@ -66,7 +78,9 @@ export async function registrarPersonaNaturalParaAtencionAction(
   if (!validacion.success) {
     return {
       ok: false as const,
-      mensaje: validacion.error.issues[0]?.message ?? "Revise los datos obligatorios de la persona.",
+      mensaje:
+        validacion.error.issues[0]?.message ??
+        "Revise los datos obligatorios de la persona.",
     };
   }
   const datosApi: PersonaNaturalDto = {
@@ -96,7 +110,6 @@ export async function registrarPersonaNaturalParaAtencionAction(
 export async function crearPersonaNaturalAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
-
   const validacion = validarFormulario(personaNaturalSchema, valores);
   if (!validacion.ok) {
     return {
@@ -121,7 +134,10 @@ export async function crearPersonaNaturalAction(
     estado_civil: "NO DECLARADO",
   };
   if (!datos.tipo_documento || !datos.numero_documento || !datos.nombres) {
-    return { ok: false, mensaje: "Tipo y número de documento y nombres son obligatorios." };
+    return {
+      ok: false,
+      mensaje: "Tipo y número de documento y nombres son obligatorios.",
+    };
   }
   return ejecutarAccion(
     PERMISOS.personaNaturalGestionar,
@@ -137,7 +153,6 @@ export async function actualizarPersonaNaturalAction(
   id: string,
   valores: Record<string, ValorFormulario>,
 ): Promise<ResultadoAccion> {
-
   const validacion = validarFormulario(personaNaturalSchema, valores);
   if (!validacion.ok) {
     return {
@@ -169,7 +184,9 @@ export async function actualizarPersonaNaturalAction(
   );
 }
 
-export async function cambiarEstadoPersonaNaturalAction(id: string): Promise<ResultadoAccion> {
+export async function cambiarEstadoPersonaNaturalAction(
+  id: string,
+): Promise<ResultadoAccion> {
   return ejecutarAccion(
     PERMISOS.personaNaturalGestionar,
     async ({ token }) => {
@@ -179,4 +196,3 @@ export async function cambiarEstadoPersonaNaturalAction(id: string): Promise<Res
     [RUTAS.catalogoPersonasNaturales],
   );
 }
-

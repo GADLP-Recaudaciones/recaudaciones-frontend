@@ -35,15 +35,13 @@ import { FinalizacionStep } from "./steps/FinalizacionStep";
 import { SolicitudPersonaStep } from "./steps/SolicitudPersonaStep";
 import { ValoracionStep } from "./steps/ValoracionStep";
 import {
-  guardarPasoTransmisionAction,
-  obtenerTransmisionAction,
-} from "../../transmision/acciones";
-import {
-  iniciarAtencionTributariaAction,
-  listarRequisitosAtencionAction,
-  obtenerCalculoVigenteTributarioAction,
-  obtenerPagoTributarioAction,
-} from "../acciones-wizard";
+  guardarPasoTransmisionActionTR,
+  iniciarAtencionTributariaActionTR,
+  listarRequisitosAtencionActionTR,
+  obtenerCalculoVigenteTributarioActionTR,
+  obtenerPagoTributarioActionTR,
+} from "../acciones-tributaria";
+import { obtenerTransmisionAction } from "../../transmision/acciones";
 
 function fechaHoyLocal(): string {
   const ahora = new Date();
@@ -256,7 +254,7 @@ export function AtencionTributariaWizard({
               );
         setTramiteFinalizado(estadoGuardado === "FINALIZADO");
         if (["FINALIZACION", "FINALIZADO"].includes(estadoGuardado)) {
-          void obtenerPagoTributarioAction(actual.tramite_id).then(
+          void obtenerPagoTributarioActionTR(actual.tramite_id).then(
             (resultadoPago) => {
               if (vigente && resultadoPago.ok) {
                 setPagoConfirmado(resultadoPago.pago?.estado_pago === "PAGADO");
@@ -307,7 +305,7 @@ export function AtencionTributariaWizard({
       }
       setGuardandoSolicitud(true);
       setErrorProgreso("");
-      const inicio = await iniciarAtencionTributariaAction({
+      const inicio = await iniciarAtencionTributariaActionTR({
         tipo_tramite_id: tipoTramiteId,
         subtipo_tramite_id: subtipoTramiteId,
         ...(solicitante.tipo === "NATURAL"
@@ -328,10 +326,11 @@ export function AtencionTributariaWizard({
       setErrorProgreso("");
       setValidandoDocumentos(true);
       let resultadoDocumentos: Awaited<
-        ReturnType<typeof listarRequisitosAtencionAction>
+        ReturnType<typeof listarRequisitosAtencionActionTR>
       >;
       try {
-        resultadoDocumentos = await listarRequisitosAtencionAction(idAtencion);
+        resultadoDocumentos =
+          await listarRequisitosAtencionActionTR(idAtencion);
       } catch {
         setValidandoDocumentos(false);
         setErrorProgreso(
@@ -362,7 +361,7 @@ export function AtencionTributariaWizard({
     }
     if (indice === 4 && indiceDestino > indice && idAtencion) {
       const resultadoCalculo =
-        await obtenerCalculoVigenteTributarioAction(idAtencion);
+        await obtenerCalculoVigenteTributarioActionTR(idAtencion);
       if (!resultadoCalculo.ok || !resultadoCalculo.calculo) {
         setErrorProgreso(
           resultadoCalculo.ok
@@ -390,7 +389,7 @@ export function AtencionTributariaWizard({
     if (idAtencion) {
       setGuardandoProgreso(true);
       setErrorProgreso("");
-      const resultado = await guardarPasoTransmisionAction(
+      const resultado = await guardarPasoTransmisionActionTR(
         idAtencion,
         pasos[indiceDestino].id.toUpperCase(),
       );

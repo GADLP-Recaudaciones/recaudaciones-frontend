@@ -19,9 +19,9 @@ import { PageHeader } from "@/common/components/PageHeader";
 import { exigirModulo } from "@/features/seguridad/auth/services/guardias";
 import { MODULOS } from "@/features/seguridad/comun/constantes";
 import {
-  obtenerAtencionVutAction,
-  obtenerLiquidacionVutAction,
-  obtenerPagoVutAction,
+  obtenerAtencionVutActionTA,
+  obtenerLiquidacionVutActionTA,
+  obtenerPagoVutActionTA,
 } from "@/features/tramite-vut/acciones";
 import { CerrarAtencionVut } from "@/features/tramite-vut/components/CerrarAtencionVut";
 
@@ -122,7 +122,7 @@ export default async function FinalizacionVutPage({
   await exigirModulo(MODULOS.tramitesVutCodigos);
   const { id } = await params;
   const { ingreso } = await searchParams;
-  const atencionResultado = await obtenerAtencionVutAction(id, ingreso);
+  const atencionResultado = await obtenerAtencionVutActionTA(id, ingreso);
 
   if (!atencionResultado.ok) {
     return (
@@ -137,10 +137,10 @@ export default async function FinalizacionVutPage({
   }
 
   const atencion = atencionResultado.atencion;
-  const liquidacionResultado = await obtenerLiquidacionVutAction(
+  const liquidacionResultado = await obtenerLiquidacionVutActionTA(
     atencion.ingreso_tramite_id,
   );
-  const pagoResultado = await obtenerPagoVutAction(
+  const pagoResultado = await obtenerPagoVutActionTA(
     id,
     atencion.ingreso_tramite_id,
     ["FINALIZACION", "CONCLUIDO", "FINALIZADO"].includes(

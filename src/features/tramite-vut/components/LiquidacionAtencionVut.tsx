@@ -36,11 +36,11 @@ import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { useToast } from "@/common/components/ToastProvider";
-import { generarLiquidacionVutAction } from "../acciones";
 import {
-  calcularArancelAction,
-  tieneConfiguracionArancelAction,
-} from "@/features/aranceles/arancel-calculo/acciones";
+  generarLiquidacionVutActionTA,
+  calcularArancelActionTA,
+  tieneConfiguracionArancelActionTA,
+} from "../acciones";
 import type {
   AtencionVut,
   ConceptoLiquidacionVut,
@@ -156,7 +156,7 @@ export function LiquidacionAtencionVut({
       ...actuales,
       [atencion.servicio.id]: "CONSULTANDO",
     }));
-    void tieneConfiguracionArancelAction(atencion.servicio.id)
+    void tieneConfiguracionArancelActionTA(atencion.servicio.id)
       .then((resultado) => {
         if (!vigente) return;
         if (!resultado.ok) {
@@ -272,10 +272,10 @@ export function LiquidacionAtencionVut({
     }
     setConsultandoConcepto(true);
     let configuracion: Awaited<
-      ReturnType<typeof tieneConfiguracionArancelAction>
+      ReturnType<typeof tieneConfiguracionArancelActionTA>
     >;
     try {
-      configuracion = await tieneConfiguracionArancelAction(
+      configuracion = await tieneConfiguracionArancelActionTA(
         concepto.arancel_detalle_id,
       );
     } catch {
@@ -327,9 +327,9 @@ export function LiquidacionAtencionVut({
       return;
     }
     setCalculandoId(linea.clave);
-    let resultado: Awaited<ReturnType<typeof calcularArancelAction>>;
+    let resultado: Awaited<ReturnType<typeof calcularArancelActionTA>>;
     try {
-      resultado = await calcularArancelAction({
+      resultado = await calcularArancelActionTA({
         arancel_detalle_id: linea.arancel_detalle_id,
         monto_contrato: base,
       });
@@ -401,7 +401,7 @@ export function LiquidacionAtencionVut({
     }
     setGenerando(true);
     setError("");
-    const resultado = await generarLiquidacionVutAction(
+    const resultado = await generarLiquidacionVutActionTA(
       atencion.ingreso_tramite_id,
       lineas.map(
         ({

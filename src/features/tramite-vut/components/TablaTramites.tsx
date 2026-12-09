@@ -18,7 +18,7 @@ import AddCircleOutlineOutlinedIcon from "@mui/icons-material/AddCircleOutlineOu
 import { DataTable } from "@/common/components/DataTable";
 import { useListadoSeguridad } from "@/features/seguridad/comun/hooks/useListadoSeguridad";
 import type { ParametrosListado } from "@/features/seguridad/comun/tipos";
-import { listarTramitesVutAction } from "../acciones";
+import { listarTramitesVutActionTA } from "../acciones";
 import { FinalizarTramiteVut } from "./FinalizarTramiteVut";
 import type { Tramite } from "../tipos";
 import { RUTAS } from "@/features/seguridad/comun/constantes";
@@ -96,11 +96,30 @@ function rutaContinuar(tramite: Tramite) {
   }
 }
 
-function TextoCelda({ texto, destacado = false }: { texto: string; destacado?: boolean }) {
+function TextoCelda({
+  texto,
+  destacado = false,
+}: {
+  texto: string;
+  destacado?: boolean;
+}) {
   return (
-    <Stack spacing={0.2} sx={{ width: "100%", minWidth: 0, overflow: "hidden", justifyContent: "center", height: "100%" }}>
+    <Stack
+      spacing={0.2}
+      sx={{
+        width: "100%",
+        minWidth: 0,
+        overflow: "hidden",
+        justifyContent: "center",
+        height: "100%",
+      }}
+    >
       <Tooltip title={texto} placement="top-start">
-        <Typography variant="body2" noWrap sx={{ fontWeight: destacado ? 700 : 400, lineHeight: 1.35 }}>
+        <Typography
+          variant="body2"
+          noWrap
+          sx={{ fontWeight: destacado ? 700 : 400, lineHeight: 1.35 }}
+        >
           {texto || "—"}
         </Typography>
       </Tooltip>
@@ -110,7 +129,7 @@ function TextoCelda({ texto, destacado = false }: { texto: string; destacado?: b
 
 export function TablaTramites() {
   const cargar = useCallback(
-    (params: ParametrosListado) => listarTramitesVutAction(params),
+    (params: ParametrosListado) => listarTramitesVutActionTA(params),
     [],
   );
   const listado = useListadoSeguridad<Tramite>(cargar, {
@@ -127,7 +146,9 @@ export function TablaTramites() {
         headerName: "N.º trámite",
         minWidth: 155,
         flex: 0.8,
-        renderCell: ({ value }) => <TextoCelda texto={String(value ?? "—")} destacado />,
+        renderCell: ({ value }) => (
+          <TextoCelda texto={String(value ?? "—")} destacado />
+        ),
       },
       {
         field: "tipo_tramite",
@@ -161,7 +182,9 @@ export function TablaTramites() {
         minWidth: 160,
         renderCell: ({ value }) => {
           if (!value) return "—";
-          return new Date(`${String(value)}T12:00:00`).toLocaleDateString("es-BO");
+          return new Date(`${String(value)}T12:00:00`).toLocaleDateString(
+            "es-BO",
+          );
         },
       },
       {
@@ -214,7 +237,9 @@ export function TablaTramites() {
             noWrap
             sx={{ width: "100%" }}
           >
-            {row.observaciones?.trim() ? row.observaciones : "Sin observaciones"}
+            {row.observaciones?.trim()
+              ? row.observaciones
+              : "Sin observaciones"}
           </Typography>
         ),
       },
@@ -225,7 +250,11 @@ export function TablaTramites() {
         sortable: false,
         filterable: false,
         renderCell: ({ row }) => (
-          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", height: "100%" }}>
+          <Stack
+            direction="row"
+            spacing={0.5}
+            sx={{ alignItems: "center", height: "100%" }}
+          >
             {row.estado_tramite !== "FINALIZADO" ? (
               <Button
                 component={Link}

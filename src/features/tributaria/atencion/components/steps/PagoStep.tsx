@@ -22,16 +22,16 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { DateField } from "@/common/components/DateField";
 import { useToastError } from "../../hooks/useToastError";
-import { listarCuentasBancariasAction } from "@/features/catalogos/cuentas-bancarias/acciones";
-import type { CuentaBancaria } from "@/features/catalogos/cuentas-bancarias/tipos";
-import { obtenerTransmisionAction } from "@/features/tributaria/transmision/acciones";
-import type { Transmision } from "@/features/tributaria/transmision/tipos";
 import {
-  obtenerCalculoVigenteTributarioAction,
-  obtenerPagoTributarioAction,
-  registrarPagoTributarioAction,
-  simularConfirmacionPagoTributarioAction,
-} from "../../acciones-wizard";
+  listarCuentasBancariasActionTR,
+  obtenerCalculoVigenteTributarioActionTR,
+  obtenerPagoTributarioActionTR,
+  registrarPagoTributarioActionTR,
+  simularConfirmacionPagoTributarioActionTR,
+  obtenerTransmisionActionTR,
+} from "../../acciones-tributaria";
+import type { CuentaBancaria } from "@/features/catalogos/cuentas-bancarias/tipos";
+import type { Transmision } from "@/features/tributaria/transmision/tipos";
 import type { CalculoPagoTributario, PagoTributario } from "../../tipos-wizard";
 
 const VERDE_BG = "rgba(46, 125, 50, 0.08)";
@@ -114,7 +114,7 @@ export function PagoStep({
     setCargando(true);
     void (async () => {
       const resultadoTransmision =
-        await obtenerTransmisionAction(transmisionId);
+        await obtenerTransmisionActionTR(transmisionId);
       if (!vigente) return;
       if (!resultadoTransmision.ok) {
         setError(resultadoTransmision.mensaje);
@@ -127,9 +127,9 @@ export function PagoStep({
       setTransmision(actual);
       const [resultadoCalculo, resultadoPago, resultadoCuentas] =
         await Promise.all([
-          obtenerCalculoVigenteTributarioAction(transmisionId),
-          obtenerPagoTributarioAction(actual.tramite_id),
-          listarCuentasBancariasAction({
+          obtenerCalculoVigenteTributarioActionTR(transmisionId),
+          obtenerPagoTributarioActionTR(actual.tramite_id),
+          listarCuentasBancariasActionTR({
             page: 1,
             limit: 100,
             status: "ACTIVO",
@@ -191,7 +191,7 @@ export function PagoStep({
       );
       return null;
     }
-    const resultado = await registrarPagoTributarioAction({
+    const resultado = await registrarPagoTributarioActionTR({
       tramite_id: transmision.tramite_id,
       cuenta_bancaria_id: cuenta,
       tipo_pago: "TRANSFERENCIA",
@@ -230,7 +230,7 @@ export function PagoStep({
     setSimulando(true);
     setError("");
     try {
-      const resultado = await simularConfirmacionPagoTributarioAction(pagoId);
+      const resultado = await simularConfirmacionPagoTributarioActionTR(pagoId);
       if (!resultado.ok) {
         setError(resultado.mensaje);
         return null;

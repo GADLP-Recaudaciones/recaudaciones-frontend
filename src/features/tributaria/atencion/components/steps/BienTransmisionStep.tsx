@@ -23,23 +23,20 @@ import { UbicacionInmueblePicker } from "../UbicacionInmueblePicker";
 import { useToastError } from "../../hooks/useToastError";
 import { validarFormulario } from "@/features/shared/schemas/zod";
 import {
-  buscarInmueblePorNumeroAction,
-  crearInmuebleAction,
-  actualizarInmuebleAction,
-} from "@/features/tributaria/inmueble/acciones";
+  buscarInmueblePorNumeroActionTR,
+  crearInmuebleActionTR,
+  actualizarInmuebleActionTR,
+  buscarMueblePorNumeroActionTR,
+  crearMuebleActionTR,
+  actualizarMuebleActionTR,
+  guardarDatosBienTransmisionActionTR,
+  obtenerTransmisionActionTR,
+} from "../../acciones-tributaria";
 import { inmuebleSchema } from "@/features/tributaria/inmueble/schemas/inmueble.schema";
-import {
-  buscarMueblePorNumeroAction,
-  crearMuebleAction,
-  actualizarMuebleAction,
-} from "@/features/tributaria/mueble/acciones";
 import { muebleSchema } from "@/features/tributaria/mueble/schemas/mueble.schema";
 import type { Inmueble } from "@/features/tributaria/inmueble/tipos";
 import type { Mueble } from "@/features/tributaria/mueble/tipos";
-import {
-  guardarDatosBienTransmisionAction,
-  obtenerTransmisionAction,
-} from "@/features/tributaria/transmision/acciones";
+
 import type { Transmision } from "@/features/tributaria/transmision/tipos";
 
 type ClaseBien = "INMUEBLE" | "MUEBLE";
@@ -238,7 +235,7 @@ export function BienTransmisionStep({
   /* ─────────── useEffect (intacto) ─────────── */
   useEffect(() => {
     let vigente = true;
-    void obtenerTransmisionAction(transmisionId)
+    void obtenerTransmisionActionTR(transmisionId)
       .then((resultado) => {
         if (!vigente) return;
         if (!resultado.ok) {
@@ -366,7 +363,7 @@ export function BienTransmisionStep({
     setError("");
     setErrores({});
     if (claseBien === "INMUEBLE") {
-      const resultado = await buscarInmueblePorNumeroAction(numero);
+      const resultado = await buscarInmueblePorNumeroActionTR(numero);
       setBuscandoBien(false);
       if (!resultado.ok) {
         setError(resultado.mensaje);
@@ -404,7 +401,7 @@ export function BienTransmisionStep({
         );
       }
     } else {
-      const resultado = await buscarMueblePorNumeroAction(numero);
+      const resultado = await buscarMueblePorNumeroActionTR(numero);
       setBuscandoBien(false);
       if (!resultado.ok) {
         setError(resultado.mensaje);
@@ -531,13 +528,13 @@ export function BienTransmisionStep({
     let erroresBien: Record<string, string> | undefined;
     if (claseBien === "INMUEBLE") {
       if (bienId) {
-        const resultado = await actualizarInmuebleAction(bienId, valores);
+        const resultado = await actualizarInmuebleActionTR(bienId, valores);
         if (!resultado.ok) {
           errorBien = resultado.mensaje;
           erroresBien = resultado.errores;
         }
       } else {
-        const resultado = await crearInmuebleAction(valores);
+        const resultado = await crearInmuebleActionTR(valores);
         if (!resultado.ok) {
           errorBien = resultado.mensaje;
           erroresBien = resultado.errores;
@@ -547,13 +544,13 @@ export function BienTransmisionStep({
         }
       }
     } else if (bienId) {
-      const resultado = await actualizarMuebleAction(bienId, valores);
+      const resultado = await actualizarMuebleActionTR(bienId, valores);
       if (!resultado.ok) {
         errorBien = resultado.mensaje;
         erroresBien = resultado.errores;
       }
     } else {
-      const resultado = await crearMuebleAction(valores);
+      const resultado = await crearMuebleActionTR(valores);
       if (!resultado.ok) {
         errorBien = resultado.mensaje;
         erroresBien = resultado.errores;
@@ -575,7 +572,7 @@ export function BienTransmisionStep({
       return;
     }
 
-    const resultadoTransmision = await guardarDatosBienTransmisionAction(
+    const resultadoTransmision = await guardarDatosBienTransmisionActionTR(
       transmisionId,
       {
         inmueble_id: claseBien === "INMUEBLE" ? bienId : null,

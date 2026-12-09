@@ -28,10 +28,10 @@ import {
   type PersonaSeleccionada,
 } from "../PersonaCatalogoPicker";
 import {
-  agregarParticipanteAtencionAction,
-  listarParticipantesAtencionAction,
-  quitarParticipanteAtencionAction,
-} from "../../acciones-wizard";
+  agregarParticipanteAtencionActionTR,
+  listarParticipantesAtencionActionTR,
+  quitarParticipanteAtencionActionTR,
+} from "../../acciones-tributaria";
 
 export type GrupoRol = "ENAJENANTE" | "ADQUIRIENTE";
 
@@ -80,7 +80,7 @@ export function ParticipantesStep({
       return;
     }
     setCargando(true);
-    const resultado = await listarParticipantesAtencionAction(transmisionId);
+    const resultado = await listarParticipantesAtencionActionTR(transmisionId);
     if (!resultado.ok) {
       setError(resultado.mensaje);
       setCargando(false);
@@ -223,7 +223,7 @@ export function ParticipantesStep({
     let restante = [...pendientes];
     for (const pendiente of pendientes) {
       const porcentaje = Number(pendiente.participacion);
-      const result = await agregarParticipanteAtencionAction({
+      const result = await agregarParticipanteAtencionActionTR({
         transmision_id: transmisionId,
         ...(pendiente.persona.tipo === "NATURAL"
           ? { persona_natural_id: pendiente.persona.id }
@@ -258,7 +258,7 @@ export function ParticipantesStep({
 
   async function quitar(rol: GrupoRol, participante: ParticipanteAtencion) {
     if (!participante.id) return;
-    const result = await quitarParticipanteAtencionAction(participante.id);
+    const result = await quitarParticipanteAtencionActionTR(participante.id);
     if (!result.ok) {
       toast.error(result.mensaje);
       return;
@@ -628,6 +628,7 @@ export function ParticipantesStep({
               ...pendientes.map((item) => item.persona.id),
             ]}
             onSeleccionar={seleccionarParaAgregar}
+            origen="TRIBUTARIA"
           />
           {pendientes.length ? (
             <Paper

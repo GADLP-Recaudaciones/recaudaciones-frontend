@@ -213,12 +213,54 @@ export const PERMISOS = {
   muebleCrear: "MUEBLE_CREAR",
   muebleEditar: "MUEBLE_EDITAR",
   muebleEstado: "MUEBLE_ESTADO",
+
   // tipo tramite tributario
   tipoTramiteTributarioVer: "TIPO_TRAMITE_TRIBUTARIO_VER",
   tipoTramiteTributarioCrear: "TIPO_TRAMITE_TRIBUTARIO_CREAR",
   tipoTramiteTributarioEditar: "TIPO_TRAMITE_TRIBUTARIO_EDITAR",
   tipoTramiteTributarioEstado: "TIPO_TRAMITE_TRIBUTARIO_ESTADO",
+
+  // Tributaria
+  tributariaCrear: "TRIBUTARIA_CREAR",
+  TributariaTipoTramiteVer: "TRIBUTARIA_TIPO_TRAMITE_VER",
+  TributariaPersonaJuridicaVer: "TRIBUTARIA_PERSONA_JURIDICA_VER",
+  TributariaPersonaJuridicaCrear: "TRIBUTARIA_PERSONA_JURIDICA_CREAR",
+  TributariaPersonaNaturalCrear: "TRIBUTARIA_PERSONA_NATURAL_CREAR",
+  TributariaPersonaNaturalVer: "TRIBUTARIA_PERSONA_NATURAL_VER",
+
+  tributariaEditar: "TRIBUTARIA_EDITAR",
+  TributariaTransmisionVer: "TRIBUTARIA_TRANSMISION_VER",
+  TributariaRequisitoVer: "TRIBUTARIA_REQUISITO_VER",
+  TributariaPagoVer: "TRIBUTARIA_PAGO_VER",
+
+  TributariaRequisitoCrear: "TRIBUTARIA_REQUISITO_CREAR",
+  tributariaVer: "TRIBUTARIA_VER",
+
+  tributariaInmuebleVer: "TRIBUTARIA_INMUEBLE_VER",
+  tributariaInmuebleCrear: "TRIBUTARIA_INMUEBLE_CREAR",
+  tributariaInmuebleEditar: "TRIBUTARIA_INMUEBLE_EDITAR",
+
+  tributariaMuebleVer: "TRIBUTARIA_MUEBLE_VER",
+  tributariaMuebleCrear: "TRIBUTARIA_MUEBLE_CREAR",
+  tributariaMuebleEditar: "TRIBUTARIA_MUEBLE_EDITAR",
+
+  TributariaCuentaBancariaVer: "TRIBUTARIA_CUENTA_BANCARIA_VER",
+  tributariaPagoCrear: "TRIBUTARIA_PAGO_CREAR",
+  // Subtipos
+  subtipoTramiteVer: "SUBTIPO_TRAMITE_TRIBUTARIO_VER",
+
+  // ALICUOTA
+  alicuotaVer: "ALICUOTA_VER",
+
+  // requisitoTributarioVer
+  requisitoTributarioVer: "REQUISITO_TRIBUTARIO_VER",
+
+  // calculadora
+  calculadoraVer: "CALCULADORA_VER",
+
+  // Transmision
   transmisionVer: "TRANSMISION_VER",
+
   tramiteVer: "TRAMITE_VER",
   tramiteCrear: "TRAMITE_CREAR",
   tramiteEditar: "TRAMITE_EDITAR",
@@ -238,14 +280,11 @@ export const PERMISOS = {
   tramiteArancelArancelCalculoVer: "TRAMITE_ARANCEL_ARANCEL_CALCULO_VER",
   tramiteArancelPagoVer: "TRAMITE_ARANCEL_PAGO_VER",
   tramiteArancelCuentaBancariaVer: "TRAMITE_ARANCEL_CUENTA_BANCARIA_VER",
-  tramiteArancelPagoGestionar: "TRAMITE_ARANCEL_PAGO_GESTIONAR",
+  tramiteArancelPagoCrear: "TRAMITE_ARANCEL_PAGO_CREAR",
   tramiteArancelPersonaJuridicaVer: "TRAMITE_ARANCEL_PERSONA_JURIDICA_VER",
-  tramiteArancelPersonaJuridicaGestionar:
-    "TRAMITE_ARANCEL_PERSONA_JURIDICA_GESTIONAR",
+  tramiteArancelPersonaJuridicaCrear: "TRAMITE_ARANCEL_PERSONA_JURIDICA_CREAR",
   tramiteArancelPersonaNaturalVer: "TRAMITE_ARANCEL_PERSONA_NATURAL_VER",
-  tramiteArancelPersonaNaturalGestionar:
-    "TRAMITE_ARANCEL_PERSONA_NATURAL_GESTIONAR",
-
+  tramiteArancelPersonaNaturalCrear: "TRAMITE_ARANCEL_PERSONA_NATURAL_CREAR",
   pagoVer: "PAGO_VER",
   pagoGestionar: "PAGO_GESTIONAR",
 } as const;

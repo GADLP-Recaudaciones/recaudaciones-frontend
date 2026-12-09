@@ -45,8 +45,7 @@ export async function ejecutarAccionConDato<T>(
   tarea: (sesion: SesionServidor) => Promise<{ dato: T; mensaje: string }>,
   rutas: readonly string[],
 ): Promise<
-  | { ok: true; dato: T; mensaje: string }
-  | { ok: false; mensaje: string }
+  { ok: true; dato: T; mensaje: string } | { ok: false; mensaje: string }
 > {
   try {
     const sesion = await sesionParaAccion(permiso);
@@ -63,11 +62,12 @@ export async function ejecutarAccionConDato<T>(
  * No revalida rutas: es una consulta.
  */
 export async function ejecutarLectura<T>(
-  permiso: string,
+  permiso: string | readonly string[],
   tarea: (sesion: SesionServidor) => Promise<T>,
 ): Promise<{ ok: true; datos: T } | { ok: false; mensaje: string }> {
   try {
     const sesion = await sesionParaAccion(permiso);
+
     return { ok: true, datos: await tarea(sesion) };
   } catch (error) {
     return { ok: false, mensaje: mensajeSeguro(error) };

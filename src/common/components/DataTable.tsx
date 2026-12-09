@@ -8,6 +8,7 @@ import {
   GridSortModel,
   GridValidRowModel,
   GridRowParams,
+  GridPinnedColumnFields,
 } from "@mui/x-data-grid";
 import {
   Box,
@@ -58,6 +59,12 @@ interface Props<T extends GridValidRowModel & { id: string }> {
   density?: "compact" | "standard" | "comfortable";
   disableRowSelectionOnClick?: boolean;
   onRowClick?: (parametros: GridRowParams<T>) => void;
+
+  /**
+   * Columnas fijas (pin) del DataGrid. Se pasan como `initialState`
+   * para no resetear el scroll del usuario en cada render.
+   */
+  initialPinnedColumns?: GridPinnedColumnFields;
 }
 
 export function DataTable<T extends GridValidRowModel & { id: string }>({
@@ -82,6 +89,7 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
   density = "standard",
   disableRowSelectionOnClick = true,
   onRowClick,
+  initialPinnedColumns,
 }: Props<T>) {
   const isServer = paginationMode === "server";
 
@@ -98,6 +106,14 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
       onSortModelChange: onSortChange,
     };
   }, [isServer, meta, onPaginationChange, onSortChange]);
+
+  const initialState = useMemo(
+    () =>
+      initialPinnedColumns
+        ? { pinnedColumns: initialPinnedColumns }
+        : undefined,
+    [initialPinnedColumns],
+  );
 
   const hasToolbarContent =
     !hideSearch ||
@@ -352,6 +368,7 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
         density={density}
         disableRowSelectionOnClick={disableRowSelectionOnClick}
         autoHeight
+        initialState={initialState}
         sx={{
           border: "none",
           minHeight,

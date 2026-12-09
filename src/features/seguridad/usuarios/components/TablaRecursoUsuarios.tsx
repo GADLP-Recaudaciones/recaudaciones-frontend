@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Alert } from "@mui/material";
 import type { GridColDef, GridRowParams } from "@mui/x-data-grid";
+import type { GridPinnedColumnFields } from "@mui/x-data-grid";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
@@ -67,6 +68,7 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
   accionesExtra,
   abrirCreacionEnBloque,
   onRowClick,
+  initialPinnedColumns,
 }: {
   cargar: (parametros: ParametrosListado) => Promise<ResultadoListado<T>>;
   columnas: GridColDef<T>[];
@@ -131,6 +133,12 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
   ) => React.ReactNode[];
   abrirCreacionEnBloque?: () => void;
   onRowClick?: (parametros: GridRowParams<T>) => void;
+
+  /**
+   * Columnas fijas (pin) del DataGrid. Se pasan como `initialState`
+   * para no resetear el scroll del usuario en cada render.
+   */
+  initialPinnedColumns?: GridPinnedColumnFields;
 }) {
   const { puede } = useSession();
   const toast = useToast();
@@ -348,6 +356,7 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
           ) : undefined
         }
         onRowClick={onRowClick}
+        initialPinnedColumns={initialPinnedColumns}
       />
 
       <DialogoFormularioUsuarios

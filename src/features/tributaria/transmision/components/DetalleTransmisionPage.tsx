@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic"; // <-- IMPORTANTE
 import Link from "next/link";
 import {
   Alert,
@@ -27,6 +28,17 @@ import { listarAdjuntosTributariosAction, listarParticipantesAtencionAction, lis
 import type { AdjuntoTributario, CalculoPagoTributario, PagoTributario, RequisitoAtencion, SujetoAtencion } from "@/features/tributaria/atencion/tipos-wizard";
 import { obtenerTransmisionAction } from "../acciones";
 import type { Transmision } from "../tipos";
+
+// ⚠️ SOLUCIÓN AL ERROR "window is not defined" ⚠️
+// Importamos el mapa de forma dinámica y SIN SSR. Así Leaflet solo se carga 
+// en el navegador (cliente) y no explota en el servidor de Next.js.
+const LocationPickerMap = dynamic(
+  () => import("@/features/tributaria/atencion/components/map/LocationPickerMap"),
+  { 
+    ssr: false,
+    loading: () => <Box sx={{ height: 320, bgcolor: "grey.100", borderRadius: 2, display: "grid", placeItems: "center" }}><CircularProgress size={24} /></Box>
+  }
+);
 
 interface DetalleCargado {
   transmision: Transmision | null;
@@ -167,7 +179,11 @@ export function DetalleTransmisionPage({ transmisionId }: { transmisionId: strin
     <>
     <Stack spacing={2}>
       <Paper variant="outlined" sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderRadius: 2 }}>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "flex-end", alignItems: { sm: "center" } }}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
+          <Box>
+            <Typography variant="h5" sx={{ fontWeight: 750 }}>Detalle de transmisión</Typography>
+            <Typography variant="body2" color="text.secondary">Consulta integral del expediente, sus participantes, documentos, liquidación y pago.</Typography>
+          </Box>
           <Button component={Link} href="/tributaria/transmision" variant="outlined" startIcon={<ArrowBackOutlinedIcon />}>Volver al listado</Button>
         </Stack>
       </Paper>
@@ -245,6 +261,21 @@ export function DetalleTransmisionPage({ transmisionId }: { transmisionId: strin
                 <Grid size={{ xs: 12, sm: 6 }}><Dato etiqueta="Base documental" valor={dinero(transmision.base_imponible_doc)} /></Grid>
                 <Grid size={{ xs: 12, sm: 6 }}><Dato etiqueta="Base declarada" valor={dinero(transmision.base_imponible_dec)} /></Grid>
               </Grid>
+
+              {inmueble?.latitud && inmueble?.longitud ? (
+                <Box sx={{ mt: 3 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                    Ubicación geográfica del inmueble
+                  </Typography>
+                  <LocationPickerMap
+                    latitud={Number(inmueble.latitud)}
+                    longitud={Number(inmueble.longitud)}
+                    onChange={() => {}}
+                    mapaBase="calles"
+                    readOnly={true}
+                  />
+                </Box>
+              ) : null}
             </Seccion>
 
             <Seccion id="participantes" titulo={`Participantes (${detalle.participantes.length})`}>

@@ -343,6 +343,12 @@ export function AtencionTributariaWizard({
         setErrorProgreso(resultadoDocumentos.mensaje);
         return;
       }
+      if (resultadoDocumentos.requisitos.length === 0) {
+        setErrorProgreso(
+          "El tipo de trámite tributario no tiene requisitos configurados. Solicite que se configure al menos uno antes de continuar.",
+        );
+        return;
+      }
       const pendientes = resultadoDocumentos.requisitos.filter(
         (requisito) => requisito.estado_revision !== "VERIFICADO",
       );

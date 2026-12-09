@@ -93,7 +93,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
         "es-BO",
       )
     : "—";
-  const expedienteCompleto = requisitos.every(
+  const expedienteCompleto = requisitos.length > 0 && requisitos.every(
     (i) => i.estado_revision === "VERIFICADO",
   );
 
@@ -180,6 +180,12 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
   }
 
   function verFaltantes() {
+    if (requisitos.length === 0) {
+      toast.error(
+        "El servicio no tiene requisitos configurados. Solicite que se configure al menos uno antes de continuar.",
+      );
+      return;
+    }
     const faltantes = requisitos.filter(
       (i) => i.estado_revision !== "VERIFICADO",
     );

@@ -9,6 +9,7 @@ import SwapHorizOutlinedIcon from "@mui/icons-material/SwapHorizOutlined";
 import RuleOutlinedIcon from "@mui/icons-material/RuleOutlined";
 import FunctionsOutlinedIcon from "@mui/icons-material/FunctionsOutlined";
 import PlaylistAddCheckOutlinedIcon from "@mui/icons-material/PlaylistAddCheckOutlined";
+import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import { puedeAlguno } from "@/features/seguridad/auth/contexto";
@@ -80,6 +81,12 @@ const SUBMODULOS: Submodulo[] = [
     descripcion: "Simule el impuesto estimado antes de iniciar una atención.",
     icono: <FunctionsOutlinedIcon fontSize="large" />,
     permiso: PERMISOS.calculadoraVer,
+  },
+  {
+    href: "/tributaria/reportes",
+    titulo: "Reportes tributarios",
+    descripcion: "Consulte y exporte liquidaciones tributarias a Excel o PDF.",
+    icono: <AssessmentOutlinedIcon fontSize="large" />,
   },
 ];
 

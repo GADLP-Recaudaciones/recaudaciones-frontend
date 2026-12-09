@@ -54,6 +54,8 @@ export const RUTAS = {
   tributariaSubtipoTramite: "/tributaria/subtipo-tramite",
   tributariaRequisitos: "/tributaria/requisito-tributario",
   tributariaAlicuota: "/tributaria/alicuota",
+  tributariaReportes: "/tributaria/reportes",
+  tramiteVutReportes: "/tramite-aranceles/reportes",
   // Aranceles
   arancel: "/arancel",
   arancelTipos: "/arancel/tipos",

@@ -123,10 +123,24 @@ export const PERMISOS = {
   // Catálogos maestros (fase 2). `VER` consulta; `GESTIONAR` crea, edita y
   // cambia estado. El seed de la fase 2 registra estos códigos.
   bancoVer: "BANCO_VER",
-  bancoGestionar: "BANCO_GESTIONAR",
+  bancoCrear: "BANCO_CREAR",
+  bancoEditar: "BANCO_EDITAR",
+  bancoEliminar: "BANCO_ELIMINAR",
+  bancoActivar: "BANCO_ACTIVAR",
+
   sucursalVer: "SUCURSAL_VER",
-  sucursalGestionar: "SUCURSAL_GESTIONAR",
+  sucursalCrear: "SUCURSAL_CREAR",
+  sucursalEditar: "SUCURSAL_EDITAR",
+  sucursalEliminar: "SUCURSAL_ELIMINAR",
+  sucursalActivar: "SUCURSAL_ACTIVAR",
+  sucursalUsuariosVer: "SUCURSAL_USUARIOS_VER",
+
   cuentaBancariaVer: "CUENTA_BANCARIA_VER",
+  cuentaBancariaCrear: "CUENTA_BANCARIA_CREAR",
+  cuentaBancariaEliminar: "CUENTA_BANCARIA_ELIMINAR",
+  cuentaBancariaEditar: "CUENTA_BANCARIA_EDITAR",
+  cuentaBancariaActivar: "CUENTA_BANCARIA_ACTIVAR",
+
   cuentaBancariaGestionar: "CUENTA_BANCARIA_GESTIONAR",
   calendarioVer: "CALENDARIO_VER",
   calendarioGestionar: "CALENDARIO_GESTIONAR",
@@ -212,6 +226,26 @@ export const PERMISOS = {
   tipoTramiteCrear: "TIPO_TRAMITE_CREAR",
   tipoTramiteEditar: "TIPO_TRAMITE_EDITAR",
   tipoTramiteEstado: "TIPO_TRAMITE_ESTADO",
+
+  // TRAMITE DE ARANCELES
+  tramiteArancelUsuarioVer: "TRAMITE_ARANCEL_USUARIO_VER",
+  tramiteArancelTipoTramiteVer: "TRAMITE_ARANCEL_TIPO_TRAMITE_VER",
+  tramiteArancelArancelGeneralVer: "TRAMITE_ARANCEL_ARANCEL_GENERAL_VER",
+  tramiteArancelTramiteCrear: "TRAMITE_ARANCEL_TRAMITE_CREAR",
+  tramiteArancelTramiteVer: "TRAMITE_ARANCEL_TRAMITE_VER",
+  tramiteArancelTramiteEditar: "TRAMITE_ARANCEL_TRAMITE_EDITAR",
+  tramiteArancelArancelDetalleVer: "TRAMITE_ARANCEL_ARANCEL_DETALLE_VER",
+  tramiteArancelArancelCalculoVer: "TRAMITE_ARANCEL_ARANCEL_CALCULO_VER",
+  tramiteArancelPagoVer: "TRAMITE_ARANCEL_PAGO_VER",
+  tramiteArancelCuentaBancariaVer: "TRAMITE_ARANCEL_CUENTA_BANCARIA_VER",
+  tramiteArancelPagoGestionar: "TRAMITE_ARANCEL_PAGO_GESTIONAR",
+  tramiteArancelPersonaJuridicaVer: "TRAMITE_ARANCEL_PERSONA_JURIDICA_VER",
+  tramiteArancelPersonaJuridicaGestionar:
+    "TRAMITE_ARANCEL_PERSONA_JURIDICA_GESTIONAR",
+  tramiteArancelPersonaNaturalVer: "TRAMITE_ARANCEL_PERSONA_NATURAL_VER",
+  tramiteArancelPersonaNaturalGestionar:
+    "TRAMITE_ARANCEL_PERSONA_NATURAL_GESTIONAR",
+
   pagoVer: "PAGO_VER",
   pagoGestionar: "PAGO_GESTIONAR",
 } as const;
@@ -245,11 +279,11 @@ export const MENSAJES = {
   inesperado: "Ocurrió un error inesperado. Intenta nuevamente.",
 } as const;
 export const MODULOS_MENU: readonly string[] = [
-  MODULOS.catalogos,      // CATALOGOS
-  MODULOS.aranceles,      // ARANCELES
-  MODULOS.tramites,       // TRAMITES
-  MODULOS.tramitesVut,    // TRAMITES_ARANCELES
-  "TRAMITESVUT",          // alias del backend si existe
+  MODULOS.catalogos, // CATALOGOS
+  MODULOS.aranceles, // ARANCELES
+  MODULOS.tramites, // TRAMITES
+  MODULOS.tramitesVut, // TRAMITES_ARANCELES
+  "TRAMITESVUT", // alias del backend si existe
   "TRIBUTARIA",
   "RECAUDACIONES",
   "TESORERIA",

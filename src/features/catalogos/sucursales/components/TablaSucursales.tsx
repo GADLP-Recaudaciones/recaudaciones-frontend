@@ -21,7 +21,7 @@ import {
   listarSucursalesAction,
 } from "../acciones";
 import { DialogoUsuariosSucursal } from "./DialogoUsuariosSucursal";
-
+import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
 /**
  * Módulo: Catálogos / Sucursal
  * Archivo: TablaSucursales.tsx
@@ -59,6 +59,7 @@ function formatearFecha(valor: unknown): string {
 }
 
 export function TablaSucursales() {
+  const { puede } = useSession();
   const [sucursalUsuarios, setSucursalUsuarios] = useState<Sucursal | null>(
     null,
   );
@@ -142,9 +143,10 @@ export function TablaSucursales() {
         actualizar={actualizarSucursalAction}
         cambiarEstado={cambiarEstadoSucursalAction}
         permisos={{
-          crear: PERMISOS.sucursalGestionar,
-          editar: PERMISOS.sucursalGestionar,
-          estado: PERMISOS.sucursalGestionar,
+          crear: PERMISOS.sucursalCrear,
+          editar: PERMISOS.sucursalEditar,
+          activar: PERMISOS.sucursalActivar,
+          desactivar: PERMISOS.sucursalEliminar,
         }}
         etiquetaCrear="Nueva sucursal"
         etiquetaEntidad="sucursal"
@@ -157,19 +159,23 @@ export function TablaSucursales() {
             onChange={(valor) => actualizarFiltro("status", valor)}
           />
         )}
-        accionesExtra={(fila) => [
-          <GridActionsCellItem
-            key="ver-usuarios"
-            icon={
-              <AccionConTooltip
-                titulo="Ver funcionarios asignados a esta sucursal"
-                icono={<PeopleAltOutlinedIcon />}
-              />
-            }
-            label="Ver usuarios de la sucursal"
-            onClick={() => setSucursalUsuarios(fila)}
-          />,
-        ]}
+        accionesExtra={(fila) =>
+          puede(PERMISOS.sucursalUsuariosVer)
+            ? [
+                <GridActionsCellItem
+                  key="ver-usuarios"
+                  icon={
+                    <AccionConTooltip
+                      titulo="Ver funcionarios asignados a esta sucursal"
+                      icono={<PeopleAltOutlinedIcon />}
+                    />
+                  }
+                  label="Ver usuarios de la sucursal"
+                  onClick={() => setSucursalUsuarios(fila)}
+                />,
+              ]
+            : []
+        }
       />
 
       <DialogoUsuariosSucursal

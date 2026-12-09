@@ -499,7 +499,6 @@ export function TablaUsuarios() {
         searchPlaceholder="Buscar por usuario, nombre, correo o CI…"
         mostrarRefrescar
         erroresServidorComoToast
-        initialPinnedColumns={{ left: ["username", "nombre"] }}
         filtrosDinamicos={(parametros, actualizarFiltro) => (
           <>
             <SelectorEstado

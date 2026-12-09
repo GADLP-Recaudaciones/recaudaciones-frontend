@@ -167,7 +167,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         field: "acciones",
         type: "actions",
         headerName: "Acciones",
-        width: 100,
+        width: accionesExtra ? 140 : 100,
         sortable: false,
         filterable: false,
         getActions: (parametros) => {

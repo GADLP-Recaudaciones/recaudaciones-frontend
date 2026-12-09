@@ -22,6 +22,7 @@ import { DateField } from "@/common/components/DateField";
 import { UbicacionInmueblePicker } from "../UbicacionInmueblePicker";
 import { useToastError } from "../../hooks/useToastError";
 import { validarFormulario } from "@/features/shared/schemas/zod";
+import type { Municipio as MunicipioCatalogo, ProvinciaMunicipioOpcion } from "@/features/catalogos/municipios/tipos";
 import {
   buscarInmueblePorNumeroActionTR,
   crearInmuebleActionTR,
@@ -32,7 +33,12 @@ import {
   guardarDatosBienTransmisionActionTR,
   obtenerTransmisionActionTR,
 } from "../../acciones-tributaria";
-import { inmuebleSchema } from "@/features/tributaria/inmueble/schemas/inmueble.schema";
+import { inmuebleSchema, nuevoInmuebleSchema } from "@/features/tributaria/inmueble/schemas/inmueble.schema";
+import {
+  buscarMueblePorNumeroAction,
+  crearMuebleAction,
+  actualizarMuebleAction,
+} from "@/features/tributaria/mueble/acciones";
 import { muebleSchema } from "@/features/tributaria/mueble/schemas/mueble.schema";
 import type { Inmueble } from "@/features/tributaria/inmueble/tipos";
 import type { Mueble } from "@/features/tributaria/mueble/tipos";
@@ -54,6 +60,8 @@ function valoresInmueble(transmision: Transmision): Valores {
   const inmueble = transmision.inmueble_datos;
   return {
     numero_inmueble: inmueble?.numero_inmueble ?? "",
+    provincia_id: inmueble?.provincia_id ?? "",
+    municipio_id: inmueble?.municipio_id ?? "",
     latitud: inmueble?.latitud ?? "",
     longitud: inmueble?.longitud ?? "",
     codigo_catastral: inmueble?.codigo_catastral ?? "",
@@ -99,6 +107,18 @@ const INMUEBLE_CAMPOS = [
     label: "Número de inmueble",
     required: true,
     max: 50,
+  },
+  {
+    name: "provincia_id",
+    label: "Provincia",
+    required: true,
+    select: true,
+  },
+  {
+    name: "municipio_id",
+    label: "Municipio",
+    required: true,
+    select: true,
   },
   {
     name: "direccion",
@@ -230,13 +250,37 @@ export function BienTransmisionStep({
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const [provincias, setProvincias] = useState<ProvinciaMunicipioOpcion[]>([]);
+  const [municipios, setMunicipios] = useState<MunicipioCatalogo[]>([]);
+  const [cargandoProvincias, setCargandoProvincias] = useState(false);
+  const [cargandoMunicipios, setCargandoMunicipios] = useState(false);
   useToastError(error);
+
+  useEffect(() => {
+    let vigente = true;
+    setCargandoProvincias(true);
+    void listarProvinciasInmuebleAction().then((opciones) => {
+      if (!vigente) return;
+      setProvincias(opciones);
+      setCargandoProvincias(false);
+    }).catch(() => {
+      if (!vigente) return;
+      setCargandoProvincias(false);
+      setError("No se pudieron cargar las provincias para registrar el inmueble.");
+    });
+    return () => { vigente = false; };
+  }, []);
 
   /* ─────────── useEffect (intacto) ─────────── */
   useEffect(() => {
     let vigente = true;
+<<<<<<< HEAD
     void obtenerTransmisionActionTR(transmisionId)
       .then((resultado) => {
+=======
+    void obtenerTransmisionAction(transmisionId)
+      .then(async (resultado) => {
+>>>>>>> 2030fd5f127047e3452a0f2112dd9535f8d2a4c1
         if (!vigente) return;
         if (!resultado.ok) {
           setError(resultado.mensaje);
@@ -254,6 +298,12 @@ export function BienTransmisionStep({
           INMUEBLE: valoresInmueble(transmision),
           MUEBLE: valoresMueble(transmision),
         });
+        if (transmision.inmueble_datos?.provincia_id) {
+          const opcionesMunicipio = await listarMunicipiosInmuebleAction(
+            transmision.inmueble_datos.provincia_id,
+          );
+          if (vigente) setMunicipios(opcionesMunicipio);
+        }
         setFechaHecho(transmision.fecha_hecho_generador?.slice(0, 10) ?? "");
         setFechaLiquidacion(
           transmision.fecha_liquidacion?.slice(0, 10) ?? fechaHoyLocal(),
@@ -295,6 +345,40 @@ export function BienTransmisionStep({
       delete siguientes[nombre];
       return siguientes;
     });
+    onGuardadoChange(false);
+  }
+
+  async function seleccionarProvinciaInmueble(provinciaId: string) {
+    cambiarValor("provincia_id", provinciaId);
+    cambiarValor("municipio_id", "");
+    cambiarValor("latitud", "");
+    cambiarValor("longitud", "");
+    setMunicipios([]);
+    if (!provinciaId) return;
+    setCargandoMunicipios(true);
+    try {
+      const opciones = await listarMunicipiosInmuebleAction(provinciaId);
+      setMunicipios(opciones);
+    } catch {
+      setMunicipios([]);
+      setError("No se pudieron cargar los municipios de la provincia seleccionada.");
+    } finally {
+      setCargandoMunicipios(false);
+    }
+  }
+
+  function seleccionarMunicipioInmueble(municipioId: string) {
+    cambiarValor("municipio_id", municipioId);
+    const municipio = municipios.find((opcion) => opcion.id === municipioId);
+    if (!municipio?.coordenadas) return;
+    setValoresPorClase((actuales) => ({
+      ...actuales,
+      INMUEBLE: {
+        ...actuales.INMUEBLE,
+        latitud: String(municipio.coordenadas?.lat ?? ""),
+        longitud: String(municipio.coordenadas?.lng ?? ""),
+      },
+    }));
     onGuardadoChange(false);
   }
 
@@ -377,6 +461,8 @@ export function BienTransmisionStep({
           ...actuales,
           INMUEBLE: {
             numero_inmueble: registro.numero_inmueble,
+            provincia_id: registro.provincia_id ?? "",
+            municipio_id: registro.municipio_id ?? "",
             codigo_catastral: registro.codigo_catastral ?? "",
             folio_real: registro.folio_real ?? "",
             direccion: registro.direccion,
@@ -390,6 +476,12 @@ export function BienTransmisionStep({
             gestion_catastro: String(registro.gestion_catastro),
           },
         }));
+        if (registro.provincia_id) {
+          setCargandoMunicipios(true);
+          const opciones = await listarMunicipiosInmuebleAction(registro.provincia_id);
+          setMunicipios(opciones);
+          setCargandoMunicipios(false);
+        }
       } else {
         setValoresPorClase((actuales) => ({
           ...actuales,
@@ -513,7 +605,9 @@ export function BienTransmisionStep({
       return;
     }
 
-    const schema = claseBien === "INMUEBLE" ? inmuebleSchema : muebleSchema;
+    const schema = claseBien === "INMUEBLE"
+      ? (inmuebleId ? inmuebleSchema : nuevoInmuebleSchema)
+      : muebleSchema;
     const validacion = validarFormulario(schema, valores);
     if (!validacion.ok) {
       setErrores(validacion.errores);
@@ -920,15 +1014,36 @@ export function BienTransmisionStep({
                           required={"required" in campo && campo.required}
                           type={"type" in campo ? campo.type : "text"}
                           value={String(valores[campo.name] ?? "")}
-                          onChange={(event) =>
-                            cambiarValor(campo.name, event.target.value)
-                          }
+                          onChange={(event) => {
+                            const valor = event.target.value;
+                            if (campo.name === "provincia_id") {
+                              void seleccionarProvinciaInmueble(valor);
+                            } else if (campo.name === "municipio_id") {
+                              seleccionarMunicipioInmueble(valor);
+                            } else {
+                              cambiarValor(campo.name, valor);
+                            }
+                          }}
                           error={Boolean(errores[campo.name])}
                           helperText={
                             errores[campo.name] ??
+                            (campo.name === "provincia_id" && cargandoProvincias
+                              ? "Cargando provincias..."
+                              : campo.name === "municipio_id"
+                                ? cargandoMunicipios
+                                  ? "Cargando municipios..."
+                                  : valores.provincia_id
+                                    ? "Al elegir el municipio, el mapa tomará sus coordenadas como base."
+                                    : "Seleccione primero una provincia."
+                                : undefined) ??
                             ("max" in campo
                               ? `Máx. ${campo.max} caracteres`
                               : undefined)
+                          }
+                          disabled={
+                            (campo.name === "provincia_id" && cargandoProvincias) ||
+                            (campo.name === "municipio_id" &&
+                              (!valores.provincia_id || cargandoMunicipios))
                           }
                           multiline={campo.name === "descripcion"}
                           minRows={campo.name === "descripcion" ? 2 : undefined}
@@ -951,8 +1066,20 @@ export function BienTransmisionStep({
                             },
                           }}
                         >
-                          {campo.name === "tipo_bien"
-                            ? [
+                          {campo.name === "provincia_id"
+                            ? provincias.map((provincia) => (
+                                <MenuItem key={provincia.id} value={provincia.id}>
+                                  {provincia.nombre} · {provincia.departamento_nombre}
+                                </MenuItem>
+                              ))
+                            : campo.name === "municipio_id"
+                              ? municipios.map((municipio) => (
+                                  <MenuItem key={municipio.id} value={municipio.id}>
+                                    {municipio.nombre} · {municipio.codigo_municipio}
+                                  </MenuItem>
+                                ))
+                            : campo.name === "tipo_bien"
+                              ? [
                                 "VEHICULO",
                                 "MAQUINARIA",
                                 "EQUIPO",

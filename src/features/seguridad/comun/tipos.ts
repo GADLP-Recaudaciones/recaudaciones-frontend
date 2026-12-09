@@ -50,6 +50,7 @@ export interface ParametrosListado {
   endDate?: string;
 
   unidad_organizacional_id?: string;
+  provincia_id?: string;
   fecha?: string;
 }
 

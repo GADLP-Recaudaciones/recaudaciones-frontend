@@ -23,6 +23,7 @@ const PERMISOS_AREA = [
   PERMISOS.personaJuridicaVer,
   PERMISOS.requisitoVer,
   PERMISOS.ufvVer,
+  PERMISOS.municipioVer,
 ];
 
 export default async function CatalogoLayout({

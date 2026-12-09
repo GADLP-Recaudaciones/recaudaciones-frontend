@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Alert, Box, Button, Grid, TextField } from "@mui/material";
+import { Alert, Box, Button, CircularProgress, Grid, MenuItem, TextField, Typography } from "@mui/material";
 import { FormModal } from "@/common/components/FormModal";
 import { LoadingButton } from "@/common/components/LoadingButton";
 import { UbicacionInmueblePicker } from "@/features/tributaria/atencion/components/UbicacionInmueblePicker";
 import { validarFormulario } from "@/features/shared/schemas/zod";
-import { inmuebleSchema } from "../schemas/inmueble.schema";
+import { inmuebleSchema, nuevoInmuebleSchema } from "../schemas/inmueble.schema";
 import type { Inmueble } from "../tipos";
+import type { Municipio, ProvinciaMunicipioOpcion } from "@/features/catalogos/municipios/tipos";
+import { listarMunicipiosInmuebleAction, listarProvinciasInmuebleAction } from "../acciones";
 
 export interface InmuebleFormProps {
   abierto: boolean;
@@ -21,6 +23,8 @@ export interface InmuebleFormProps {
 
 const VACIO = {
   numero_inmueble: "",
+  provincia_id: "",
+  municipio_id: "",
   latitud: "",
   longitud: "",
   codigo_catastral: "",
@@ -47,13 +51,20 @@ export function InmuebleForm({
 }: InmuebleFormProps) {
   const [valores, setValores] = useState<Record<string, string | boolean>>(VACIO);
   const [errores, setErrores] = useState<Record<string, string>>({});
+  const [provincias, setProvincias] = useState<ProvinciaMunicipioOpcion[]>([]);
+  const [municipios, setMunicipios] = useState<Municipio[]>([]);
+  const [cargandoProvincias, setCargandoProvincias] = useState(false);
+  const [cargandoMunicipios, setCargandoMunicipios] = useState(false);
   const formId = "form-inmueble";
 
   useEffect(() => {
     if (!abierto) return;
+    let vigente = true;
     setValores(fila
       ? {
           numero_inmueble: fila.numero_inmueble,
+          provincia_id: fila.provincia_id ?? "",
+          municipio_id: fila.municipio_id ?? "",
           latitud: fila.latitud ?? "",
           longitud: fila.longitud ?? "",
           codigo_catastral: fila.codigo_catastral ?? "",
@@ -70,6 +81,22 @@ export function InmuebleForm({
         }
       : { ...VACIO });
     setErrores({});
+    setMunicipios([]);
+    setCargandoProvincias(true);
+    void (async () => {
+      const opciones = await listarProvinciasInmuebleAction();
+      if (!vigente) return;
+      setProvincias(opciones);
+      setCargandoProvincias(false);
+      if (fila?.provincia_id) {
+        setCargandoMunicipios(true);
+        const opcionesMunicipio = await listarMunicipiosInmuebleAction(fila.provincia_id);
+        if (!vigente) return;
+        setMunicipios(opcionesMunicipio);
+        setCargandoMunicipios(false);
+      }
+    })();
+    return () => { vigente = false; };
   }, [abierto, fila]);
 
   const cambiar = (nombre: string, valor: string | boolean) => {
@@ -80,6 +107,30 @@ export function InmuebleForm({
       delete siguientes[nombre];
       return siguientes;
     });
+  };
+
+  const seleccionarProvincia = async (provinciaId: string) => {
+    cambiar("provincia_id", provinciaId);
+    cambiar("municipio_id", "");
+    cambiar("latitud", "");
+    cambiar("longitud", "");
+    setMunicipios([]);
+    if (!provinciaId) return;
+    setCargandoMunicipios(true);
+    const opciones = await listarMunicipiosInmuebleAction(provinciaId);
+    setMunicipios(opciones);
+    setCargandoMunicipios(false);
+  };
+
+  const seleccionarMunicipio = (municipioId: string) => {
+    cambiar("municipio_id", municipioId);
+    const municipio = municipios.find((opcion) => opcion.id === municipioId);
+    if (!municipio?.coordenadas) return;
+    setValores((actuales) => ({
+      ...actuales,
+      latitud: String(municipio.coordenadas?.lat ?? ""),
+      longitud: String(municipio.coordenadas?.lng ?? ""),
+    }));
   };
 
   const campos: Array<{
@@ -125,7 +176,8 @@ export function InmuebleForm({
         noValidate
         onSubmit={async (event) => {
           event.preventDefault();
-          const validacion = validarFormulario(inmuebleSchema, valores);
+          const esquema = fila ? inmuebleSchema : nuevoInmuebleSchema;
+          const validacion = validarFormulario(esquema, valores);
           if (!validacion.ok) {
             setErrores(validacion.errores);
             return;
@@ -135,6 +187,43 @@ export function InmuebleForm({
         }}
       >
         {error ? <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert> : null}
+        {!fila ? (
+          <Box sx={{ mb: 2 }}>
+            <Typography variant="subtitle1" sx={{ mb: 1, fontWeight: 700 }}>Ubicación administrativa</Typography>
+            <Grid container spacing={2}>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select fullWidth size="small" label="Provincia" required
+                  value={String(valores.provincia_id ?? "")}
+                  onChange={(event) => void seleccionarProvincia(event.target.value)}
+                  error={Boolean(errores.provincia_id)}
+                  helperText={errores.provincia_id ?? (cargandoProvincias ? "Cargando provincias…" : "Seleccione primero la provincia.")}
+                  disabled={cargandoProvincias || guardando}
+                  slotProps={{ input: { endAdornment: cargandoProvincias ? <CircularProgress size={18} /> : undefined } }}
+                >
+                  {provincias.map((provincia) => (
+                    <MenuItem key={provincia.id} value={provincia.id}>{provincia.nombre} · {provincia.departamento_nombre}</MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <TextField
+                  select fullWidth size="small" label="Municipio" required
+                  value={String(valores.municipio_id ?? "")}
+                  onChange={(event) => seleccionarMunicipio(event.target.value)}
+                  error={Boolean(errores.municipio_id)}
+                  helperText={errores.municipio_id ?? (cargandoMunicipios ? "Cargando municipios…" : "Al seleccionar el municipio, el mapa usará sus coordenadas como base.")}
+                  disabled={!valores.provincia_id || cargandoMunicipios || guardando}
+                  slotProps={{ input: { endAdornment: cargandoMunicipios ? <CircularProgress size={18} /> : undefined } }}
+                >
+                  {municipios.map((municipio) => (
+                    <MenuItem key={municipio.id} value={municipio.id}>{municipio.nombre} · {municipio.codigo_municipio}</MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+            </Grid>
+          </Box>
+        ) : null}
         <Grid container spacing={2}>
           {campos.map((campo) => (
             <Grid key={campo.nombre} size={{ xs: 12, sm: campo.nombre === "direccion" ? 12 : 6 }}>

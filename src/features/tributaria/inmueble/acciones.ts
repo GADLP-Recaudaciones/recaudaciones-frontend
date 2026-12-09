@@ -1,7 +1,7 @@
 "use server";
 
 import { validarFormulario } from "@/features/shared/schemas/zod";
-import { inmuebleSchema } from "./schemas/inmueble.schema";
+import { inmuebleSchema, nuevoInmuebleSchema } from "./schemas/inmueble.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type {
   ParametrosListado,
@@ -16,6 +16,8 @@ import {
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { numero, texto } from "@/features/shared/schemas/campos";
 import type { Inmueble, InmuebleDto } from "./tipos";
+import type { ProvinciaMunicipioOpcion, Municipio as MunicipioCatalogo } from "@/features/catalogos/municipios/tipos";
+import { listarMunicipios as consultarMunicipiosCatalogo, listarProvinciasMunicipio } from "@/features/catalogos/municipios/services/servicio-municipios";
 import {
   actualizarInmueble,
   cambiarEstadoInmueble,
@@ -27,6 +29,7 @@ function construirDto(valores: Record<string, ValorFormulario>): InmuebleDto {
   return {
     codigo_catastral: texto(valores.codigo_catastral) || null,
     numero_inmueble: texto(valores.numero_inmueble),
+    ...(texto(valores.municipio_id) ? { municipio_id: texto(valores.municipio_id) } : {}),
     folio_real: texto(valores.folio_real) || null,
     direccion: texto(valores.direccion),
     ...(texto(valores.latitud) ? { latitud: Number(texto(valores.latitud)) } : {}),
@@ -53,6 +56,27 @@ export async function listarInmueblesAction(
     : { ok: false, mensaje: resultado.mensaje };
 }
 
+export async function listarProvinciasInmuebleAction(): Promise<ProvinciaMunicipioOpcion[]> {
+  const resultado = await ejecutarLectura(PERMISOS.inmuebleVer, ({ token }) => listarProvinciasMunicipio(token));
+  return resultado.ok ? resultado.datos : [];
+}
+
+export async function listarMunicipiosInmuebleAction(provinciaId: string): Promise<MunicipioCatalogo[]> {
+  if (!provinciaId) return [];
+  const resultado = await ejecutarLectura(PERMISOS.inmuebleVer, async ({ token }) => {
+    const pagina = await consultarMunicipiosCatalogo(token, {
+      page: 1,
+      limit: 100,
+      status: "ACTIVO",
+      provincia_id: provinciaId,
+      sortBy: "nombre",
+      sortOrder: "ASC",
+    });
+    return pagina.items;
+  });
+  return resultado.ok ? resultado.datos : [];
+}
+
 export async function buscarInmueblePorNumeroAction(numeroInmueble: string) {
   const resultado = await ejecutarLectura(PERMISOS.inmuebleVer, ({ token }) =>
     listarInmuebles(token, {
@@ -70,7 +94,7 @@ export async function buscarInmueblePorNumeroAction(numeroInmueble: string) {
 export async function crearInmuebleAction(
   valores: Record<string, ValorFormulario>,
 ): Promise<{ ok: true; mensaje: string; id: string } | { ok: false; mensaje: string; errores?: Record<string, string> }> {
-  const validacion = validarFormulario(inmuebleSchema, valores);
+  const validacion = validarFormulario(nuevoInmuebleSchema, valores);
   if (!validacion.ok) {
     return { ok: false, mensaje: validacion.mensaje, errores: validacion.errores };
   }

@@ -38,6 +38,7 @@ export const RUTAS = {
   catalogoPersonasJuridicas: "/catalogos/personas-juridicas",
   catalogoRequisitos: "/catalogos/requisitos",
   catalogoUfv: "/catalogos/ufv",
+  catalogoMunicipios: "/catalogos/municipios",
 
   unidadesOrganizacionales: "/seguridad/unidades-organizacionales",
   tramites: "/tramites",
@@ -138,6 +139,8 @@ export const PERMISOS = {
   requisitoGestionar: "REQUISITO_GESTIONAR",
   ufvVer: "UFV_VER",
   ufvGestionar: "UFV_GESTIONAR",
+  municipioVer: "MUNICIPIO_VER",
+  municipioGestionar: "MUNICIPIO_GESTIONAR",
 
   // Tipos de arancel
   arancelTipoVer: "ARANCEL_TIPO_VER",

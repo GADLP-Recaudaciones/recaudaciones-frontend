@@ -1,6 +1,10 @@
 export interface Inmueble {
   id: string;
   numero_inmueble: string;
+  municipio_id: string | null;
+  municipio_nombre: string | null;
+  provincia_id: string | null;
+  provincia_nombre: string | null;
   codigo_catastral: string | null;
   folio_real: string | null;
   direccion: string;
@@ -21,6 +25,7 @@ export interface Inmueble {
 
 export interface InmuebleDto {
   numero_inmueble: string;
+  municipio_id?: string | null;
   codigo_catastral?: string | null;
   folio_real?: string | null;
   direccion: string;

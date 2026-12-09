@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic"; // <-- IMPORTANTE
 import Link from "next/link";
 import {
   Alert,
@@ -40,6 +41,17 @@ import type {
   SujetoAtencion,
 } from "@/features/tributaria/atencion/tipos-wizard";
 import type { Transmision } from "../tipos";
+
+// ⚠️ SOLUCIÓN AL ERROR "window is not defined" ⚠️
+// Importamos el mapa de forma dinámica y SIN SSR. Así Leaflet solo se carga 
+// en el navegador (cliente) y no explota en el servidor de Next.js.
+const LocationPickerMap = dynamic(
+  () => import("@/features/tributaria/atencion/components/map/LocationPickerMap"),
+  { 
+    ssr: false,
+    loading: () => <Box sx={{ height: 320, bgcolor: "grey.100", borderRadius: 2, display: "grid", placeItems: "center" }}><CircularProgress size={24} /></Box>
+  }
+);
 
 interface DetalleCargado {
   transmision: Transmision | null;
@@ -220,73 +232,26 @@ export function DetalleTransmisionPage({
 
   return (
     <>
-      <Stack spacing={2}>
-        <Paper
-          variant="outlined"
-          sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderRadius: 2 }}
-        >
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            spacing={1.5}
-            sx={{ justifyContent: "flex-end", alignItems: { sm: "center" } }}
-          >
-            <Button
-              component={Link}
-              href="/tributaria/transmision"
-              variant="outlined"
-              startIcon={<ArrowBackOutlinedIcon />}
-            >
-              Volver al listado
-            </Button>
-          </Stack>
-        </Paper>
-        <Paper variant="outlined" sx={{ p: 1, borderRadius: 2 }}>
-          <Stack
-            direction="row"
-            spacing={0.5}
-            useFlexGap
-            sx={{ flexWrap: "wrap" }}
-          >
-            {[
-              ["solicitud", "Solicitud"],
-              ["bien", "Bien"],
-              ["participantes", "Participantes"],
-              ["documentos", "Documentos"],
-              ["calculo", "Cálculo tributario"],
-              ["pago", "Pago"],
-            ].map(([id, titulo]) => (
-              <Button
-                key={id}
-                component="a"
-                href={`#${id}`}
-                size="small"
-                sx={{ textTransform: "none" }}
-              >
-                {titulo}
-              </Button>
-            ))}
-          </Stack>
-        </Paper>
-        {cargando ? (
-          <Stack
-            direction="row"
-            spacing={1.5}
-            sx={{ py: 5, justifyContent: "center", alignItems: "center" }}
-          >
-            <CircularProgress size={22} />
-            <Typography>Cargando detalle de la transmisión…</Typography>
-          </Stack>
-        ) : null}
-        {!cargando && detalle.errores.length ? (
-          <Alert severity="warning" sx={{ mb: 2 }}>
-            {detalle.errores.join(" · ")}
-          </Alert>
-        ) : null}
-        {!cargando && !transmision && detalle.errores.length === 0 ? (
-          <Alert severity="info">
-            No se encontró la transmisión solicitada.
-          </Alert>
-        ) : null}
+    <Stack spacing={2}>
+      <Paper variant="outlined" sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderRadius: 2 }}>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
+          <Box>
+            <Typography variant="h5" sx={{ fontWeight: 750 }}>Detalle de transmisión</Typography>
+            <Typography variant="body2" color="text.secondary">Consulta integral del expediente, sus participantes, documentos, liquidación y pago.</Typography>
+          </Box>
+          <Button component={Link} href="/tributaria/transmision" variant="outlined" startIcon={<ArrowBackOutlinedIcon />}>Volver al listado</Button>
+        </Stack>
+      </Paper>
+      <Paper variant="outlined" sx={{ p: 1, borderRadius: 2 }}>
+        <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: "wrap" }}>
+          {[["solicitud", "Solicitud"], ["bien", "Bien"], ["participantes", "Participantes"], ["documentos", "Documentos"], ["calculo", "Cálculo tributario"], ["pago", "Pago"]].map(([id, titulo]) => (
+            <Button key={id} component="a" href={`#${id}`} size="small" sx={{ textTransform: "none" }}>{titulo}</Button>
+          ))}
+        </Stack>
+      </Paper>
+        {cargando ? <Stack direction="row" spacing={1.5} sx={{ py: 5, justifyContent: "center", alignItems: "center" }}><CircularProgress size={22} /><Typography>Cargando detalle de la transmisión…</Typography></Stack> : null}
+        {!cargando && detalle.errores.length ? <Alert severity="warning" sx={{ mb: 2 }}>{detalle.errores.join(" · ")}</Alert> : null}
+        {!cargando && !transmision && detalle.errores.length === 0 ? <Alert severity="info">No se encontró la transmisión solicitada.</Alert> : null}
         {!cargando && transmision ? (
           <Stack spacing={2}>
             <Paper
@@ -594,6 +559,21 @@ export function DetalleTransmisionPage({
                   />
                 </Grid>
               </Grid>
+
+              {inmueble?.latitud && inmueble?.longitud ? (
+                <Box sx={{ mt: 3 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                    Ubicación geográfica del inmueble
+                  </Typography>
+                  <LocationPickerMap
+                    latitud={Number(inmueble.latitud)}
+                    longitud={Number(inmueble.longitud)}
+                    onChange={() => {}}
+                    mapaBase="calles"
+                    readOnly={true}
+                  />
+                </Box>
+              ) : null}
             </Seccion>
 
             <Seccion

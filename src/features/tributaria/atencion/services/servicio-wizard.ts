@@ -78,6 +78,17 @@ export function agregarParticipanteAtencion(
   });
 }
 
+export function actualizarParticipanteAtencion(
+  token: string,
+  id: string,
+  datos: { participacion?: string; parentesco?: string },
+) {
+  return solicitar<{ message: string }>(
+    `/tributaria/sujeto-transmision/${encodeURIComponent(id)}`,
+    { method: "PATCH", token, body: datos },
+  );
+}
+
 export function quitarParticipanteAtencion(token: string, id: string) {
   return solicitar<{ message: string }>(`/tributaria/sujeto-transmision/${encodeURIComponent(id)}/estado`, {
     method: "PATCH",

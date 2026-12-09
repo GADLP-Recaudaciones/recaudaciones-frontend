@@ -22,7 +22,10 @@ import { DateField } from "@/common/components/DateField";
 import { UbicacionInmueblePicker } from "../UbicacionInmueblePicker";
 import { useToastError } from "../../hooks/useToastError";
 import { validarFormulario } from "@/features/shared/schemas/zod";
-import type { Municipio as MunicipioCatalogo, ProvinciaMunicipioOpcion } from "@/features/catalogos/municipios/tipos";
+import type {
+  Municipio as MunicipioCatalogo,
+  ProvinciaMunicipioOpcion,
+} from "@/features/catalogos/municipios/tipos";
 import {
   buscarInmueblePorNumeroActionTR,
   crearInmuebleActionTR,
@@ -32,13 +35,14 @@ import {
   actualizarMuebleActionTR,
   guardarDatosBienTransmisionActionTR,
   obtenerTransmisionActionTR,
+  listarMunicipiosInmuebleActionTR,
+  listarProvinciasInmuebleActionTR,
 } from "../../acciones-tributaria";
-import { inmuebleSchema, nuevoInmuebleSchema } from "@/features/tributaria/inmueble/schemas/inmueble.schema";
+
 import {
-  buscarMueblePorNumeroAction,
-  crearMuebleAction,
-  actualizarMuebleAction,
-} from "@/features/tributaria/mueble/acciones";
+  inmuebleSchema,
+  nuevoInmuebleSchema,
+} from "@/features/tributaria/inmueble/schemas/inmueble.schema";
 import { muebleSchema } from "@/features/tributaria/mueble/schemas/mueble.schema";
 import type { Inmueble } from "@/features/tributaria/inmueble/tipos";
 import type { Mueble } from "@/features/tributaria/mueble/tipos";
@@ -259,28 +263,29 @@ export function BienTransmisionStep({
   useEffect(() => {
     let vigente = true;
     setCargandoProvincias(true);
-    void listarProvinciasInmuebleAction().then((opciones) => {
-      if (!vigente) return;
-      setProvincias(opciones);
-      setCargandoProvincias(false);
-    }).catch(() => {
-      if (!vigente) return;
-      setCargandoProvincias(false);
-      setError("No se pudieron cargar las provincias para registrar el inmueble.");
-    });
-    return () => { vigente = false; };
+    void listarProvinciasInmuebleActionTR()
+      .then((opciones) => {
+        if (!vigente) return;
+        setProvincias(opciones);
+        setCargandoProvincias(false);
+      })
+      .catch(() => {
+        if (!vigente) return;
+        setCargandoProvincias(false);
+        setError(
+          "No se pudieron cargar las provincias para registrar el inmueble.",
+        );
+      });
+    return () => {
+      vigente = false;
+    };
   }, []);
 
   /* ─────────── useEffect (intacto) ─────────── */
   useEffect(() => {
     let vigente = true;
-<<<<<<< HEAD
     void obtenerTransmisionActionTR(transmisionId)
-      .then((resultado) => {
-=======
-    void obtenerTransmisionAction(transmisionId)
       .then(async (resultado) => {
->>>>>>> 2030fd5f127047e3452a0f2112dd9535f8d2a4c1
         if (!vigente) return;
         if (!resultado.ok) {
           setError(resultado.mensaje);
@@ -299,7 +304,7 @@ export function BienTransmisionStep({
           MUEBLE: valoresMueble(transmision),
         });
         if (transmision.inmueble_datos?.provincia_id) {
-          const opcionesMunicipio = await listarMunicipiosInmuebleAction(
+          const opcionesMunicipio = await listarMunicipiosInmuebleActionTR(
             transmision.inmueble_datos.provincia_id,
           );
           if (vigente) setMunicipios(opcionesMunicipio);
@@ -357,11 +362,13 @@ export function BienTransmisionStep({
     if (!provinciaId) return;
     setCargandoMunicipios(true);
     try {
-      const opciones = await listarMunicipiosInmuebleAction(provinciaId);
+      const opciones = await listarMunicipiosInmuebleActionTR(provinciaId);
       setMunicipios(opciones);
     } catch {
       setMunicipios([]);
-      setError("No se pudieron cargar los municipios de la provincia seleccionada.");
+      setError(
+        "No se pudieron cargar los municipios de la provincia seleccionada.",
+      );
     } finally {
       setCargandoMunicipios(false);
     }
@@ -478,7 +485,9 @@ export function BienTransmisionStep({
         }));
         if (registro.provincia_id) {
           setCargandoMunicipios(true);
-          const opciones = await listarMunicipiosInmuebleAction(registro.provincia_id);
+          const opciones = await listarMunicipiosInmuebleActionTR(
+            registro.provincia_id,
+          );
           setMunicipios(opciones);
           setCargandoMunicipios(false);
         }
@@ -605,9 +614,12 @@ export function BienTransmisionStep({
       return;
     }
 
-    const schema = claseBien === "INMUEBLE"
-      ? (inmuebleId ? inmuebleSchema : nuevoInmuebleSchema)
-      : muebleSchema;
+    const schema =
+      claseBien === "INMUEBLE"
+        ? inmuebleId
+          ? inmuebleSchema
+          : nuevoInmuebleSchema
+        : muebleSchema;
     const validacion = validarFormulario(schema, valores);
     if (!validacion.ok) {
       setErrores(validacion.errores);
@@ -1041,7 +1053,8 @@ export function BienTransmisionStep({
                               : undefined)
                           }
                           disabled={
-                            (campo.name === "provincia_id" && cargandoProvincias) ||
+                            (campo.name === "provincia_id" &&
+                              cargandoProvincias) ||
                             (campo.name === "municipio_id" &&
                               (!valores.provincia_id || cargandoMunicipios))
                           }
@@ -1068,30 +1081,38 @@ export function BienTransmisionStep({
                         >
                           {campo.name === "provincia_id"
                             ? provincias.map((provincia) => (
-                                <MenuItem key={provincia.id} value={provincia.id}>
-                                  {provincia.nombre} · {provincia.departamento_nombre}
+                                <MenuItem
+                                  key={provincia.id}
+                                  value={provincia.id}
+                                >
+                                  {provincia.nombre} ·{" "}
+                                  {provincia.departamento_nombre}
                                 </MenuItem>
                               ))
                             : campo.name === "municipio_id"
                               ? municipios.map((municipio) => (
-                                  <MenuItem key={municipio.id} value={municipio.id}>
-                                    {municipio.nombre} · {municipio.codigo_municipio}
+                                  <MenuItem
+                                    key={municipio.id}
+                                    value={municipio.id}
+                                  >
+                                    {municipio.nombre} ·{" "}
+                                    {municipio.codigo_municipio}
                                   </MenuItem>
                                 ))
-                            : campo.name === "tipo_bien"
-                              ? [
-                                "VEHICULO",
-                                "MAQUINARIA",
-                                "EQUIPO",
-                                "ELECTRODOMESTICO",
-                                "MOBILIARIO",
-                                "OTRO",
-                              ].map((tipo) => (
-                                <MenuItem key={tipo} value={tipo}>
-                                  {tipo}
-                                </MenuItem>
-                              ))
-                            : null}
+                              : campo.name === "tipo_bien"
+                                ? [
+                                    "VEHICULO",
+                                    "MAQUINARIA",
+                                    "EQUIPO",
+                                    "ELECTRODOMESTICO",
+                                    "MOBILIARIO",
+                                    "OTRO",
+                                  ].map((tipo) => (
+                                    <MenuItem key={tipo} value={tipo}>
+                                      {tipo}
+                                    </MenuItem>
+                                  ))
+                                : null}
                         </TextField>
                       ))}
                     </Box>

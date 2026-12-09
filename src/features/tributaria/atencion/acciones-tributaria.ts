@@ -49,6 +49,7 @@ import {
   SujetoAtencion,
 } from "./tipos-wizard";
 import {
+  actualizarParticipanteAtencion,
   actualizarRequisitoAtencion,
   agregarParticipanteAtencion,
   iniciarAtencionTributaria,
@@ -92,6 +93,14 @@ import { listarAlicuotas } from "../alicuota/services/servicio-alicuotas";
 import { AlicuotaTributaria } from "../alicuota/tipos";
 import { listarCuentasBancarias } from "@/features/catalogos/cuentas-bancarias/services/servicio-cuentas-bancarias";
 import { CuentaBancaria } from "@/features/catalogos/cuentas-bancarias/tipos";
+import {
+  listarMunicipios as consultarMunicipiosCatalogo,
+  listarProvinciasMunicipio,
+} from "@/features/catalogos/municipios/services/servicio-municipios";
+import type {
+  ProvinciaMunicipioOpcion,
+  Municipio as MunicipioCatalogo,
+} from "@/features/catalogos/municipios/tipos";
 
 export async function listarSubtiposTramiteAtencionActionTR(
   tipoTramiteId: string,
@@ -763,4 +772,49 @@ export async function simularConfirmacionPagoTributarioActionTR(
   return resultado.ok
     ? { ok: true, pago: resultado.dato, mensaje: resultado.mensaje }
     : { ok: false, mensaje: resultado.mensaje };
+}
+
+export async function listarMunicipiosInmuebleActionTR(
+  provinciaId: string,
+): Promise<MunicipioCatalogo[]> {
+  if (!provinciaId) return [];
+  const resultado = await ejecutarLectura(
+    PERMISOS.tributariaInmuebleVer,
+    async ({ token }) => {
+      const pagina = await consultarMunicipiosCatalogo(token, {
+        page: 1,
+        limit: 100,
+        status: "ACTIVO",
+        provincia_id: provinciaId,
+        sortBy: "nombre",
+        sortOrder: "ASC",
+      });
+      return pagina.items;
+    },
+  );
+  return resultado.ok ? resultado.datos : [];
+}
+
+export async function listarProvinciasInmuebleActionTR(): Promise<
+  ProvinciaMunicipioOpcion[]
+> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.tributariaInmuebleVer,
+    ({ token }) => listarProvinciasMunicipio(token),
+  );
+  return resultado.ok ? resultado.datos : [];
+}
+
+export async function actualizarParticipanteAtencionActionTR(
+  id: string,
+  datos: { participacion?: string; parentesco?: string },
+): Promise<ResultadoAccion> {
+  return ejecutarAccion(
+    PERMISOS.tributariaEditar,
+    async ({ token }) => {
+      const resultado = await actualizarParticipanteAtencion(token, id, datos);
+      return resultado.message || "Participante actualizado.";
+    },
+    ["/tributaria/atencion"],
+  );
 }

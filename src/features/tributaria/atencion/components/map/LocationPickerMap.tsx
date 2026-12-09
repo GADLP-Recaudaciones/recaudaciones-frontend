@@ -25,8 +25,6 @@ function crearCapa(mapaBase: MapaBase) {
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
       {
         attribution: "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community",
-        // Usa la imagen disponible más cercana cuando una zona no tenga
-        // teselas de mayor resolución.
         maxNativeZoom: 17,
         maxZoom: 19,
       },
@@ -44,21 +42,25 @@ export default function LocationPickerMap({
   longitud,
   onChange,
   mapaBase,
+  readOnly = false,
 }: {
   latitud: number | null;
   longitud: number | null;
   onChange: (lat: number, lng: number) => void;
   mapaBase: MapaBase;
+  readOnly?: boolean;
 }) {
   const contenedorRef = useRef<HTMLDivElement>(null);
   const mapaRef = useRef<L.Map | null>(null);
   const capaRef = useRef<L.TileLayer | null>(null);
   const marcadorRef = useRef<L.Marker | null>(null);
   const onChangeRef = useRef(onChange);
+  const readOnlyRef = useRef(readOnly);
 
   useEffect(() => {
     onChangeRef.current = onChange;
-  }, [onChange]);
+    readOnlyRef.current = readOnly;
+  }, [onChange, readOnly]);
 
   useEffect(() => {
     const contenedor = contenedorRef.current;
@@ -70,7 +72,11 @@ export default function LocationPickerMap({
     const mapa = L.map(contenedor, { scrollWheelZoom: true, maxZoom: 19 })
       .setView(centro, latitud === null ? 12 : 16);
     mapaRef.current = mapa;
-    mapa.on("click", (evento) => onChangeRef.current(evento.latlng.lat, evento.latlng.lng));
+    mapa.on("click", (evento) => {
+      if (!readOnlyRef.current) {
+        onChangeRef.current(evento.latlng.lat, evento.latlng.lng);
+      }
+    });
 
     return () => {
       mapa.off();
@@ -79,8 +85,6 @@ export default function LocationPickerMap({
       capaRef.current = null;
       marcadorRef.current = null;
     };
-    // The map is created once per mounted container; its initial coordinates
-    // are applied by setView and subsequent coordinates are handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -106,12 +110,14 @@ export default function LocationPickerMap({
 
     const posicion: L.LatLngExpression = [latitud, longitud];
     if (!marcadorRef.current) {
-      const marcador = L.marker(posicion, { icon: MARCADOR_UBICACION, draggable: true })
+      const marcador = L.marker(posicion, { icon: MARCADOR_UBICACION, draggable: !readOnlyRef.current })
         .addTo(mapa)
         .bindPopup("Ubicación del inmueble");
       marcador.on("dragend", () => {
-        const punto = marcador.getLatLng();
-        onChangeRef.current(punto.lat, punto.lng);
+        if (!readOnlyRef.current) {
+          const punto = marcador.getLatLng();
+          onChangeRef.current(punto.lat, punto.lng);
+        }
       });
       marcadorRef.current = marcador;
     } else {

@@ -51,6 +51,18 @@ import {
   obtenerUsuarioPorUsernameAction,
 } from "../../auth/acciones-auth-usuario";
 
+/**
+ * Opciones de ventanilla permitidas (1 a 10).
+ * El backend almacena `ventanilla` como texto, por eso se envía como string.
+ */
+const OPCIONES_VENTANILLA: OpcionSelect[] = Array.from(
+  { length: 10 },
+  (_, indice) => {
+    const valor = String(indice + 1);
+    return { valor, etiqueta: `Ventanilla ${valor}` };
+  },
+);
+
 const CAMPOS: CampoFormulario[] = [
   {
     nombre: "username",
@@ -110,8 +122,9 @@ const CAMPOS: CampoFormulario[] = [
   {
     nombre: "ventanilla",
     etiqueta: "Ventanilla",
-    maxLength: 20,
-    ayuda: "Opcional. Ej.: 1, 2, CAJA-01.",
+    tipo: "select",
+    opciones: OPCIONES_VENTANILLA,
+    ayuda: "Seleccione una ventanilla entre 1 y 10.",
   },
   {
     /**

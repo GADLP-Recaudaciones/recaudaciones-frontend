@@ -20,6 +20,7 @@ import {
   Typography,
 } from "@mui/material";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import PersonAddAltOutlinedIcon from "@mui/icons-material/PersonAddAltOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { useToastError } from "../../hooks/useToastError";
@@ -31,6 +32,7 @@ import {
   agregarParticipanteAtencionActionTR,
   listarParticipantesAtencionActionTR,
   quitarParticipanteAtencionActionTR,
+  actualizarParticipanteAtencionActionTR,
 } from "../../acciones-tributaria";
 
 export type GrupoRol = "ENAJENANTE" | "ADQUIRIENTE";
@@ -71,6 +73,13 @@ export function ParticipantesStep({
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
+  const [edicion, setEdicion] = useState<{
+    rol: GrupoRol;
+    participante: ParticipanteAtencion;
+    participacion: string;
+    parentesco: string;
+  } | null>(null);
+  const [guardandoEdicion, setGuardandoEdicion] = useState(false);
   useToastError(error);
 
   /* ─────────── cargar (intacto) ─────────── */
@@ -267,6 +276,58 @@ export function ParticipantesStep({
     await cargar();
   }
 
+  function abrirEdicion(rol: GrupoRol, participante: ParticipanteAtencion) {
+    if (!participante.id) return;
+    setEdicion({
+      rol,
+      participante,
+      participacion: participante.participacion.toFixed(2),
+      parentesco: participante.parentesco,
+    });
+    setError("");
+  }
+
+  function cerrarEdicion() {
+    setEdicion(null);
+    setError("");
+  }
+
+  async function guardarEdicion() {
+    if (!edicion) return;
+    const nuevoPorcentaje = Number(edicion.participacion);
+    if (!Number.isFinite(nuevoPorcentaje) || nuevoPorcentaje <= 0) {
+      setError("Ingrese una participación mayor a 0 %.");
+      return;
+    }
+    const sumaActual = sumaPorRol[edicion.rol];
+    const disponible =
+      Math.round(
+        (100 - (sumaActual - edicion.participante.participacion)) * 100,
+      ) / 100;
+    if (nuevoPorcentaje > disponible + 0.005) {
+      setError(
+        `La participación total del grupo no puede superar 100 % (disponible: ${disponible.toFixed(2)} %).`,
+      );
+      return;
+    }
+    setGuardandoEdicion(true);
+    const result = await actualizarParticipanteAtencionAction(
+      edicion.participante.id!,
+      {
+        participacion: (nuevoPorcentaje / 100).toFixed(8),
+        parentesco: edicion.parentesco.trim(),
+      },
+    );
+    setGuardandoEdicion(false);
+    if (!result.ok) {
+      setError(result.mensaje);
+      return;
+    }
+    toast.success(result.mensaje);
+    cerrarEdicion();
+    await cargar();
+  }
+
   /* ─────────── Render ─────────── */
   return (
     <>
@@ -298,7 +359,7 @@ export function ParticipantesStep({
           </Paper>
         ) : null}
 
-        {error && !dialogoAbierto ? (
+        {error && !dialogoAbierto && !edicion ? (
           <Alert
             severity="error"
             sx={{ mb: 2 }}
@@ -476,6 +537,16 @@ export function ParticipantesStep({
                                 variant="outlined"
                                 sx={{ fontWeight: 700 }}
                               />
+                              <IconButton
+                                size="small"
+                                color="primary"
+                                aria-label={`Editar a ${persona.nombre}`}
+                                onClick={() =>
+                                  abrirEdicion(grupo.rol, participante)
+                                }
+                              >
+                                <EditOutlinedIcon fontSize="small" />
+                              </IconButton>
                               <IconButton
                                 size="small"
                                 color="error"
@@ -802,6 +873,116 @@ export function ParticipantesStep({
               : pendientes.length === 1
                 ? "Guardar 1 participante"
                 : `Guardar ${pendientes.length} participantes`}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Diálogo de edición */}
+      <Dialog
+        open={edicion !== null}
+        onClose={cerrarEdicion}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1,
+          }}
+        >
+          <Box>
+            <Typography
+              variant="overline"
+              color="primary.main"
+              sx={{ fontWeight: 800, lineHeight: 1 }}
+            >
+              EDITAR PARTICIPANTE
+            </Typography>
+            <Typography sx={{ fontWeight: 750, fontSize: 18, mt: 0.25 }}>
+              {edicion?.participante.persona.nombre}
+            </Typography>
+          </Box>
+          <IconButton
+            aria-label="Cerrar"
+            onClick={cerrarEdicion}
+            disabled={guardandoEdicion}
+          >
+            <CloseOutlinedIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent>
+          {error ? (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          ) : null}
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <TextField
+              size="small"
+              label="Participación (%)"
+              type="number"
+              required
+              value={edicion?.participacion ?? ""}
+              onChange={(event) =>
+                setEdicion((actual) =>
+                  actual
+                    ? { ...actual, participacion: event.target.value }
+                    : actual,
+                )
+              }
+              slotProps={{
+                htmlInput: { min: 0.01, max: 100, step: 0.01 },
+              }}
+              helperText={
+                edicion
+                  ? `Máximo permitido para este grupo: ${Math.max(
+                      0,
+                      Math.round(
+                        (100 -
+                          (sumaPorRol[edicion.rol] -
+                            edicion.participante.participacion)) *
+                          100,
+                      ) / 100,
+                    ).toFixed(2)} %`
+                  : undefined
+              }
+            />
+            <TextField
+              size="small"
+              label="Parentesco (opcional)"
+              value={edicion?.parentesco ?? ""}
+              onChange={(event) =>
+                setEdicion((actual) =>
+                  actual
+                    ? { ...actual, parentesco: event.target.value }
+                    : actual,
+                )
+              }
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={cerrarEdicion}
+            disabled={guardandoEdicion}
+            sx={{ textTransform: "none" }}
+          >
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            disabled={guardandoEdicion}
+            onClick={() => void guardarEdicion()}
+            startIcon={
+              guardandoEdicion ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : null
+            }
+            sx={{ textTransform: "none", fontWeight: 700 }}
+          >
+            {guardandoEdicion ? "Guardando…" : "Guardar cambios"}
           </Button>
         </DialogActions>
       </Dialog>

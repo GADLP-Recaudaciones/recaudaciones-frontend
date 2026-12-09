@@ -5,6 +5,7 @@ import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import type { ResultadoAccion } from "@/features/seguridad/comun/tipos";
 import type { AdjuntoTributario, AtencionIniciada, CalculoPagoTributario, CrearPagoTributario, IniciarAtencionTributariaDto, PagoTributario, RequisitoAtencion, SujetoAtencion } from "./tipos-wizard";
 import {
+  actualizarParticipanteAtencion,
   actualizarRequisitoAtencion,
   listarAdjuntosTributarios,
   agregarParticipanteAtencion,
@@ -106,6 +107,16 @@ export async function agregarParticipanteAtencionAction(datos: {
   return ejecutarAccion(PERMISOS.tramiteCrear, async ({ token }) => {
     const resultado = await agregarParticipanteAtencion(token, datos);
     return resultado.message || "Participante registrado.";
+  }, ["/tributaria/atencion"]);
+}
+
+export async function actualizarParticipanteAtencionAction(
+  id: string,
+  datos: { participacion?: string; parentesco?: string },
+): Promise<ResultadoAccion> {
+  return ejecutarAccion(PERMISOS.tramiteEditar, async ({ token }) => {
+    const resultado = await actualizarParticipanteAtencion(token, id, datos);
+    return resultado.message || "Participante actualizado.";
   }, ["/tributaria/atencion"]);
 }
 

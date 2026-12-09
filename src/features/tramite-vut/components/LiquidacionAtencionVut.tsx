@@ -198,7 +198,7 @@ export function LiquidacionAtencionVut({
   }, [atencion.servicio.id, liquidacion, toast]);
 
   /* ─────────── Derivados (intacto) ─────────── */
-  const puedeGenerar = atencion.requisitos.every(
+  const puedeGenerar = atencion.requisitos.length > 0 && atencion.requisitos.every(
     (requisito) => requisito.estado_revision === "VERIFICADO",
   );
   const conceptoActual = atencion.servicio;

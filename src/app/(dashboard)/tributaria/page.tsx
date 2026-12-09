@@ -11,6 +11,7 @@ import CalculateOutlinedIcon from "@mui/icons-material/CalculateOutlined";
 import FunctionsOutlinedIcon from "@mui/icons-material/FunctionsOutlined";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import PlaylistAddCheckOutlinedIcon from "@mui/icons-material/PlaylistAddCheckOutlined";
+import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 
 import { PageHeader } from "@/common/components/PageHeader";
 
@@ -71,6 +72,12 @@ const SUBMODULOS: Submodulo[] = [
     titulo: "Calculadora tributaria",
     descripcion: "Simule el impuesto estimado antes de iniciar una atención.",
     icono: <FunctionsOutlinedIcon fontSize="large" />,
+  },
+  {
+    href: "/tributaria/reportes",
+    titulo: "Reportes tributarios",
+    descripcion: "Consulte y exporte liquidaciones tributarias a Excel o PDF.",
+    icono: <AssessmentOutlinedIcon fontSize="large" />,
   },
 ];
 

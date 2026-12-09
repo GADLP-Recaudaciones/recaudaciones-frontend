@@ -4,6 +4,7 @@ import { exigirModulo } from "@/features/seguridad/auth/services/guardias";
 import { MODULOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import AssignmentTurnedInOutlinedIcon from "@mui/icons-material/AssignmentTurnedInOutlined";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
+import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 
 export const instant = false;
 
@@ -22,6 +23,12 @@ const SECCIONES = [
     description:
       "Consulte solicitudes y continúe con la revisión de documentos.",
     icon: <FolderOpenOutlinedIcon fontSize="large" />,
+  },
+  {
+    href: RUTAS.tramiteVutReportes,
+    title: "Reportes de trámites aranceles",
+    description: "Filtre y exporte liquidaciones, pagos y entregas a Excel o PDF.",
+    icon: <AssessmentOutlinedIcon fontSize="large" />,
   },
 ];
 

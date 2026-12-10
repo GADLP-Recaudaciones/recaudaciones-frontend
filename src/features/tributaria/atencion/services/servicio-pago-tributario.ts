@@ -79,6 +79,13 @@ export function obtenerImpresionLiquidacionTributaria(token: string, transmision
   );
 }
 
+export function obtenerFormularioDeclaracionTributaria(token: string, transmisionId: string) {
+  return solicitar<{ html: string }>(
+    `/tributaria/calculo-tributario/${encodeURIComponent(transmisionId)}/formulario`,
+    { token },
+  );
+}
+
 export function listarPagosTributarios(token: string, tramiteId: string) {
   return solicitar<Pagina<PagoTributario>>("/pagos", {
     token,

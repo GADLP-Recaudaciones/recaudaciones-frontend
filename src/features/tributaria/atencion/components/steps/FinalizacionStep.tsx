@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Alert,
   Box,
@@ -11,14 +11,19 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Divider,
   Paper,
   Stack,
   Typography,
 } from "@mui/material";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import { useToast } from "@/common/components/ToastProvider";
-import { guardarPasoTransmisionActionTR } from "../../acciones-tributaria";
+import {
+  guardarPasoTransmisionActionTR,
+  obtenerFormularioDeclaracionTributariaActionTR,
+} from "../../acciones-tributaria";
 
 const VERDE_BG = "rgba(46, 125, 50, 0.06)";
 
@@ -44,6 +49,25 @@ export function FinalizacionStep({
   const toast = useToast();
   const [confirmacionAbierta, setConfirmacionAbierta] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [formularioAbierto, setFormularioAbierto] = useState(false);
+  const [cargandoFormulario, setCargandoFormulario] = useState(false);
+  const [htmlFormulario, setHtmlFormulario] = useState("");
+  const iframeFormulario = useRef<HTMLIFrameElement>(null);
+
+  async function abrirFormulario() {
+    if (!transmisionId) return;
+    setCargandoFormulario(true);
+    const resultado = await obtenerFormularioDeclaracionTributariaActionTR(
+      transmisionId,
+    );
+    setCargandoFormulario(false);
+    if (!resultado.ok) {
+      toast.error(resultado.mensaje);
+      return;
+    }
+    setHtmlFormulario(resultado.html);
+    setFormularioAbierto(true);
+  }
 
   /* ─────────── Handler (intacto) ─────────── */
   async function finalizar() {
@@ -134,6 +158,25 @@ export function FinalizacionStep({
                   Banco Unión.
                 </Typography>
               </Alert>
+              {pagoConfirmado ? (
+                <Button
+                  variant="contained"
+                  startIcon={
+                    cargandoFormulario ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : (
+                      <PrintOutlinedIcon />
+                    )
+                  }
+                  onClick={() => void abrirFormulario()}
+                  disabled={cargandoFormulario || !transmisionId}
+                  sx={{ mt: 2, textTransform: "none", fontWeight: 700 }}
+                >
+                  {cargandoFormulario
+                    ? "Preparando formulario…"
+                    : "Imprimir formulario de declaración jurada"}
+                </Button>
+              ) : null}
             </>
           ) : pagoConfirmado ? (
             <>
@@ -179,6 +222,22 @@ export function FinalizacionStep({
                   </Box>
                 </Stack>
               </Box>
+              <Button
+                variant="outlined"
+                startIcon={
+                  cargandoFormulario ? (
+                    <CircularProgress size={16} color="inherit" />
+                  ) : (
+                    <PrintOutlinedIcon />
+                  )
+                }
+                onClick={() => void abrirFormulario()}
+                disabled={cargandoFormulario || !transmisionId}
+                fullWidth
+                sx={{ mt: 2, textTransform: "none", fontWeight: 700, py: 1.1 }}
+              >
+                {cargandoFormulario ? "Preparando formulario…" : "Imprimir formulario de declaración jurada"}
+              </Button>
               <Button
                 variant="contained"
                 color="success"
@@ -259,6 +318,48 @@ export function FinalizacionStep({
             sx={{ textTransform: "none", fontWeight: 700 }}
           >
             {guardando ? "Finalizando…" : "Confirmar finalización"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={formularioAbierto}
+        onClose={() => setFormularioAbierto(false)}
+        fullWidth
+        maxWidth="xl"
+      >
+        <DialogTitle
+          sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
+        >
+          Declaración jurada tributaria
+          <Button
+            onClick={() => setFormularioAbierto(false)}
+            size="small"
+            sx={{ minWidth: 0, textTransform: "none" }}
+          >
+            Cerrar
+          </Button>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 0, height: { xs: "68vh", md: "78vh" } }}>
+          <iframe
+            ref={iframeFormulario}
+            title="Formulario tributario de declaración jurada"
+            srcDoc={htmlFormulario}
+            style={{ width: "100%", height: "100%", border: 0 }}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 1.5 }}>
+          <Button onClick={() => setFormularioAbierto(false)} sx={{ textTransform: "none" }}>
+            Cerrar
+          </Button>
+          <Divider orientation="vertical" flexItem />
+          <Button
+            variant="contained"
+            onClick={() => iframeFormulario.current?.contentWindow?.print()}
+            startIcon={<PrintOutlinedIcon />}
+            sx={{ textTransform: "none", fontWeight: 700 }}
+          >
+            Imprimir formulario
           </Button>
         </DialogActions>
       </Dialog>

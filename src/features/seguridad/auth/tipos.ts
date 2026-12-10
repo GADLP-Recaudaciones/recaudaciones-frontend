@@ -22,6 +22,8 @@ export interface UsuarioSesion {
   apellido_materno: string | null;
   estado: string;
   ultimo_acceso: string | null;
+  sucursal: { id: string; nombre: string } | null;
+  ventanilla: string | null;
 }
 
 /** Rol activo del usuario. */

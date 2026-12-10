@@ -179,6 +179,11 @@ async function verificarContexto(
     if (new Date(contexto.expira_en).getTime() <= Date.now()) return null;
     return {
       ...contexto,
+      usuario: {
+        ...contexto.usuario,
+        sucursal: contexto.usuario.sucursal ?? null,
+        ventanilla: contexto.usuario.ventanilla ?? null,
+      },
       rol_activo_id:
         contexto.rol_activo_id ?? contexto.roles[0]?.id ?? null,
     };

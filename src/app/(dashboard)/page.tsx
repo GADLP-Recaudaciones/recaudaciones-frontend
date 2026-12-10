@@ -92,6 +92,19 @@ function descripcionDeModulo(modulo: {
   );
 }
 
+/** Traduce el código a un nombre amigable sin tocar la BD. */
+function obtenerNombreModulo(modulo: { codigo: string; nombre: string }): string {
+  const codigo = modulo.codigo.trim().toUpperCase();
+  if (["TRAMITE_VUT", "TRAMITES_ARANCELES", "TRAMITESVUT"].includes(codigo)) {
+    return "Liquidación de Aranceles";
+  }
+  
+  if (codigo === "TRIBUTARIA") {
+    return "Liquidación de Tributos";
+  }
+  return modulo.nombre;
+}
+
 export default async function Home() {
   const { contexto } = await exigirSesion();
 
@@ -111,12 +124,19 @@ export default async function Home() {
             otro.codigo.trim().toUpperCase() ===
             modulo.codigo.trim().toUpperCase(),
         ) === indice,
+    ).filter(
+      (modulo, indice, lista) =>
+        lista.findIndex(
+          (otro) =>
+            obtenerNombreModulo(otro).toUpperCase() ===
+            obtenerNombreModulo(modulo).toUpperCase(),
+        ) === indice,
     );
 
   const tarjetas = [
     ...modulosVisibles.map((modulo) => ({
       href: modulo.ruta,
-      title: modulo.nombre,
+      title: obtenerNombreModulo(modulo),
       description: descripcionDeModulo(modulo),
       icon: iconoInicio(modulo.codigo),
     })),

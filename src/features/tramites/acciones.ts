@@ -38,7 +38,7 @@ import {
 import type { PagoTramite, PagoTramiteDetalle } from "./tipos";
 
 export async function listarTramitesAction(
-  params: ParametrosListado,
+  params: ParametrosListado & { grupo?: string },
 ): Promise<ResultadoListado<Tramite>> {
   const result = await ejecutarLectura(PERMISOS.tramiteVer, ({ token }) =>
     listarTramites(token, params),

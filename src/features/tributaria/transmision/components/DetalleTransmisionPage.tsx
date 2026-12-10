@@ -457,6 +457,18 @@ export function DetalleTransmisionPage({
                     </Grid>
                     <Grid size={{ xs: 12, sm: 6 }}>
                       <Dato
+                        etiqueta="Provincia"
+                        valor={inmueble.provincia_nombre ?? "No registrada"}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <Dato
+                        etiqueta="Municipio"
+                        valor={inmueble.municipio_nombre ?? "No registrado"}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <Dato
                         etiqueta="Coordenadas"
                         valor={
                           inmueble.latitud && inmueble.longitud

@@ -311,7 +311,7 @@ export function ParticipantesStep({
       return;
     }
     setGuardandoEdicion(true);
-    const result = await actualizarParticipanteAtencionAction(
+    const result = await actualizarParticipanteAtencionActionTR(
       edicion.participante.id!,
       {
         participacion: (nuevoPorcentaje / 100).toFixed(8),

@@ -17,14 +17,14 @@ import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
 import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { crearNuevaLiquidacionVutActionTA } from "../acciones";
-import type { ArancelDetalleRelacionItem } from "@/features/aranceles/detalles/tipos";
+import { ArancelDetalleOpcionItem } from "../services/servicio-tramites";
 
 export function NuevaLiquidacionVut({
   tramiteId,
   opciones,
 }: {
   tramiteId: string;
-  opciones: ArancelDetalleRelacionItem[];
+  opciones: ArancelDetalleOpcionItem[];
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -158,7 +158,11 @@ export function NuevaLiquidacionVut({
               disabled={!opciones.length}
             >
               {opciones.map((item) => (
-                <MenuItem key={item.id} value={item.id}>
+                <MenuItem
+                  key={item.id}
+                  value={item.id}
+                  disabled={!item.disponible}
+                >
                   {item.nro_arancel} · {item.descripcion} · {item.tipo_relacion}
                 </MenuItem>
               ))}

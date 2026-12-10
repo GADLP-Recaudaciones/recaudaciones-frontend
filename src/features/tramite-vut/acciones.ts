@@ -23,6 +23,7 @@ import type {
   Tramite,
 } from "./tipos";
 import {
+  ArancelDetalleOpcionItem,
   actualizarRequisitoEntregado,
   avanzarTramiteVut,
   crearNuevaLiquidacionVut,
@@ -32,6 +33,7 @@ import {
   listarTramitesVut,
   obtenerAtencionVut,
   obtenerAtencionesVut,
+  obtenerHijosPorPadreTA,
   obtenerLiquidacionVut,
   subirAdjunto,
 } from "./services/servicio-tramites";
@@ -1085,19 +1087,22 @@ export async function listarTramitesVutActionTA(
 export async function obtenerHijosPorPadreActionTA(
   padreId: string,
   tipoRelacion?: TipoRelacionArancel,
+  tramiteId?: string,
 ): Promise<
-  | { ok: true; datos: ArancelDetalleRelacionItem[] }
+  | { ok: true; datos: ArancelDetalleOpcionItem[] }
   | { ok: false; mensaje: string }
 > {
   const resultado = await ejecutarLectura(
     PERMISOS.tramiteArancelArancelDetalleVer,
-    ({ token }) => obtenerHijosPorPadre(token, padreId, tipoRelacion),
+    ({ token }) =>
+      obtenerHijosPorPadreTA(token, padreId, tipoRelacion, tramiteId),
   );
 
   return resultado.ok
     ? { ok: true, datos: resultado.datos }
     : { ok: false, mensaje: resultado.mensaje };
 }
+
 export async function listarAtencionesVutActionTA(
   tramiteId: string,
 ): Promise<ResultadoAtencionesVut> {

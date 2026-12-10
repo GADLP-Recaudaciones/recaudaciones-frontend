@@ -13,6 +13,10 @@ import type {
   LiquidacionVut,
   LineaLiquidacionVut,
 } from "../tipos";
+import {
+  ArancelDetalleRelacionItem,
+  TipoRelacionArancel,
+} from "@/features/aranceles/detalles/tipos";
 
 export function listarTramitesVut(token: string, params: ParametrosListado) {
   return solicitar<Pagina<Tramite>>("/tramite-vut/ingresos", {
@@ -164,5 +168,27 @@ export function obtenerAtencionesVut(token: string, tramiteId: string) {
   return solicitar<AtencionesVutResponse>(
     `/tramites/${encodeURIComponent(tramiteId)}/atenciones`,
     { token },
+  );
+}
+
+export interface ArancelDetalleOpcionItem extends ArancelDetalleRelacionItem {
+  disponible: boolean;
+}
+
+export function obtenerHijosPorPadreTA(
+  token: string,
+  padreId: string,
+  tipoRelacion?: TipoRelacionArancel,
+  tramiteId?: string,
+): Promise<ArancelDetalleOpcionItem[]> {
+  return solicitar<ArancelDetalleOpcionItem[]>(
+    `/arancel-detalle/${encodeURIComponent(padreId)}/hijos`,
+    {
+      token,
+      query: {
+        ...(tipoRelacion ? { tipoRelacion } : {}),
+        ...(tramiteId ? { tramiteId } : {}),
+      },
+    },
   );
 }

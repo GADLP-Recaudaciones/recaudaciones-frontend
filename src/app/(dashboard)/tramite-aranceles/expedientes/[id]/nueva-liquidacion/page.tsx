@@ -65,16 +65,21 @@ export default async function NuevaLiquidacionVutPage({
       </>
     );
 
+  const tramiteId = atencion.atencion.tramite.id;
+
   const [secundarios, opcionales] = await Promise.all([
     obtenerHijosPorPadreActionTA(
       atencion.atencion.servicio_origen_id,
       "SECUNDARIO",
+      tramiteId,
     ),
     obtenerHijosPorPadreActionTA(
       atencion.atencion.servicio_origen_id,
       "OPCIONAL",
+      tramiteId,
     ),
   ]);
+
   const error = !secundarios.ok
     ? secundarios.mensaje
     : !opcionales.ok

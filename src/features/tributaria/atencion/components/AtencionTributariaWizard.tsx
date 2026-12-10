@@ -392,7 +392,10 @@ export function AtencionTributariaWizard({
       );
       return;
     }
-    if (idAtencion) {
+    // Solo guardamos el progreso en el backend si estamos AVANZANDO.
+    // Si estamos retrocediendo (indiceDestino < indice), no guardamos 
+    // porque el backend no permite retroceder el estado del trámite.
+    if (idAtencion && indiceDestino > indice) {
       setGuardandoProgreso(true);
       setErrorProgreso("");
       const resultado = await guardarPasoTransmisionActionTR(

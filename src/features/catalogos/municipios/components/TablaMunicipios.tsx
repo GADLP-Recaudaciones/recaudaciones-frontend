@@ -76,6 +76,17 @@ export function TablaMunicipios({
     }
   }, []);
 
+  // Resetear filtros al entrar al listado
+  useEffect(() => {
+    setParametros({
+      page: 1,
+      limit: 10,
+      sortBy: "createdAt",
+      sortOrder: "DESC",
+      status: "TODOS",
+    });
+  }, []);
+
   useEffect(() => {
     void cargar(parametros);
   }, [cargar, parametros]);
@@ -245,6 +256,16 @@ export function TablaMunicipios({
             sortOrder: m[0]?.sort === "asc" ? "ASC" : "DESC",
           }))
         }
+        onRefresh={() => {
+          setParametros({
+            page: 1,
+            limit: 10,
+            sortBy: "createdAt",
+            sortOrder: "DESC",
+            status: "TODOS",
+            search: "",
+          });
+        }}
         onCreate={() => {
           setErrorDialogo(null);
           setDialogo({ abierto: true, fila: null });

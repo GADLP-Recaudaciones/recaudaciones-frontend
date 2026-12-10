@@ -183,16 +183,6 @@ export function DialogoMunicipio({
       ) : null}
       
       <Stack spacing={2}>
-        <TextField
-          label="Código municipal"
-          value={codigoCargando ? "Generando…" : valores.codigo_municipio}
-          fullWidth
-          size="small"
-          slotProps={{ htmlInput: { readOnly: true } }}
-          error={Boolean(erroresCampo.codigo_municipio)}
-          helperText={erroresCampo.codigo_municipio || "Se genera automáticamente al seleccionar la provincia."}
-        />
-        
         <Autocomplete
           fullWidth
           size="small"
@@ -211,6 +201,16 @@ export function DialogoMunicipio({
               helperText={erroresCampo.provincia_id} 
             />
           )}
+        />
+
+        <TextField
+          label="Código municipal"
+          value={codigoCargando ? "Generando…" : valores.codigo_municipio}
+          fullWidth
+          size="small"
+          slotProps={{ htmlInput: { readOnly: true } }}
+          error={Boolean(erroresCampo.codigo_municipio)}
+          helperText={erroresCampo.codigo_municipio || "Se genera automáticamente al seleccionar la provincia."}
         />
         
         <TextField

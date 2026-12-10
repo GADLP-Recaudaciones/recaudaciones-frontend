@@ -138,7 +138,8 @@ export function DialogoFormularioUsuarios({
 
   // Opciones del autocomplete de LDAP.
 
-  const [busquedaLDAP, setBusquedaLDAP] = useState("");
+    const [busquedaLDAP, setBusquedaLDAP] = useState("");
+  const [datosCargados, setDatosCargados] = useState(false);
 
   const formularioId = "formulario-usuario";
   const claveValores = JSON.stringify(valoresIniciales);
@@ -203,6 +204,7 @@ export function DialogoFormularioUsuarios({
           ? valoresIniciales.username
           : "";
       setBusquedaLDAP(usernameInicial);
+      setDatosCargados(false); // <-- Agregado
       inicializadosRef.current = new Set();
       
       const cacheInicial: Record<string, Record<string, OpcionSelect>> = {};
@@ -337,6 +339,11 @@ export function DialogoFormularioUsuarios({
 
           return siguientes;
         });
+
+        // Si encontramos datos (por ejemplo el correo o el nombre), bloqueamos la edición
+        if (Object.keys(valoresEncontrados).length > 0) {
+          setDatosCargados(true);
+        }
       }
     } catch {
       setErroresCampo((previos) => ({
@@ -872,7 +879,7 @@ export function DialogoFormularioUsuarios({
 
             return (
               <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
-                <TextField
+                                <TextField
                   fullWidth
                   size="small"
                   label={campo.etiqueta}
@@ -881,6 +888,7 @@ export function DialogoFormularioUsuarios({
                   onChange={(evento) =>
                     cambiar(campo.nombre, evento.target.value)
                   }
+                  disabled={!esEdicion && ["email", "ci"].includes(campo.nombre) && datosCargados}
                   onKeyDown={(evento) => {
                     if (
                       evento.key === "Enter" &&
@@ -895,10 +903,6 @@ export function DialogoFormularioUsuarios({
                   multiline={campo.tipo === "multiline"}
                   rows={campo.tipo === "multiline" ? 3 : undefined}
                   error={Boolean(errorDeCampo(campo.nombre))}
-                  disabled={
-                    guardando ||
-                    (buscandoCampo !== null && buscandoCampo !== campo.nombre)
-                  }
                   slotProps={{
                     htmlInput: {
                       maxLength: campo.maxLength,

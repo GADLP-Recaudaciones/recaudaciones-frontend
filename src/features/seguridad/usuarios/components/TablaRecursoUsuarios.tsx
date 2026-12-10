@@ -30,11 +30,7 @@ import type {
 
 /**
  * Módulo: Común / CRUD
- * Archivo: TablaRecurso.tsx
- *
- * Tabla de recurso reutilizable: listado paginado, búsqueda, alta, edición
- * y cambio de estado. Los permisos se evalúan para ocultar botones, pero
- * cada Server Action vuelve a validarlos antes de escribir.
+ * Archivo: TablaRecursoUsuarios.tsx
  */
 export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
   cargar,
@@ -67,16 +63,12 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
   accionesExtra,
   abrirCreacionEnBloque,
   onRowClick,
-  ocultarCamposFormulario,
-  onEditar,
 }: {
   cargar: (parametros: ParametrosListado) => Promise<ResultadoListado<T>>;
   columnas: GridColDef<T>[];
   campos: CampoFormulario[];
   valoresIniciales: (fila: T | null) => ValoresFormulario;
-  /** Esquema Zod que valida el formulario antes de enviarlo. */
   esquema?: EsquemaFormulario;
-  /** Esquema opcional específico para validar una edición. */
   esquemaEdicion?: EsquemaFormulario;
   crear: (valores: ValoresFormulario) => Promise<ResultadoAccion>;
   actualizar: (
@@ -95,18 +87,12 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
     actualizarFiltro: (clave: string, valor: string | undefined) => void,
   ) => React.ReactNode;
   tituloFormulario?: (fila: T | null) => string;
-  /** Muestra un botón para limpiar filtros y volver a consultar el listado. */
   mostrarRefrescar?: boolean;
-  /** Muestra errores generales devueltos por el servidor como toast. */
   erroresServidorComoToast?: boolean;
-  /** Oculta el buscador de texto para reemplazarlo por filtros de campo. */
   hideSearch?: boolean;
   ocultarCrear?: boolean;
   ocultarEditar?: boolean;
   ocultarEstado?: boolean;
-  /**
-   * Propiedades OPCIONALES para realizar busquedas dinamicas a traves de solicitudes
-   */
   opcionesDinamicas?: Record<string, OpcionSelect[]>;
   cargandoOpciones?: Record<string, boolean>;
   onBuscarOpciones?: Record<string, (search?: string) => void | Promise<void>>;
@@ -128,15 +114,6 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
   ) => React.ReactNode[];
   abrirCreacionEnBloque?: () => void;
   onRowClick?: (parametros: GridRowParams<T>) => void;
-  /** Campos del formulario que deben ocultarse para el registro actual. */
-  ocultarCamposFormulario?: (fila: T | null) => string[];
-  /**
-   * Se ejecuta justo antes de abrir el formulario de edición.
-   * Se usa para precargar datos (p. ej. si el usuario es admin).
-   * Si devuelve una promesa, el formulario espera a que se resuelva
-   * antes de abrirse, evitando que los campos ocultos parpadeen.
-   */
-    onEditar?: (fila: T) => boolean | Promise<boolean>;
 }) {
   const { puede } = useSession();
   const toast = useToast();
@@ -150,7 +127,6 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
     abierto: boolean;
     fila: T | null;
   }>({ abierto: false, fila: null });
-  const [esAdminFormulario, setEsAdminFormulario] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
@@ -159,11 +135,15 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
 
   const columnasConAcciones = useMemo<GridColDef<T>[]>(() => {
+    // Validamos que existan las funciones antes de usarlas
+    const hayPermisoEditar = permisos?.editar ? puede(permisos.editar) : false;
+    const hayPermisoEstado = permisos?.estado ? puede(permisos.estado) : false;
+    const hayPermisoCrear = permisos?.crear ? puede(permisos.crear) : false;
+
     const hayAccionesFijas =
-      (!ocultarEditar && puede(permisos.editar)) ||
-      (!ocultarEstado && puede(permisos.estado));
-    const hayAcciones =
-      hayAccionesFijas || Boolean(accionesExtra);
+      (!ocultarEditar && hayPermisoEditar) ||
+      (!ocultarEstado && hayPermisoEstado);
+    const hayAcciones = hayAccionesFijas || Boolean(accionesExtra);
 
     if (!hayAcciones) {
       return columnas;
@@ -175,20 +155,15 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
         field: "acciones",
         type: "actions",
         headerName: "Acciones",
-        /*
-         * Ancho ampliado para que quepan todas las acciones:
-         * Editar, Activar/Desactivar, Ver unidades, Roles y
-         * Reasignar ventanilla.
-         */
         width: 180,
         sortable: false,
         filterable: false,
         getActions: (parametros) => {
           const acciones: React.ReactNode[] = [];
 
-                    if (
+          if (
             !ocultarEditar &&
-            puede(permisos.editar) &&
+            hayPermisoEditar &&
             parametros.row.estado === "ACTIVO"
           ) {
             acciones.push(
@@ -201,21 +176,16 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
                   />
                 }
                 label="Editar"
-                onClick={async () => {
+                onClick={() => {
                   setErrorFormulario(null);
                   setErroresCampo({});
-                  
-                  // Verificamos si es admin ANTES de abrir el formulario
-                  const esAdmin = await onEditar?.(parametros.row);
-                  setEsAdminFormulario(Boolean(esAdmin));
-                  
                   setFormulario({ abierto: true, fila: parametros.row });
                 }}
               />,
             );
           }
 
-          if (!ocultarEstado && puede(permisos.estado)) {
+          if (!ocultarEstado && hayPermisoEstado) {
             const etiquetaEstado =
               parametros.row.estado === "ACTIVO" ? "Desactivar" : "Activar";
             acciones.push(
@@ -240,9 +210,7 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
           }
 
           if (accionesExtra) {
-            acciones.push(
-              ...accionesExtra(parametros.row, listado.recargar),
-            );
+            acciones.push(...accionesExtra(parametros.row, listado.recargar));
           }
 
           return acciones;
@@ -251,14 +219,13 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
     ];
   }, [
     columnas,
-    permisos.editar,
-    permisos.estado,
+    permisos,
     puede,
     ocultarEditar,
     ocultarEstado,
     accionesExtra,
     listado.recargar,
-    onEditar,
+    etiquetaEntidad,
   ]);
 
   const guardar = async (valores: ValoresFormulario) => {
@@ -337,16 +304,14 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
           )
         }
         onCreate={
-          !ocultarCrear && puede(permisos.crear)
+          !ocultarCrear && (permisos?.crear ? puede(permisos.crear) : false)
             ? () => {
                 if (abrirCreacionEnBloque) {
                   abrirCreacionEnBloque();
                   return;
                 }
-
                 setErrorFormulario(null);
                 setErroresCampo({});
-                setEsAdminFormulario(false); // Al crear, siempre mostramos sucursal
                 setFormulario({ abierto: true, fila: null });
               }
             : undefined
@@ -384,8 +349,6 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
           formularioProps?.onBuscarOpciones ?? onBuscarOpciones
         }
         onBuscarCampo={formularioProps?.onBuscarCampo}
-        ocultarCampos={ocultarCamposFormulario?.(formulario.fila)}
-        esAdmin={esAdminFormulario}
         textoGuardar={formulario.fila ? "Guardar cambios" : "Registrar"}
         esEdicion={formulario.fila !== null}
         onCerrar={() => {

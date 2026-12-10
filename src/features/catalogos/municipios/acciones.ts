@@ -1,14 +1,10 @@
 "use server";
 
-import { validarFormulario } from "@/features/shared/schemas/zod";
-import { municipioSchema } from "./schemas/municipio.schema";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
 import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "@/features/seguridad/comun/tipos";
 import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
-import type { ValoresFormulario } from "@/features/shared/crud/tipos";
-import { texto } from "@/features/shared/schemas/campos";
 import type { Municipio, ProvinciaMunicipioOpcion } from "./tipos";
-import { actualizarMunicipio, cambiarEstadoMunicipio, crearMunicipio, listarMunicipios, listarProvinciasMunicipio } from "./services/servicio-municipios";
+import { actualizarMunicipio, cambiarEstadoMunicipio, crearMunicipio, listarMunicipios, listarProvinciasMunicipio, obtenerSiguienteCodigoMunicipio } from "./services/servicio-municipios";
 
 export async function listarMunicipiosAction(parametros: ParametrosListado): Promise<ResultadoListado<Municipio>> {
   const resultado = await ejecutarLectura(PERMISOS.municipioVer, ({ token }) => listarMunicipios(token, parametros));
@@ -20,32 +16,40 @@ export async function listarProvinciasMunicipioAction(): Promise<ProvinciaMunici
   return resultado.ok ? resultado.datos : [];
 }
 
-function datosMunicipio(valores: ValoresFormulario) {
-  const latitud = texto(valores.latitud);
-  const longitud = texto(valores.longitud);
-  return {
-    codigo_municipio: texto(valores.codigo_municipio),
-    provincia_id: texto(valores.provincia_id),
-    nombre: texto(valores.nombre).toUpperCase(),
-    // Las coordenadas se conservan como texto para no perder ceros decimales finales.
-    coordenadas: latitud && longitud ? { lat: latitud, lng: longitud } : null,
-  };
+export async function obtenerSiguienteCodigoMunicipioAction(
+  provinciaId: string,
+): Promise<{ ok: true; codigo_municipio: string } | { ok: false; mensaje: string }> {
+  const resultado = await ejecutarLectura(PERMISOS.municipioVer, ({ token }) =>
+    obtenerSiguienteCodigoMunicipio(token, provinciaId),
+  );
+  return resultado.ok
+    ? { ok: true, codigo_municipio: resultado.datos.codigo_municipio }
+    : { ok: false, mensaje: resultado.mensaje };
 }
 
-export async function crearMunicipioAction(valores: ValoresFormulario): Promise<ResultadoAccion> {
-  const validacion = validarFormulario(municipioSchema, valores);
-  if (!validacion.ok) return { ok: false, mensaje: validacion.mensaje, errores: validacion.errores };
+interface DatosMunicipio {
+  codigo_municipio: string;
+  provincia_id: string;
+  nombre: string;
+  coordenadas?: { lat: string; lng: string } | null;
+}
+
+export async function crearMunicipioAction(valores: DatosMunicipio): Promise<ResultadoAccion> {
   return ejecutarAccion(PERMISOS.municipioGestionar, async ({ token }) => {
-    const respuesta = await crearMunicipio(token, datosMunicipio(valores));
+    const respuesta = await crearMunicipio(token, {
+      ...valores,
+      nombre: valores.nombre.trim().toUpperCase(),
+    });
     return respuesta.message || "Municipio registrado correctamente.";
   }, [RUTAS.catalogoMunicipios]);
 }
 
-export async function actualizarMunicipioAction(id: string, valores: ValoresFormulario): Promise<ResultadoAccion> {
-  const validacion = validarFormulario(municipioSchema, valores);
-  if (!validacion.ok) return { ok: false, mensaje: validacion.mensaje, errores: validacion.errores };
+export async function actualizarMunicipioAction(id: string, valores: DatosMunicipio): Promise<ResultadoAccion> {
   return ejecutarAccion(PERMISOS.municipioGestionar, async ({ token }) => {
-    const respuesta = await actualizarMunicipio(token, id, datosMunicipio(valores));
+    const respuesta = await actualizarMunicipio(token, id, {
+      ...valores,
+      nombre: valores.nombre.trim().toUpperCase(),
+    });
     return respuesta.message || "Municipio actualizado correctamente.";
   }, [RUTAS.catalogoMunicipios]);
 }

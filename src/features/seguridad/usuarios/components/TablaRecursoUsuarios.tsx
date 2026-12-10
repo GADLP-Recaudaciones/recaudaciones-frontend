@@ -67,6 +67,8 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
   accionesExtra,
   abrirCreacionEnBloque,
   onRowClick,
+  ocultarCamposFormulario,
+  onEditar,
 }: {
   cargar: (parametros: ParametrosListado) => Promise<ResultadoListado<T>>;
   columnas: GridColDef<T>[];
@@ -119,11 +121,6 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
       nombre: string,
       valor: string,
     ) => Promise<Partial<Record<string, ValorFormulario>> | void>;
-    buscarOpcionesLDAP?: (
-      busqueda: string,
-    ) => Promise<
-      import("./DialogoFormularioUsuarios").OpcionUsuarioLDAP[]
-    >;
   };
   accionesExtra?: (
     fila: T,
@@ -131,6 +128,15 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
   ) => React.ReactNode[];
   abrirCreacionEnBloque?: () => void;
   onRowClick?: (parametros: GridRowParams<T>) => void;
+  /** Campos del formulario que deben ocultarse para el registro actual. */
+  ocultarCamposFormulario?: (fila: T | null) => string[];
+  /**
+   * Se ejecuta justo antes de abrir el formulario de edición.
+   * Se usa para precargar datos (p. ej. si el usuario es admin).
+   * Si devuelve una promesa, el formulario espera a que se resuelva
+   * antes de abrirse, evitando que los campos ocultos parpadeen.
+   */
+    onEditar?: (fila: T) => boolean | Promise<boolean>;
 }) {
   const { puede } = useSession();
   const toast = useToast();
@@ -144,6 +150,7 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
     abierto: boolean;
     fila: T | null;
   }>({ abierto: false, fila: null });
+  const [esAdminFormulario, setEsAdminFormulario] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [errorFormulario, setErrorFormulario] = useState<string | null>(null);
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
@@ -194,9 +201,14 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
                   />
                 }
                 label="Editar"
-                onClick={() => {
+                onClick={async () => {
                   setErrorFormulario(null);
                   setErroresCampo({});
+                  
+                  // Verificamos si es admin ANTES de abrir el formulario
+                  const esAdmin = await onEditar?.(parametros.row);
+                  setEsAdminFormulario(Boolean(esAdmin));
+                  
                   setFormulario({ abierto: true, fila: parametros.row });
                 }}
               />,
@@ -246,6 +258,7 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
     ocultarEstado,
     accionesExtra,
     listado.recargar,
+    onEditar,
   ]);
 
   const guardar = async (valores: ValoresFormulario) => {
@@ -333,6 +346,7 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
 
                 setErrorFormulario(null);
                 setErroresCampo({});
+                setEsAdminFormulario(false); // Al crear, siempre mostramos sucursal
                 setFormulario({ abierto: true, fila: null });
               }
             : undefined
@@ -370,7 +384,8 @@ export function TablaRecursoUsuarios<T extends { id: string; estado: string }>({
           formularioProps?.onBuscarOpciones ?? onBuscarOpciones
         }
         onBuscarCampo={formularioProps?.onBuscarCampo}
-        buscarOpcionesLDAP={formularioProps?.buscarOpcionesLDAP}
+        ocultarCampos={ocultarCamposFormulario?.(formulario.fila)}
+        esAdmin={esAdminFormulario}
         textoGuardar={formulario.fila ? "Guardar cambios" : "Registrar"}
         esEdicion={formulario.fila !== null}
         onCerrar={() => {

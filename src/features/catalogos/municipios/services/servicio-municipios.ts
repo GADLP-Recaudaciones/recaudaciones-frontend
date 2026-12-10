@@ -23,6 +23,13 @@ export function listarProvinciasMunicipio(token: string) {
   return solicitar<ProvinciaMunicipioOpcion[]>("/municipio/provincias", { token });
 }
 
+export function obtenerSiguienteCodigoMunicipio(token: string, provinciaId: string) {
+  return solicitar<{ codigo_municipio: string }>("/municipio/siguiente-codigo", {
+    token,
+    query: { provincia_id: provinciaId },
+  });
+}
+
 export function crearMunicipio(token: string, datos: MunicipioDto) {
   return solicitar<{ message: string }>("/municipio", { method: "POST", token, body: datos });
 }

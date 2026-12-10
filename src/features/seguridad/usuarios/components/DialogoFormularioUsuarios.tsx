@@ -30,7 +30,7 @@ import type {
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import dayjs from "dayjs";
 import { obtenerUnidadesDeUsuarioAction } from "../acciones";
-import { useDebounce } from "@/hooks/useDebounce";
+import SearchIcon from "@mui/icons-material/Search";
 
 /**
  * Módulo: Seguridad / Usuarios
@@ -46,13 +46,6 @@ import { useDebounce } from "@/hooks/useDebounce";
  * que antes + check por opción.
  */
 
-/** Opción del Autocomplete de LDAP. */
-export interface OpcionUsuarioLDAP {
-  valor: string;
-  etiqueta: string;
-  /** Datos completos del usuario para rellenar el formulario. */
-  datos: Partial<Record<string, ValorFormulario>>;
-}
 
 function aplicarDerivados(
   valores: ValoresFormulario,
@@ -98,8 +91,9 @@ export function DialogoFormularioUsuarios({
   cargandoOpciones,
   onBuscarOpciones,
   onBuscarCampo,
-  buscarOpcionesLDAP,
   esEdicion = false,
+  ocultarCampos,
+  esAdmin = false,
 }: {
   fila: { id: string } | null;
   abierto: boolean;
@@ -120,13 +114,13 @@ export function DialogoFormularioUsuarios({
     nombre: string,
     valor: string,
   ) => Promise<Partial<Record<string, ValorFormulario>> | void>;
-  /**
-   * Búsqueda remota sobre LDAP para el campo `username`.
-   * Si se provee, el campo `username` se renderiza como Autocomplete
-   * con sugerencias y botón de búsqueda.
-   */
-  buscarOpcionesLDAP?: (busqueda: string) => Promise<OpcionUsuarioLDAP[]>;
   esEdicion?: boolean;
+  /**
+   * Nombres de campos que no deben renderizarse. Se usa para ocultar
+   * sucursal y ventanilla cuando el usuario es administrador.
+   */
+  ocultarCampos?: string[];
+  esAdmin?: boolean;
 }) {
   const [valores, setValores] = useState<ValoresFormulario>(valoresIniciales);
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
@@ -143,10 +137,8 @@ export function DialogoFormularioUsuarios({
   >({});
 
   // Opciones del autocomplete de LDAP.
-  const [opcionesLDAP, setOpcionesLDAP] = useState<OpcionUsuarioLDAP[]>([]);
-  const [cargandoLDAP, setCargandoLDAP] = useState(false);
+
   const [busquedaLDAP, setBusquedaLDAP] = useState("");
-  const busquedaLDAPDebounced = useDebounce(busquedaLDAP, 400);
 
   const formularioId = "formulario-usuario";
   const claveValores = JSON.stringify(valoresIniciales);
@@ -200,7 +192,6 @@ export function DialogoFormularioUsuarios({
       setErroresCampo({});
       setBuscandoCampo(null);
       setTextosBusqueda({});
-      setOpcionesLDAP([]);
       /*
        * En edición, el campo `username` debe mostrar el valor guardado.
        * Se inicializa el texto del Autocomplete con el username actual
@@ -260,29 +251,6 @@ export function DialogoFormularioUsuarios({
   }, [erroresServidor]);
 
   // Búsqueda remota LDAP con debounce sobre el campo `username`.
-  useEffect(() => {
-    if (!abierto || !buscarOpcionesLDAP) return;
-    const termino = busquedaLDAPDebounced.trim();
-    if (termino.length < 2) {
-      setOpcionesLDAP([]);
-      return;
-    }
-
-    let vivo = true;
-    setCargandoLDAP(true);
-    buscarOpcionesLDAP(termino)
-      .then((opciones) => {
-        if (vivo) setOpcionesLDAP(opciones);
-      })
-      .catch(() => {
-        if (vivo) setOpcionesLDAP([]);
-      })
-      .finally(() => {
-        if (vivo) setCargandoLDAP(false);
-      });
-
-    return () => { vivo = false; };
-  }, [abierto, busquedaLDAPDebounced, buscarOpcionesLDAP]);
 
   const cambiar = (nombre: string, valor: ValorFormulario) => {
     const campo = campos.find((c) => c.nombre === nombre);
@@ -450,6 +418,8 @@ export function DialogoFormularioUsuarios({
           {campos
             .filter((campo) => !campo.soloCreacion || !esEdicion)
             .filter((campo) => !campo.soloEdicion || esEdicion)
+            .filter((campo) => !ocultarCampos?.includes(campo.nombre))
+            .filter((campo) => !(esAdmin && ["sucursal_id", "ventanilla"].includes(campo.nombre)))
             .map((campo) => {
             const valor = valores[campo.nombre];
 
@@ -470,135 +440,51 @@ export function DialogoFormularioUsuarios({
              * Autocomplete remoto. Al seleccionar una opción, se
              * rellenan los demás campos del usuario.
              */
-            if (campo.nombre === "username" && buscarOpcionesLDAP) {
-              const opcionActual: OpcionUsuarioLDAP | null =
-                opcionesLDAP.find((op) => op.valor === valor) ??
-                (typeof valor === "string" && valor
-                  ? {
-                      valor,
-                      etiqueta: valor,
-                      datos: {},
-                    }
-                  : null);
-
+            if (campo.nombre === "username" && onBuscarCampo) {
               return (
                 <Grid key={campo.nombre} size={{ xs: 12, sm: ancho }}>
-                  <Autocomplete<OpcionUsuarioLDAP, false, false, true>
-                    fullWidth
-                    size="small"
-                    freeSolo
-                    options={opcionesLDAP}
-                    loading={cargandoLDAP}
-                    filterOptions={(opciones) => opciones}
-                    value={opcionActual}
-                    /*
-                     * `inputValue` solo refleja lo que el usuario escribe.
-                     * No se usa `String(valor ?? "")` porque al seleccionar
-                     * una opción MUI pondría el label completo en el input
-                     * y eso dispara otra búsqueda remota (bucle).
-                     */
-                    inputValue={busquedaLDAP}
-                    onInputChange={(_, texto, motivo) => {
-                      /*
-                       * "reset" y "selectOption" llegan cuando MUI fija
-                       * el label de la opción; ignorarlos evita el bucle
-                       * de búsquedas con "username · Nombre Apellido".
-                       */
-                      if (motivo === "reset" || motivo === "selectOption") {
-                        return;
+                  <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label={campo.etiqueta}
+                      required={campo.requerido}
+                      value={busquedaLDAP}
+                      onChange={(evento) => {
+                        setBusquedaLDAP(evento.target.value);
+                        // Guardamos el valor en el formulario para que buscarCampo lo encuentre
+                        cambiar(campo.nombre, evento.target.value);
+                      }}
+                      error={Boolean(errorDeCampo(campo.nombre))}
+                      helperText={
+                        errorDeCampo(campo.nombre) ??
+                        campo.ayuda ??
+                        "Escribe username o CI y presiona Buscar."
                       }
-                      setBusquedaLDAP(texto);
-                    }}
-                    onChange={(_, seleccion) => {
-                      if (!seleccion) {
-                        // Limpiar la búsqueda si se borra la selección.
-                        setBusquedaLDAP("");
-                        cambiar(campo.nombre, "");
-                        return;
-                      }
-                      if (typeof seleccion === "string") {
-                        cambiar(campo.nombre, seleccion);
-                        setBusquedaLDAP(seleccion);
-                        return;
-                      }
-                      cambiar(campo.nombre, seleccion.valor);
-                      // Tras seleccionar, dejar solo el username en el input.
-                      setBusquedaLDAP(seleccion.valor);
-
-                      // Solo se aplican valores definidos para no romper
-                      // el tipo `ValoresFormulario` (que no admite `undefined`).
-                      const datos = seleccion.datos ?? {};
-                      const datosDefinidos: Record<string, ValorFormulario> = {};
-                      for (const [clave, valorDato] of Object.entries(datos)) {
-                        if (valorDato !== undefined) {
-                          datosDefinidos[clave] = valorDato;
+                      placeholder="Username o CI..."
+                      onKeyDown={(evento) => {
+                        if (evento.key === "Enter" && !evento.shiftKey) {
+                          evento.preventDefault();
+                          void buscarCampo(campo.nombre);
                         }
+                      }}
+                    />
+                    <Button
+                      variant="outlined"
+                      onClick={() => void buscarCampo(campo.nombre)}
+                      disabled={buscandoCampo === campo.nombre || guardando}
+                      sx={{ height: 40, minWidth: 110, flexShrink: 0 }}
+                      startIcon={
+                        buscandoCampo === campo.nombre ? (
+                          <CircularProgress size={20} />
+                        ) : (
+                          <SearchIcon />
+                        )
                       }
-                      if (Object.keys(datosDefinidos).length > 0) {
-                        setValores((previos) => ({
-                          ...previos,
-                          ...datosDefinidos,
-                        }));
-                      }
-                    }}
-                    getOptionLabel={(opcion) =>
-                      typeof opcion === "string" ? opcion : opcion.etiqueta
-                    }
-                    isOptionEqualToValue={(opcion, seleccionado) =>
-                      (typeof opcion === "string" ? opcion : opcion.valor) ===
-                      (typeof seleccionado === "string"
-                        ? seleccionado
-                        : seleccionado.valor)
-                    }
-                    noOptionsText={
-                      busquedaLDAP.trim().length < 2
-                        ? "Escribe al menos 2 caracteres..."
-                        : "Sin resultados en LDAP"
-                    }
-                    loadingText="Buscando en LDAP..."
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        label={campo.etiqueta}
-                        required={campo.requerido}
-                        error={Boolean(errorDeCampo(campo.nombre))}
-                        helperText={
-                          errorDeCampo(campo.nombre) ??
-                          campo.ayuda ??
-                          "Escribe username o CI para buscar."
-                        }
-                        placeholder="Username o CI..."
-                        onKeyDown={(evento) => {
-                          if (evento.key === "Enter" && !evento.shiftKey) {
-                            evento.preventDefault();
-                            void buscarCampo(campo.nombre);
-                          }
-                        }}
-                      />
-                    )}
-                    renderOption={(props, opcion) => {
-                      const { key, ...optionProps } = props;
-                      return (
-                        <li key={key} {...optionProps}>
-                          <Box sx={{ display: "flex", flexDirection: "column" }}>
-                            <span style={{ fontWeight: 600 }}>
-                              {opcion.etiqueta}
-                            </span>
-                            {opcion.datos?.ci ? (
-                              <span
-                                style={{
-                                  fontSize: 12,
-                                  color: "var(--mui-palette-text-secondary)",
-                                }}
-                              >
-                                CI: {String(opcion.datos.ci)}
-                              </span>
-                            ) : null}
-                          </Box>
-                        </li>
-                      );
-                    }}
-                  />
+                    >
+                      Buscar
+                    </Button>
+                  </Box>
                 </Grid>
               );
             }

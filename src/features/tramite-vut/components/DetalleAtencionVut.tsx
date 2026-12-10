@@ -93,9 +93,9 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
         "es-BO",
       )
     : "—";
-  const expedienteCompleto = requisitos.length > 0 && requisitos.every(
-    (i) => i.estado_revision === "VERIFICADO",
-  );
+  const expedienteCompleto =
+    requisitos.length > 0 &&
+    requisitos.every((i) => i.estado_revision === "VERIFICADO");
 
   /* ─────────── Actions (intactas) ─────────── */
   async function cambiarEstado(
@@ -573,7 +573,7 @@ export function DetalleAtencionVut({ atencion }: { atencion: AtencionVut }) {
           {/* Vuelve al paso 1 también desde el footer */}
           <Button
             component={Link}
-            href="/tramite-aranceles/atencion"
+            href={`/tramite-aranceles/atencion?id=${encodeURIComponent(atencion.tramite.id)}`}
             color="inherit"
             size="small"
             startIcon={<ArrowBackOutlinedIcon />}

@@ -693,7 +693,6 @@ export async function crearTramiteActionTA(data: {
   persona_juridica_id?: string;
   fecha_ingreso: string;
   observaciones?: string;
-  /** Personas naturales que actúan como representantes o solicitantes adicionales. */
   representantes_naturales_ids?: string[];
 }): Promise<RespuestaCrearTramite> {
   if (
@@ -721,21 +720,20 @@ export async function crearTramiteActionTA(data: {
   const r = await ejecutarAccionConDato(
     PERMISOS.tramiteArancelTramiteCrear,
     async ({ token }) => {
+      // ✅ CAMBIO: crearTramite ya NO recibe FKs de persona.
       const tramite = await crearTramite(token, {
         tipo_tramite_id: data.tipo_tramite_id,
         arancel_detalle_id: data.arancel_detalle_id,
-        persona_natural_id: data.persona_natural_id,
-        persona_juridica_id: data.persona_juridica_id,
         fecha_ingreso: data.fecha_ingreso,
         observaciones: data.observaciones,
       });
-      // Registro en tramite.tramite_persona: titular.
+      // Titular vía tramite_persona.
       await crearPersonaTramite(token, tramite.id, {
         persona_natural_id: data.persona_natural_id ?? undefined,
         persona_juridica_id: data.persona_juridica_id ?? undefined,
         titular: true,
       });
-      // Registrar a cada representante o solicitante natural como persona vinculada no titular.
+      // Representantes no titulares.
       for (const representanteId of representantes) {
         await crearPersonaTramite(token, tramite.id, {
           persona_natural_id: representanteId,

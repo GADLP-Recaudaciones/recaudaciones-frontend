@@ -7,49 +7,46 @@ import { GridActionsCellItem } from "@mui/x-data-grid";
 import ManageAccountsOutlinedIcon from "@mui/icons-material/ManageAccountsOutlined";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { MenuItem, TextField } from "@mui/material";
-
 import { TablaRecursoUsuarios } from "./TablaRecursoUsuarios";
 import { AccionConTooltip } from "@/features/shared/crud/AccionConTooltip";
-import type { OpcionUsuarioLDAP } from "./DialogoFormularioUsuarios";
 import type {
   CampoFormulario,
   OpcionSelect,
   ValoresFormulario,
 } from "@/features/shared/crud/tipos";
-
 import { texto } from "@/features/shared/schemas/campos";
-
 import { usuarioSchema } from "../schemas/usuario.schema";
 import type { UsuarioSeguridad } from "../tipos";
-
 import { PERMISOS } from "../../comun/constantes";
 import { useSession } from "../../auth/components/SessionProvider";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
 import { SelectorEstado } from "../../comun/components/SelectorEstado";
-
 import {
   formatearFechaHora,
   nombreDeUsuario,
   textoOMa,
 } from "../../comun/utilidades";
-
 import {
   actualizarUsuarioAction,
   cambiarEstadoUsuarioAction,
   crearUsuarioAction,
   listarSucursalesParaUsuarioAction,
   listarUsuariosAction,
+  obtenerRolesDeUsuarioAction,
 } from "../acciones";
-
 import { listarUnidadesOrganizacionalesAction } from "../../unidad-organizacional/acciones";
-
 import { DialogoRolesUsuario } from "./DialogoRolesUsuario";
 import { DialogoVerUnidadesUsuario } from "./DialogoVerUnidadesUsuario";
-
 import {
   obtenerUsuarioPorCiAction,
   obtenerUsuarioPorUsernameAction,
 } from "../../auth/acciones-auth-usuario";
+
+/**
+ * Código del rol administrador. Si el rol administrador de tu BD
+ * usa otro código, cambia esta constante.
+ */
+const CODIGO_ROL_ADMIN = "ADMINISTRADOR";
 
 /**
  * Opciones de ventanilla permitidas (1 a 10).
@@ -184,6 +181,14 @@ function separarApellidos(lastName: string | null | undefined) {
 export function TablaUsuarios() {
   const { puede } = useSession();
 
+  /**
+   * Caché de "es administrador" por id de usuario para no consultar
+   * los roles cada vez que se abre el formulario de edición.
+   */
+  const [esAdminPorUsuario, setEsAdminPorUsuario] = useState<
+    Record<string, boolean>
+  >({});
+
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
@@ -250,6 +255,42 @@ export function TablaUsuarios() {
     void cargarSucursales();
   }, [cargarSucursales]);
 
+  /**
+   * Consulta (y cachea) si el usuario tiene el rol administrador.
+   * Se usa para ocultar sucursal y ventanilla en el formulario.
+   *
+   * IMPORTANTE: no debe llamarse durante el render de getActions
+   * (eso dispara setState dentro de otro componente y React lanza
+   * "Cannot update a component while rendering a different component").
+   * Solo se invoca desde eventos (onClick) o efectos.
+   */
+  const esUsuarioAdministrador = useCallback(
+    async (usuarioId: string): Promise<boolean> => {
+      if (usuarioId in esAdminPorUsuario) {
+        return esAdminPorUsuario[usuarioId];
+      }
+      const resultado = await obtenerRolesDeUsuarioAction(usuarioId);
+      const esAdmin =
+        resultado.ok &&
+        resultado.roles.some((rol) => rol.codigo === CODIGO_ROL_ADMIN);
+      setEsAdminPorUsuario((previos) => ({ ...previos, [usuarioId]: esAdmin }));
+      return esAdmin;
+    },
+    [esAdminPorUsuario],
+  );
+
+  /**
+   * Calcula qué campos ocultar según la fila en edición.
+   * En creación no se oculta nada porque el rol aún no está asignado.
+   */
+  const ocultarCamposFormulario = useCallback(
+    (fila: UsuarioSeguridad | null): string[] => {
+      if (!fila) return [];
+      return esAdminPorUsuario[fila.id] ? ["sucursal_id", "ventanilla"] : [];
+    },
+    [esAdminPorUsuario],
+  );
+
   const buscarUsuarioLDAP = useCallback(
     async (
       nombre: string,
@@ -277,68 +318,6 @@ export function TablaUsuarios() {
         apellido_materno: apellidos.apellido_materno,
         ci: (usuario.phone ?? "").trim(),
       };
-    },
-    [],
-  );
-
-  /*
-   * Búsqueda remota para el Autocomplete de LDAP.
-   *
-   * Se ejecuta por cada texto con 2+ caracteres. Como el backend
-   * expone `obtenerUsuarioPorUsername` y `obtenerUsuarioPorCi`, se
-   * consultan ambos y se combinan los resultados (sin duplicados).
-   * Si no hay resultados exactos, se devuelve una lista vacía.
-   */
-  const buscarOpcionesUsuarioLDAP = useCallback(
-    async (busqueda: string): Promise<OpcionUsuarioLDAP[]> => {
-      const termino = busqueda.trim();
-      if (termino.length < 2) return [];
-
-      const opciones: OpcionUsuarioLDAP[] = [];
-      const vistos = new Set<string>();
-
-      const agregar = (usuario: {
-        username?: string;
-        firstName?: string;
-        lastName?: string;
-        email?: string;
-        phone?: string;
-      }) => {
-        const username = (usuario.username ?? "").trim();
-        if (!username || vistos.has(username)) return;
-        vistos.add(username);
-
-        const apellidos = separarApellidos(usuario.lastName);
-        const ci = (usuario.phone ?? "").trim();
-        const nombreCompleto = [usuario.firstName, usuario.lastName]
-          .filter(Boolean)
-          .join(" ")
-          .trim();
-
-        opciones.push({
-          valor: username,
-          etiqueta: `${username}${nombreCompleto ? ` · ${nombreCompleto}` : ""}`,
-          datos: {
-            username,
-            email: (usuario.email ?? "").trim(),
-            nombres: (usuario.firstName ?? "").trim(),
-            apellido_paterno: apellidos.apellido_paterno,
-            apellido_materno: apellidos.apellido_materno,
-            ci,
-          },
-        });
-      };
-
-      // Si el término es numérico, primero se busca por CI.
-      if (/^\d+$/.test(termino)) {
-        const porCi = await obtenerUsuarioPorCiAction(termino);
-        if (porCi.success && porCi.data) agregar(porCi.data);
-      } else {
-        const porUsername = await obtenerUsuarioPorUsernameAction(termino);
-        if (porUsername.success && porUsername.data) agregar(porUsername.data);
-      }
-
-      return opciones;
     },
     [],
   );
@@ -499,6 +478,10 @@ export function TablaUsuarios() {
         searchPlaceholder="Buscar por usuario, nombre, correo o CI…"
         mostrarRefrescar
         erroresServidorComoToast
+        ocultarCamposFormulario={ocultarCamposFormulario}
+        onEditar={async (fila) => {
+          return await esUsuarioAdministrador(fila.id);
+        }}
         filtrosDinamicos={(parametros, actualizarFiltro) => (
           <>
             <SelectorEstado
@@ -542,7 +525,6 @@ export function TablaUsuarios() {
               setBusquedaUnidades(busqueda ?? ""),
           },
           onBuscarCampo: buscarUsuarioLDAP,
-          buscarOpcionesLDAP: buscarOpcionesUsuarioLDAP,
         }}
         accionesExtra={(fila, recargar) => {
           const acciones = [];

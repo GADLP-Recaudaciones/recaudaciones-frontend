@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import ChevronLeft from "@mui/icons-material/ChevronLeft";
 import ChevronRight from "@mui/icons-material/ChevronRight";
 import ExpandMore from "@mui/icons-material/ExpandMore";
@@ -117,7 +117,6 @@ export function ApplicationShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down("md"));
   const sesion = useSession();
@@ -144,7 +143,8 @@ export function ApplicationShell({
       setErrorCambioRol(resultado.mensaje);
       return;
     }
-    router.refresh();
+    setCuentaAnchor(null);
+    window.location.replace("/");
   };
 
   // Un módulo puede llegar repetido desde la base (por ejemplo, con ruta
@@ -451,6 +451,11 @@ export function ApplicationShell({
                   </Typography>
                   <Typography variant="body2" color="text.secondary" noWrap>
                     {sesion.usuario.username}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.35 }}>
+                    Sucursal: {sesion.usuario.sucursal?.nombre || "No asignada"}
+                    {" · "}
+                    Ventanilla: {sesion.usuario.ventanilla?.trim() || "No asignada"}
                   </Typography>
                 </Box>
               </Box>

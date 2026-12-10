@@ -66,6 +66,7 @@ import {
   listarPagosTributarios,
   obtenerCalculoVigenteTributario,
   obtenerImpresionLiquidacionTributaria,
+  obtenerFormularioDeclaracionTributaria,
   previsualizarTributaria,
   registrarPagoTributario,
   simularConfirmacionPagoTributario,
@@ -701,6 +702,18 @@ export async function obtenerImpresionLiquidacionTributariaActionTR(
   const resultado = await ejecutarLectura(
     PERMISOS.TributariaTransmisionVer,
     ({ token }) => obtenerImpresionLiquidacionTributaria(token, transmisionId),
+  );
+  return resultado.ok
+    ? { ok: true, html: resultado.datos.html }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
+export async function obtenerFormularioDeclaracionTributariaActionTR(
+  transmisionId: string,
+): Promise<{ ok: true; html: string } | { ok: false; mensaje: string }> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.TributariaTransmisionVer,
+    ({ token }) => obtenerFormularioDeclaracionTributaria(token, transmisionId),
   );
   return resultado.ok
     ? { ok: true, html: resultado.datos.html }

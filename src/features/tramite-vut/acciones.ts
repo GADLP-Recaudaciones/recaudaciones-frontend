@@ -24,7 +24,9 @@ import type {
 } from "./tipos";
 import {
   ArancelDetalleOpcionItem,
+  TramiteEdicionResponse,
   actualizarRequisitoEntregado,
+  actualizarTramiteCompleto,
   avanzarTramiteVut,
   crearNuevaLiquidacionVut,
   crearTramite,
@@ -35,6 +37,7 @@ import {
   obtenerAtencionesVut,
   obtenerHijosPorPadreTA,
   obtenerLiquidacionVut,
+  obtenerTramiteParaEdicion,
   subirAdjunto,
 } from "./services/servicio-tramites";
 import {
@@ -1122,5 +1125,85 @@ export async function obtenerResumenPersonasTramiteActionTA(
   );
   return r.ok
     ? { ok: true, resumen: r.datos }
+    : { ok: false, mensaje: r.mensaje };
+}
+
+export async function actualizarTramiteCompletoActionTA(data: {
+  tramite_id: string;
+  tipo_tramite_id: string;
+  arancel_general_id?: string | null;
+  arancel_detalle_id: string;
+  fecha_ingreso: string;
+  observaciones?: string;
+  persona_natural_id?: string;
+  persona_juridica_id?: string;
+  representantes_naturales_ids?: string[];
+}): Promise<RespuestaCrearTramite> {
+  if (
+    !data.tramite_id ||
+    !data.tipo_tramite_id ||
+    !data.arancel_detalle_id ||
+    (!data.persona_natural_id && !data.persona_juridica_id)
+  ) {
+    return {
+      ok: false,
+      mensaje: "Complete el tipo, el servicio y el titular.",
+    };
+  }
+  const representantes = [...new Set(data.representantes_naturales_ids ?? [])];
+  if (
+    data.persona_natural_id &&
+    representantes.includes(data.persona_natural_id)
+  ) {
+    return {
+      ok: false,
+      mensaje:
+        "El titular no puede repetirse como representante o solicitante adicional.",
+    };
+  }
+  const r = await ejecutarAccionConDato(
+    PERMISOS.tramiteArancelTramiteEditar,
+    async ({ token }) => {
+      const tramite = await actualizarTramiteCompleto(token, data.tramite_id, {
+        tipo_tramite_id: data.tipo_tramite_id,
+        arancel_general_id: data.arancel_general_id ?? null,
+        arancel_detalle_id: data.arancel_detalle_id,
+        fecha_ingreso: data.fecha_ingreso,
+        observaciones: data.observaciones,
+        titular: {
+          persona_natural_id: data.persona_natural_id ?? null,
+          persona_juridica_id: data.persona_juridica_id ?? null,
+        },
+        representantes,
+      });
+      return {
+        dato: {
+          id: tramite.id,
+          nro_tramite: tramite.nro_tramite,
+          ingreso_tramite_id: tramite.ingreso_tramite_id ?? "",
+        },
+        mensaje: "El trámite se actualizó correctamente.",
+      };
+    },
+    [RUTAS.tramiteVutExpedientes],
+  );
+  return r.ok
+    ? { ok: true, tramite: r.dato }
+    : { ok: false, mensaje: r.mensaje };
+}
+
+export type ResultadoTramiteEdicion =
+  | { ok: true; tramite: TramiteEdicionResponse }
+  | { ok: false; mensaje: string };
+
+export async function obtenerTramiteParaEdicionActionTA(
+  tramiteId: string,
+): Promise<ResultadoTramiteEdicion> {
+  const r = await ejecutarLectura(
+    PERMISOS.tramiteArancelTramiteVer,
+    ({ token }) => obtenerTramiteParaEdicion(token, tramiteId),
+  );
+  return r.ok
+    ? { ok: true, tramite: r.datos }
     : { ok: false, mensaje: r.mensaje };
 }

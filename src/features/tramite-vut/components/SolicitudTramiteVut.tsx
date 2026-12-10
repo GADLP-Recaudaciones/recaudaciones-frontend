@@ -36,11 +36,13 @@ import {
 import type { ArancelGeneral } from "@/features/aranceles/arancel-general/tipos";
 import type { ArancelDetalle } from "@/features/aranceles/detalles/tipos";
 import {
+  actualizarTramiteCompletoActionTA,
   crearTramiteActionTA,
   listarArancelesGeneralesPorUnidadesActionTA,
   listarDetallesArancelVutActionTA,
   listarTiposTramitePorUnidadActionTA,
   obtenerMisUnidadesActionTA,
+  obtenerTramiteParaEdicionActionTA,
 } from "../acciones";
 import type { TipoTramite } from "../tipos";
 import { UnidadUsuarioResponse } from "@/features/seguridad/usuarios/tipos";
@@ -68,7 +70,7 @@ function normalizar(texto: string): string {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-/* ─────────────── Tarjeta de tipo (diseño mejorado) ─────────────── */
+/* ─────────────── Tarjeta de tipo ─────────────── */
 function TarjetaTipo({
   tipo,
   seleccionado,
@@ -104,7 +106,6 @@ function TarjetaTipo({
         transition: "all .2s ease",
         position: "relative",
         overflow: "hidden",
-
         "&:hover": disabled
           ? undefined
           : {
@@ -114,7 +115,6 @@ function TarjetaTipo({
             },
       }}
     >
-      {/* Encabezado */}
       <Box
         sx={{
           display: "flex",
@@ -130,10 +130,7 @@ function TarjetaTipo({
             color="success"
             icon={<CheckCircleOutlineOutlinedIcon />}
             label="Seleccionado"
-            sx={{
-              fontWeight: 700,
-              fontSize: 11,
-            }}
+            sx={{ fontWeight: 700, fontSize: 11 }}
           />
         ) : (
           <Typography
@@ -146,7 +143,6 @@ function TarjetaTipo({
         )}
       </Box>
 
-      {/* Contenido */}
       <Box sx={{ flex: 1 }}>
         <Typography
           sx={{
@@ -183,9 +179,10 @@ function TarjetaTipo({
   );
 }
 
-export function SolicitudTramiteVut() {
+export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
   const router = useRouter();
   const toast = useToast();
+  const modoEdicion = Boolean(tramiteId);
 
   const [tipos, setTipos] = useState<TipoTramite[]>([]);
   const [tipoId, setTipoId] = useState("");
@@ -218,7 +215,7 @@ export function SolicitudTramiteVut() {
   const [puedeIzq, setPuedeIzq] = useState(false);
   const [puedeDer, setPuedeDer] = useState(false);
 
-  /* ─────────── Carga inicial (lógica intacta) ─────────── */
+  /* ─────────── Carga inicial ─────────── */
   useEffect(() => {
     let vigente = true;
 
@@ -228,19 +225,12 @@ export function SolicitudTramiteVut() {
 
       try {
         const resultadoUnidades = await obtenerMisUnidadesActionTA();
-
-        if (!resultadoUnidades.ok) {
-          throw new Error(resultadoUnidades.mensaje);
-        }
-
+        if (!resultadoUnidades.ok) throw new Error(resultadoUnidades.mensaje);
         const unidadesUsuario = resultadoUnidades.unidades;
-
         if (!vigente) return;
-
         setUnidades(unidadesUsuario);
 
-        const unidadesIds = unidadesUsuario.map((unidad) => unidad.id);
-
+        const unidadesIds = unidadesUsuario.map((u) => u.id);
         if (unidadesIds.length === 0) {
           setTipos([]);
           throw new Error(
@@ -250,17 +240,12 @@ export function SolicitudTramiteVut() {
 
         const resultadoTipos =
           await listarTiposTramitePorUnidadActionTA(unidadesIds);
-
         if (!vigente) return;
-
-        if (!resultadoTipos.ok) {
-          throw new Error(resultadoTipos.mensaje);
-        }
+        if (!resultadoTipos.ok) throw new Error(resultadoTipos.mensaje);
 
         const tiposVut = resultadoTipos.tipos.filter(
           (tipo) => tipo.grupo === "ARANCEL" && tipo.estado === "ACTIVO",
         );
-
         setTipos(tiposVut);
 
         setAranceles([]);
@@ -268,8 +253,109 @@ export function SolicitudTramiteVut() {
         setArancelDetalleId("");
         setDetalles([]);
 
-        if (tiposVut.length === 1) {
+        if (!tramiteId && tiposVut.length === 1) {
           void seleccionarTipo(tiposVut[0]);
+        }
+
+        // ✅ FIX 1: precarga en edición SIN usar seleccionarTipo,
+        // porque seleccionarTipo resetea arancelGeneralId / detalles.
+        if (tramiteId) {
+          const edicion = await obtenerTramiteParaEdicionActionTA(tramiteId);
+          if (!vigente) return;
+          if (!edicion.ok) {
+            setError(edicion.mensaje);
+            return;
+          }
+          const t = edicion.tramite;
+
+          // 1) Tipo
+          const tipoEncontrado = tiposVut.find(
+            (x) => x.id === t.tipo_tramite_id,
+          );
+          if (!tipoEncontrado) {
+            setError(
+              "El tipo de trámite del expediente ya no está disponible.",
+            );
+            return;
+          }
+          setTipoId(tipoEncontrado.id);
+          setTipoSeleccionado(tipoEncontrado);
+
+          // 2) Aranceles generales de la unidad (sin resetear IDs)
+          if (tipoEncontrado.unidad_organizacional_id) {
+            setCargandoAranceles(true);
+            const arr = await listarArancelesGeneralesPorUnidadesActionTA([
+              tipoEncontrado.unidad_organizacional_id,
+            ]);
+            if (!vigente) return;
+            let lista = arr.ok ? arr.aranceles : [];
+
+            // ✅ FIX: si el arancel_general_id del trámite no está en la lista
+            // (p. ej. relación cruzada), lo agregamos como placeholder para que
+            // el Autocomplete lo pinte y el usuario pueda guardar sin tocar.
+            if (
+              t.arancel_general_id &&
+              !lista.some((a) => a.id === t.arancel_general_id)
+            ) {
+              lista = [
+                {
+                  id: t.arancel_general_id,
+                  nombre: `Arancel general ${t.arancel_general_id.slice(0, 8)}…`,
+                  // rellena los campos mínimos que use ArancelGeneral
+                  // (estado, descripcion, etc.) según tu tipo
+                } as ArancelGeneral,
+                ...lista,
+              ];
+            }
+
+            setAranceles(lista);
+            setCargandoAranceles(false);
+          }
+
+          // 3) Arancel general + detalle
+          if (t.arancel_general_id) {
+            setArancelGeneralId(t.arancel_general_id);
+            setCargandoDetalles(true);
+            const det = await listarDetallesArancelVutActionTA(
+              t.arancel_general_id,
+            );
+            if (!vigente) return;
+            if (det.ok) setDetalles(det.opciones);
+            setCargandoDetalles(false);
+            if (t.arancel_detalle_id) {
+              setArancelDetalleId(t.arancel_detalle_id);
+            }
+          }
+
+          // 4) Titular
+          if (t.titular) {
+            setPersona({
+              id:
+                t.titular.persona_natural_id ??
+                t.titular.persona_juridica_id ??
+                "",
+              tipo: t.titular.tipo,
+              nombre: t.titular.nombre,
+              documento: t.titular.documento ?? "",
+            });
+          }
+
+          // 5) Representantes
+          if (t.representantes.length) {
+            setEsRepresentante(true);
+            setRepresentantes(
+              t.representantes.map((r) => ({
+                id: r.persona_natural_id ?? "",
+                tipo: r.tipo,
+                nombre: r.nombre,
+                documento: r.documento ?? "",
+              })),
+            );
+          }
+
+          // 6) Fecha y observaciones
+          setFecha(t.fecha_ingreso);
+          setObservaciones(t.observaciones ?? "");
         }
       } catch (error) {
         if (vigente) {
@@ -285,12 +371,11 @@ export function SolicitudTramiteVut() {
     }
 
     void cargarDatos();
-
     return () => {
       vigente = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version]);
+  }, [version, tramiteId]);
 
   /* ─────────── Derivados ─────────── */
   const detallesVisibles = useMemo(
@@ -312,7 +397,7 @@ export function SolicitudTramiteVut() {
     });
   }, [busquedaTipo, tipos]);
 
-  /* ─────────── Estado flechas carrusel ─────────── */
+  /* ─────────── Flechas carrusel ─────────── */
   useEffect(() => {
     const el = carruselRef.current;
     if (!el) return;
@@ -339,7 +424,7 @@ export function SolicitudTramiteVut() {
     });
   }
 
-  /* ─────────── Acciones (intactas) ─────────── */
+  /* ─────────── Acciones ─────────── */
   async function seleccionarTipo(tipo: TipoTramite) {
     setTipoId(tipo.id);
     setTipoSeleccionado(tipo);
@@ -361,15 +446,13 @@ export function SolicitudTramiteVut() {
       const resultado = await listarArancelesGeneralesPorUnidadesActionTA([
         unidadId,
       ]);
-
       if (!resultado.ok) {
         setError(resultado.mensaje);
         return;
       }
-
       setAranceles(resultado.aranceles);
 
-      if (resultado.aranceles.length === 1) {
+      if (!tramiteId && resultado.aranceles.length === 1) {
         await seleccionarArancelGeneral(resultado.aranceles[0]);
       }
     } catch {
@@ -400,42 +483,69 @@ export function SolicitudTramiteVut() {
   }
 
   async function registrar() {
-    if (
-      !tipoId ||
-      !fecha ||
-      !arancelGeneralId ||
-      !arancelDetalleId ||
-      !persona
-    ) {
-      toast.error("Complete el tipo de atención, fecha, servicio y titular.");
+    if (!tipoId || !fecha || !persona) {
+      toast.error("Complete el tipo de atención, fecha y titular.");
       return;
     }
-    if (esRepresentante && representantes.length === 0) {
-      setError(
-        "Agregue al menos una persona natural como representante o solicitante.",
+
+    // ✅ FIX 2: validar por objetos, no solo por IDs. Así no se pinta verde
+    // ni se permite guardar si el Autocomplete está vacío aunque el ID exista.
+    const generalSeleccionado = aranceles.find(
+      (a) => a.id === arancelGeneralId,
+    );
+    const detalleSeleccionado = detallesVisibles.find(
+      (d) => d.id === arancelDetalleId,
+    );
+    if (!generalSeleccionado || !detalleSeleccionado) {
+      toast.error(
+        "Seleccione el arancel general y el arancel detalle antes de guardar.",
       );
       return;
     }
+
+    // ✅ FIX 3: si el switch de "agregar personas" está activo pero vacío,
+    // se desactiva solo + toast informativo. No bloquea el guardado.
+    const representantesFinales = esRepresentante
+      ? representantes.map(({ id }) => id)
+      : [];
+    if (esRepresentante && representantesFinales.length === 0) {
+      setEsRepresentante(false);
+      setAgregandoRepresentante(false);
+    }
+
     setGuardando(true);
     setError("");
-    const resultado = await crearTramiteActionTA({
+
+    const payloadBase = {
       tipo_tramite_id: tipoId,
       arancel_detalle_id: arancelDetalleId,
-      persona_natural_id: persona.tipo === "NATURAL" ? persona.id : undefined,
-      persona_juridica_id: persona.tipo === "JURIDICA" ? persona.id : undefined,
       fecha_ingreso: fecha,
       observaciones: observaciones.trim() || undefined,
-      representantes_naturales_ids: esRepresentante
-        ? representantes.map(({ id }) => id)
-        : [],
-    });
+      persona_natural_id: persona.tipo === "NATURAL" ? persona.id : undefined,
+      persona_juridica_id: persona.tipo === "JURIDICA" ? persona.id : undefined,
+      representantes_naturales_ids: representantesFinales,
+    };
+
+    const resultado = modoEdicion
+      ? await actualizarTramiteCompletoActionTA({
+          tramite_id: tramiteId!,
+          ...payloadBase,
+          // ✅ FIX 4: enviar el general solo si hay objeto seleccionado.
+          arancel_general_id: generalSeleccionado.id,
+        })
+      : await crearTramiteActionTA(payloadBase);
+
     setGuardando(false);
     if (!resultado.ok) {
       setError(resultado.mensaje);
       toast.error(resultado.mensaje);
       return;
     }
-    toast.success(`Se inició la atención ${resultado.tramite.nro_tramite}.`);
+    toast.success(
+      modoEdicion
+        ? "Los cambios se guardaron correctamente."
+        : `Se inició la atención ${resultado.tramite.nro_tramite}.`,
+    );
     router.push(
       `/tramite-aranceles/expedientes/${encodeURIComponent(resultado.tramite.id)}`,
     );
@@ -443,13 +553,7 @@ export function SolicitudTramiteVut() {
 
   /* ─────────── Render ─────────── */
   return (
-    <Box
-      sx={{
-        width: "100%",
-        minWidth: 0,
-        mx: "auto",
-      }}
-    >
+    <Box sx={{ width: "100%", minWidth: 0, mx: "auto" }}>
       {/* Stepper */}
       <Paper
         variant="outlined"
@@ -504,7 +608,7 @@ export function SolicitudTramiteVut() {
           </Paper>
         ) : (
           <>
-            {/* ─────────── Tipo de atención: carrusel ─────────── */}
+            {/* ─────────── Tipo de atención ─────────── */}
             <Paper
               variant="outlined"
               sx={{ p: { xs: 1.5, sm: 2, md: 2.5 }, borderRadius: 2 }}
@@ -550,7 +654,6 @@ export function SolicitudTramiteVut() {
 
                   {tiposFiltrados.length ? (
                     <Box sx={{ position: "relative" }}>
-                      {/* Flecha izquierda */}
                       {puedeIzq ? (
                         <IconButton
                           aria-label="Anterior"
@@ -573,7 +676,6 @@ export function SolicitudTramiteVut() {
                         </IconButton>
                       ) : null}
 
-                      {/* Carrusel */}
                       <Box
                         ref={carruselRef}
                         sx={{
@@ -588,7 +690,6 @@ export function SolicitudTramiteVut() {
                           overflowX: "auto",
                           scrollSnapType: "x mandatory",
                           pb: 0.5,
-                          // deja aire para las flechas
                           px: { xs: 0, sm: 0.5 },
                           scrollbarWidth: "thin",
                           "&::-webkit-scrollbar": { height: 6 },
@@ -601,10 +702,7 @@ export function SolicitudTramiteVut() {
                         {tiposFiltrados.map((tipo) => (
                           <Box
                             key={tipo.id}
-                            sx={{
-                              scrollSnapAlign: "start",
-                              display: "flex",
-                            }}
+                            sx={{ scrollSnapAlign: "start", display: "flex" }}
                           >
                             <TarjetaTipo
                               tipo={tipo}
@@ -616,7 +714,6 @@ export function SolicitudTramiteVut() {
                         ))}
                       </Box>
 
-                      {/* Flecha derecha */}
                       {puedeDer ? (
                         <IconButton
                           aria-label="Siguiente"
@@ -661,7 +758,7 @@ export function SolicitudTramiteVut() {
               )}
             </Paper>
 
-            {/* ─────────── Datos del servicio (los 3 selects) ─────────── */}
+            {/* ─────────── Datos del servicio ─────────── */}
             <Paper
               variant="outlined"
               sx={{ p: { xs: 1.5, sm: 2, md: 2.5 }, borderRadius: 2 }}
@@ -730,7 +827,6 @@ export function SolicitudTramiteVut() {
                   </Box>
                 </Paper>
 
-                {/* SELECT Arancel general — Autocomplete limpio */}
                 <Autocomplete
                   size="small"
                   options={aranceles}
@@ -762,7 +858,8 @@ export function SolicitudTramiteVut() {
                       label="Arancel general"
                       placeholder="Buscar arancel general…"
                       sx={
-                        arancelGeneralId
+                        // ✅ FIX 5: verde solo si HAY objeto seleccionado
+                        aranceles.find((a) => a.id === arancelGeneralId)
                           ? {
                               "& .MuiOutlinedInput-root": {
                                 bgcolor: VERDE_BG,
@@ -775,7 +872,6 @@ export function SolicitudTramiteVut() {
                   )}
                 />
 
-                {/* SELECT Arancel detalle / requisito */}
                 <Autocomplete
                   size="small"
                   options={detallesVisibles}
@@ -808,7 +904,8 @@ export function SolicitudTramiteVut() {
                       label="Arancel detallado / requisito"
                       placeholder="Buscar por número o descripción…"
                       sx={
-                        arancelDetalleId
+                        // ✅ FIX 5: verde solo si HAY objeto seleccionado
+                        detallesVisibles.find((d) => d.id === arancelDetalleId)
                           ? {
                               "& .MuiOutlinedInput-root": {
                                 bgcolor: VERDE_BG,
@@ -906,7 +1003,6 @@ export function SolicitudTramiteVut() {
                 </>
               )}
 
-              {/* Botón en vez de checkbox para representantes */}
               <Box sx={{ mt: 2 }}>
                 <Button
                   variant={esRepresentante ? "outlined" : "text"}
@@ -1157,7 +1253,11 @@ export function SolicitudTramiteVut() {
                 }}
               >
                 <Button
-                  href="/tramite-aranceles"
+                  href={
+                    modoEdicion
+                      ? `/tramite-aranceles/expedientes/${encodeURIComponent(tramiteId!)}`
+                      : "/tramite-aranceles"
+                  }
                   color="inherit"
                   size="small"
                   sx={{ textTransform: "none" }}
@@ -1182,7 +1282,11 @@ export function SolicitudTramiteVut() {
                   }
                   sx={{ textTransform: "none", fontWeight: 700, px: 3 }}
                 >
-                  {guardando ? "Registrando…" : "Siguiente paso"}
+                  {guardando
+                    ? "Guardando…"
+                    : modoEdicion
+                      ? "Guardar cambios"
+                      : "Siguiente paso"}
                 </Button>
               </Stack>
             </Paper>

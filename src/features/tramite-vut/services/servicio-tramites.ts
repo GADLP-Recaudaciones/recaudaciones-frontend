@@ -192,3 +192,56 @@ export function obtenerHijosPorPadreTA(
     },
   );
 }
+
+export function actualizarTramiteCompleto(
+  token: string,
+  tramiteId: string,
+  datos: {
+    tipo_tramite_id: string;
+    arancel_general_id?: string | null;
+    arancel_detalle_id: string;
+    fecha_ingreso: string;
+    observaciones?: string;
+    titular: {
+      persona_natural_id?: string | null;
+      persona_juridica_id?: string | null;
+    };
+    representantes: string[];
+  },
+) {
+  return solicitar<Tramite>(
+    `/tramites/${encodeURIComponent(tramiteId)}/solicitud`,
+    {
+      method: "PATCH",
+      token,
+      body: datos,
+    },
+  );
+}
+
+export interface TramiteEdicionPersona {
+  persona_natural_id: string | null;
+  persona_juridica_id: string | null;
+  nombre: string;
+  documento: string | null;
+  tipo: "NATURAL" | "JURIDICA";
+}
+
+export interface TramiteEdicionResponse {
+  id: string;
+  nro_tramite: string;
+  tipo_tramite_id: string;
+  arancel_general_id: string | null;
+  arancel_detalle_id: string | null;
+  fecha_ingreso: string;
+  observaciones: string | null;
+  titular: TramiteEdicionPersona | null;
+  representantes: TramiteEdicionPersona[];
+}
+
+export function obtenerTramiteParaEdicion(token: string, tramiteId: string) {
+  return solicitar<TramiteEdicionResponse>(
+    `/tramites/${encodeURIComponent(tramiteId)}/edicion`,
+    { token },
+  );
+}

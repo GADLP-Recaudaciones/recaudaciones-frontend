@@ -32,7 +32,6 @@ import {
   crearUsuarioAction,
   listarSucursalesParaUsuarioAction,
   listarUsuariosAction,
-  obtenerRolesDeUsuarioAction,
 } from "../acciones";
 import { listarUnidadesOrganizacionalesAction } from "../../unidad-organizacional/acciones";
 import { DialogoRolesUsuario } from "./DialogoRolesUsuario";
@@ -41,12 +40,6 @@ import {
   obtenerUsuarioPorCiAction,
   obtenerUsuarioPorUsernameAction,
 } from "../../auth/acciones-auth-usuario";
-
-/**
- * Código del rol administrador. Si el rol administrador de tu BD
- * usa otro código, cambia esta constante.
- */
-const CODIGO_ROL_ADMIN = "ADMINISTRADOR";
 
 /**
  * Opciones de ventanilla permitidas (1 a 10).
@@ -181,14 +174,6 @@ function separarApellidos(lastName: string | null | undefined) {
 export function TablaUsuarios() {
   const { puede } = useSession();
 
-  /**
-   * Caché de "es administrador" por id de usuario para no consultar
-   * los roles cada vez que se abre el formulario de edición.
-   */
-  const [esAdminPorUsuario, setEsAdminPorUsuario] = useState<
-    Record<string, boolean>
-  >({});
-
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
@@ -254,42 +239,6 @@ export function TablaUsuarios() {
   useEffect(() => {
     void cargarSucursales();
   }, [cargarSucursales]);
-
-  /**
-   * Consulta (y cachea) si el usuario tiene el rol administrador.
-   * Se usa para ocultar sucursal y ventanilla en el formulario.
-   *
-   * IMPORTANTE: no debe llamarse durante el render de getActions
-   * (eso dispara setState dentro de otro componente y React lanza
-   * "Cannot update a component while rendering a different component").
-   * Solo se invoca desde eventos (onClick) o efectos.
-   */
-  const esUsuarioAdministrador = useCallback(
-    async (usuarioId: string): Promise<boolean> => {
-      if (usuarioId in esAdminPorUsuario) {
-        return esAdminPorUsuario[usuarioId];
-      }
-      const resultado = await obtenerRolesDeUsuarioAction(usuarioId);
-      const esAdmin =
-        resultado.ok &&
-        resultado.roles.some((rol) => rol.codigo === CODIGO_ROL_ADMIN);
-      setEsAdminPorUsuario((previos) => ({ ...previos, [usuarioId]: esAdmin }));
-      return esAdmin;
-    },
-    [esAdminPorUsuario],
-  );
-
-  /**
-   * Calcula qué campos ocultar según la fila en edición.
-   * En creación no se oculta nada porque el rol aún no está asignado.
-   */
-  const ocultarCamposFormulario = useCallback(
-    (fila: UsuarioSeguridad | null): string[] => {
-      if (!fila) return [];
-      return esAdminPorUsuario[fila.id] ? ["sucursal_id", "ventanilla"] : [];
-    },
-    [esAdminPorUsuario],
-  );
 
   const buscarUsuarioLDAP = useCallback(
     async (
@@ -478,10 +427,6 @@ export function TablaUsuarios() {
         searchPlaceholder="Buscar por usuario, nombre, correo o CI…"
         mostrarRefrescar
         erroresServidorComoToast
-        ocultarCamposFormulario={ocultarCamposFormulario}
-        onEditar={async (fila) => {
-          return await esUsuarioAdministrador(fila.id);
-        }}
         filtrosDinamicos={(parametros, actualizarFiltro) => (
           <>
             <SelectorEstado

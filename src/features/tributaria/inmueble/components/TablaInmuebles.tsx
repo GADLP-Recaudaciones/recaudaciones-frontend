@@ -215,6 +215,10 @@ export function TablaInmuebles() {
             m[0]?.sort === "asc" ? "ASC" : "DESC",
           )
         }
+        onRefresh={() => {
+          setFiltroGestion("");
+          listado.limpiarFiltrosYRecargar();
+        }}
         onCreate={
           puede(PERMISOS.inmuebleCrear)
             ? () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, MenuItem, TextField } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
 import { GridActionsCellItem } from "@mui/x-data-grid";
@@ -57,6 +57,13 @@ export function TablaMuebles() {
   const [porCambiar, setPorCambiar] = useState<Mueble | null>(null);
   const [cambiando, setCambiando] = useState(false);
   const [filtroTipoBien, setFiltroTipoBien] = useState("");
+
+  // Resetear filtros al entrar al listado (limpiar buscador)
+  useEffect(() => {
+    listado.limpiarFiltrosYRecargar();
+    setFiltroTipoBien("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const columnas = useMemo<GridColDef<Mueble>[]>(
     () => [
@@ -202,6 +209,7 @@ export function TablaMuebles() {
             m[0]?.sort === "asc" ? "ASC" : "DESC",
           )
         }
+        onRefresh={listado.limpiarFiltrosYRecargar}
         onCreate={
           puede(PERMISOS.muebleCrear)
             ? () => {

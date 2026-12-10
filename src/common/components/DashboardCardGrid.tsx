@@ -40,7 +40,10 @@ export function DashboardCardGrid({ items }: { items: DashboardCardItem[] }) {
             },
           }}
         >
-          <LinkCardActionArea href={item.href} reiniciarFormulario={item.reiniciarFormulario}>
+          <LinkCardActionArea
+            href={item.href}
+            reiniciarFormulario={item.reiniciarFormulario}
+          >
             <CardContent
               sx={{
                 minHeight: 164,

@@ -27,7 +27,8 @@ const SECCIONES = [
   {
     href: RUTAS.tramiteVutReportes,
     title: "Reportes de trámites aranceles",
-    description: "Filtre y exporte liquidaciones, pagos y entregas a Excel o PDF.",
+    description:
+      "Filtre y exporte liquidaciones, pagos y entregas a Excel o PDF.",
     icon: <AssessmentOutlinedIcon fontSize="large" />,
   },
 ];

@@ -1,5 +1,8 @@
 import { PageHeader } from "@/common/components/PageHeader";
-import { exigirModulo, exigirPermiso } from "@/features/seguridad/auth/services/guardias";
+import {
+  exigirModulo,
+  exigirPermiso,
+} from "@/features/seguridad/auth/services/guardias";
 import { MODULOS, PERMISOS } from "@/features/seguridad/comun/constantes";
 import { ReportesPageClient } from "@/features/reportes/components/ReportesPageClient";
 
@@ -7,7 +10,7 @@ export const instant = false;
 
 export default async function ReportesTramitesArancelesPage() {
   await exigirModulo(MODULOS.tramitesVutCodigos);
-  await exigirPermiso(PERMISOS.tramiteVer);
+  await exigirPermiso(PERMISOS.tramiteArancelTramiteVer);
 
   return (
     <>

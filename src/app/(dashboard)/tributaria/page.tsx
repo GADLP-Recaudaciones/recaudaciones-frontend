@@ -87,6 +87,7 @@ const SUBMODULOS: Submodulo[] = [
     titulo: "Reportes tributarios",
     descripcion: "Consulte y exporte liquidaciones tributarias a Excel o PDF.",
     icono: <AssessmentOutlinedIcon fontSize="large" />,
+    permiso: PERMISOS.tributariaVer,
   },
 ];
 

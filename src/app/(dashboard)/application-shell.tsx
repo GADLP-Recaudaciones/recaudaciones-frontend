@@ -43,6 +43,7 @@ import {
   Toolbar,
   Tooltip,
   Typography,
+  alpha,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
@@ -77,8 +78,6 @@ function iconoDeModulo(codigo: string): React.ReactNode {
       return <AccountBalanceOutlined fontSize="small" />;
     case "SEGURIDAD":
       return <ShieldOutlined fontSize="small" />;
-    // Los siguientes no deberían aparecer en el sidebar (lista blanca),
-    // pero se conservan por si se reutilizan en otro contexto.
     case "USUARIOS":
       return <PeopleAltOutlined fontSize="small" />;
     case "ROLES":
@@ -133,7 +132,10 @@ export function ApplicationShell({
     setCuentaAnchor(event.currentTarget);
     setErrorCambioRol(null);
   };
-  const cambiarRol = async (_event: React.ChangeEvent<HTMLInputElement>, rolId: string) => {
+  const cambiarRol = async (
+    _event: React.ChangeEvent<HTMLInputElement>,
+    rolId: string,
+  ) => {
     if (!rolId || rolId === rolActivoId || cambiandoRol) return;
     setCambiandoRol(true);
     setErrorCambioRol(null);
@@ -167,8 +169,20 @@ export function ApplicationShell({
   });
 
   const accesosDeArranque = [
-    { id: "modulo-catalogos", codigo: "CATALOGOS", nombre: "Catálogos", ruta: "/catalogos", descripcion: null },
-    { id: "modulo-aranceles", codigo: "ARANCELES", nombre: "Aranceles", ruta: "/aranceles", descripcion: null },
+    {
+      id: "modulo-catalogos",
+      codigo: "CATALOGOS",
+      nombre: "Catálogos",
+      ruta: "/catalogos",
+      descripcion: null,
+    },
+    {
+      id: "modulo-aranceles",
+      codigo: "ARANCELES",
+      nombre: "Aranceles",
+      ruta: "/aranceles",
+      descripcion: null,
+    },
   ].filter(
     (fijo) =>
       !modulosUnicos.some(
@@ -186,22 +200,79 @@ export function ApplicationShell({
 
   const modulosSeguridad = modulosVisibles.filter((modulo) => {
     const codigo = modulo.codigo.trim().toUpperCase();
-    return modulo.ruta.startsWith("/seguridad") || [
-      "SEGURIDAD",
-      "USUARIOS",
-      "ROLES",
-      "MODULOS",
-      "PERMISOS",
-      "SESIONES",
-      "UNIDADES_ORGANIZACIONALES",
-      "UNIDAD_ORGANIZACIONAL",
-    ].includes(codigo);
+    return (
+      modulo.ruta.startsWith("/seguridad") ||
+      [
+        "SEGURIDAD",
+        "USUARIOS",
+        "ROLES",
+        "MODULOS",
+        "PERMISOS",
+        "SESIONES",
+        "UNIDADES_ORGANIZACIONALES",
+        "UNIDAD_ORGANIZACIONAL",
+      ].includes(codigo)
+    );
   });
 
   const modulosNavegacion = modulosVisibles.filter((modulo) => {
     if (modulosSeguridad.includes(modulo)) return false;
     return esModuloDeMenu(modulo.codigo);
   });
+
+  /* ─────────── Estilos compartidos ─────────── */
+  const itemBaseSx = {
+    borderRadius: 2,
+    minHeight: 48,
+    px: 1.25,
+    mb: 0.5,
+    color: "text.secondary",
+    "& .MuiListItemIcon-root": { color: "inherit" },
+    "&:hover": {
+      bgcolor: alpha(theme.palette.primary.main, 0.06),
+      color: "primary.main",
+      "& .MuiAvatar-root": {
+        bgcolor: alpha(theme.palette.primary.main, 0.14),
+        color: "primary.main",
+      },
+    },
+    "&.Mui-selected": {
+      bgcolor: alpha(theme.palette.primary.main, 0.1),
+      color: "primary.main",
+      fontWeight: 750,
+      "& .MuiListItemIcon-root": { color: "primary.main" },
+      "& .MuiAvatar-root": {
+        bgcolor: alpha(theme.palette.primary.main, 0.18),
+        color: "primary.main",
+      },
+      "&:hover": {
+        bgcolor: alpha(theme.palette.primary.main, 0.14),
+      },
+      "&::before": {
+        content: '""',
+        position: "absolute",
+        left: 0,
+        top: "20%",
+        bottom: "20%",
+        width: 3,
+        borderRadius: 2,
+        bgcolor: "primary.main",
+      },
+    },
+    position: "relative",
+    transition: theme.transitions.create(
+      ["background-color", "color", "padding-left"],
+      { duration: 150 },
+    ),
+  } as const;
+
+  const iconAvatarSx = {
+    width: 36,
+    height: 36,
+    bgcolor: alpha(theme.palette.primary.main, 0.08),
+    color: "primary.main",
+    transition: theme.transitions.create(["background-color", "color"]),
+  } as const;
 
   const navigation = (
     <Stack sx={{ height: "100%" }}>
@@ -227,24 +298,19 @@ export function ApplicationShell({
             href="/"
             selected={pathname === "/"}
             onClick={() => setMobileOpen(false)}
-            sx={{ borderRadius: 2, minHeight: 48, px: 1.25 }}
+            sx={itemBaseSx}
           >
             <ListItemIcon sx={{ minWidth: collapsed ? 36 : 48 }}>
-              <Avatar
-                sx={{
-                  width: 36,
-                  height: 36,
-                  bgcolor: "#e1f1f7",
-                  color: "primary.main",
-                }}
-              >
+              <Avatar sx={iconAvatarSx}>
                 <HomeRounded fontSize="small" />
               </Avatar>
             </ListItemIcon>
             {!collapsed && (
               <ListItemText
                 primary="Principal"
-                slotProps={{ primary: { sx: { fontWeight: 750 } } }}
+                slotProps={{
+                  primary: { sx: { fontWeight: 750, fontSize: 14 } },
+                }}
               />
             )}
           </ListItemButton>
@@ -254,55 +320,53 @@ export function ApplicationShell({
       <Divider sx={{ mx: 2, my: 1.5 }} />
 
       <List sx={{ px: 1.25, py: 0, flex: 1, overflowY: "auto" }}>
-        {modulosNavegacion.length === 0 && modulosSeguridad.length === 0 ? (
-          !collapsed && (
-            <Typography variant="caption" color="text.secondary" sx={{ px: 1.5 }}>
-              Sin módulos asignados.
-            </Typography>
-          )
-        ) : (
-          modulosNavegacion.map((modulo) => (
-            <Tooltip
-              key={modulo.id}
-              title={collapsed ? modulo.nombre : ""}
-              placement="right"
-            >
-              <ListItemButton
-                component={Link}
-                href={modulo.ruta}
-                selected={rutaActiva(pathname, modulo.ruta)}
-                onClick={() => setMobileOpen(false)}
-                sx={{ borderRadius: 2, minHeight: 48, px: 1.25, mb: 0.5 }}
+        {modulosNavegacion.length === 0 && modulosSeguridad.length === 0
+          ? !collapsed && (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ px: 1.5 }}
               >
-                <ListItemIcon sx={{ minWidth: collapsed ? 36 : 48 }}>
-                  <Avatar
-                    sx={{
-                      width: 36,
-                      height: 36,
-                      bgcolor: "#e1f1f7",
-                      color: "primary.main",
-                    }}
+                Sin módulos asignados.
+              </Typography>
+            )
+          : modulosNavegacion.map((modulo) => {
+              const activo = rutaActiva(pathname, modulo.ruta);
+              return (
+                <Tooltip
+                  key={modulo.id}
+                  title={collapsed ? modulo.nombre : ""}
+                  placement="right"
+                >
+                  <ListItemButton
+                    component={Link}
+                    href={modulo.ruta}
+                    selected={activo}
+                    onClick={() => setMobileOpen(false)}
+                    sx={itemBaseSx}
                   >
-                    {iconoDeModulo(modulo.codigo)}
-                  </Avatar>
-                </ListItemIcon>
-                {!collapsed && (
-                  <ListItemText
-                    primary={modulo.nombre}
-                    slotProps={{
-                      primary: {
-                        sx: {
-                          fontWeight: rutaActiva(pathname, modulo.ruta) ? 750 : 550,
-                          fontSize: 14,
-                        },
-                      },
-                    }}
-                  />
-                )}
-              </ListItemButton>
-            </Tooltip>
-          ))
-        )}
+                    <ListItemIcon sx={{ minWidth: collapsed ? 36 : 48 }}>
+                      <Avatar sx={iconAvatarSx}>
+                        {iconoDeModulo(modulo.codigo)}
+                      </Avatar>
+                    </ListItemIcon>
+                    {!collapsed && (
+                      <ListItemText
+                        primary={modulo.nombre}
+                        slotProps={{
+                          primary: {
+                            sx: {
+                              fontWeight: activo ? 750 : 550,
+                              fontSize: 14,
+                            },
+                          },
+                        }}
+                      />
+                    )}
+                  </ListItemButton>
+                </Tooltip>
+              );
+            })}
         {modulosSeguridad.length > 0 ? (
           <Tooltip title={collapsed ? "Seguridad" : ""} placement="right">
             <ListItemButton
@@ -310,10 +374,10 @@ export function ApplicationShell({
               href="/seguridad"
               selected={rutaActiva(pathname, "/seguridad")}
               onClick={() => setMobileOpen(false)}
-              sx={{ borderRadius: 2, minHeight: 48, px: 1.25, mb: 0.5 }}
+              sx={itemBaseSx}
             >
               <ListItemIcon sx={{ minWidth: collapsed ? 36 : 48 }}>
-                <Avatar sx={{ width: 36, height: 36, bgcolor: "#e1f1f7", color: "primary.main" }}>
+                <Avatar sx={iconAvatarSx}>
                   <ShieldOutlined fontSize="small" />
                 </Avatar>
               </ListItemIcon>
@@ -323,7 +387,9 @@ export function ApplicationShell({
                   slotProps={{
                     primary: {
                       sx: {
-                        fontWeight: rutaActiva(pathname, "/seguridad") ? 750 : 550,
+                        fontWeight: rutaActiva(pathname, "/seguridad")
+                          ? 750
+                          : 550,
                         fontSize: 14,
                       },
                     },
@@ -333,13 +399,21 @@ export function ApplicationShell({
             </ListItemButton>
           </Tooltip>
         ) : null}
-        
       </List>
 
       {!collapsed && (
-        <Box sx={{ px: 2.5, py: 2, color: "text.secondary" }}>
+        <Box
+          sx={{
+            px: 2.5,
+            py: 2,
+            color: "text.secondary",
+            borderTop: "1px solid",
+            borderColor: "divider",
+            mt: 1,
+          }}
+        >
           <Typography variant="caption" sx={{ display: "block" }}>
-            Sistema de Recaudaciones - GADLP
+            Sistema Integral de Gestión Arancelaria y Tributaria - SIGAT
           </Typography>
           <Typography variant="caption">v1.0.0</Typography>
         </Box>
@@ -348,7 +422,17 @@ export function ApplicationShell({
   );
 
   return (
-    <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
+    <Box
+      sx={{
+        minHeight: "100vh",
+        bgcolor: "background.default",
+        backgroundImage: `radial-gradient(${alpha(
+          theme.palette.primary.main,
+          0.035,
+        )} 1px, transparent 1px)`,
+        backgroundSize: "22px 22px",
+      }}
+    >
       <AppBar
         position="fixed"
         color="inherit"
@@ -357,15 +441,43 @@ export function ApplicationShell({
           height: headerHeight,
           borderBottom: "1px solid",
           borderColor: "divider",
+          bgcolor: alpha(theme.palette.background.paper, 0.82),
+          backdropFilter: "saturate(180%) blur(10px)",
+          WebkitBackdropFilter: "saturate(180%) blur(10px)",
+          backgroundImage: `linear-gradient(180deg, ${alpha(
+            theme.palette.primary.main,
+            0.04,
+          )} 0%, transparent 100%)`,
           zIndex: (value) => value.zIndex.drawer + 1,
         }}
       >
-        <Toolbar sx={{ minHeight: `${headerHeight}px !important`, gap: 2 }}>
+        <Toolbar
+          sx={{
+            minHeight: `${headerHeight}px !important`,
+            gap: 2,
+            px: { xs: 1.5, sm: 2.5 },
+          }}
+        >
+          {/* Toggle del sidebar */}
           <IconButton
             onClick={() =>
               mobile ? setMobileOpen(true) : setCollapsed((value) => !value)
             }
-            sx={{ bgcolor: "#e1f1f7", borderRadius: 2, width: 44, height: 44 }}
+            sx={{
+              bgcolor: alpha(theme.palette.primary.main, 0.08),
+              color: "primary.main",
+              borderRadius: 2,
+              width: 44,
+              height: 44,
+              transition: theme.transitions.create([
+                "background-color",
+                "transform",
+              ]),
+              "&:hover": {
+                bgcolor: alpha(theme.palette.primary.main, 0.16),
+                transform: "scale(1.04)",
+              },
+            }}
             aria-label="Alternar menú"
           >
             {mobile ? (
@@ -376,94 +488,345 @@ export function ApplicationShell({
               <ChevronLeft />
             )}
           </IconButton>
-          <Avatar
-            variant="rounded"
-            sx={{
-              display: { xs: "none", md: "flex" },
-              bgcolor: "#b48b28",
-              color: "white",
-              fontWeight: 800,
-            }}
+
+          {/* Brand */}
+          <Stack
+            direction="row"
+            spacing={1.5}
+            sx={{ alignItems: "center", minWidth: 0 }}
           >
-            LP
-          </Avatar>
-          <Box sx={{ minWidth: 0 }}>
+            <Avatar
+              variant="rounded"
+              sx={{
+                display: { xs: "none", md: "flex" },
+                width: 42,
+                height: 42,
+                fontWeight: 900,
+                fontSize: 15,
+                letterSpacing: 0.5,
+                color: "white",
+                background: `linear-gradient(135deg, #c9a23a 0%, #b48b28 55%, #8f6c1a 100%)`,
+                boxShadow: `0 6px 14px ${alpha(
+                  "#b48b28",
+                  0.35,
+                )}, inset 0 1px 0 ${alpha("#ffffff", 0.35)}`,
+              }}
+            >
+              LP
+            </Avatar>
+            <Box sx={{ minWidth: 0, display: { xs: "none", md: "block" } }}>
+              <Typography
+                noWrap
+                sx={{
+                  fontWeight: 800,
+                  fontSize: 14.5,
+                  lineHeight: 1.2,
+                  color: "text.primary",
+                  letterSpacing: 0.1,
+                }}
+              >
+                Sistema Integral de Gestión Arancelaria y Tributaria
+              </Typography>
+              <Typography
+                noWrap
+                sx={{
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  letterSpacing: 1.6,
+                  color: "text.secondary",
+                  textTransform: "uppercase",
+                }}
+              >
+                GADLP · La Paz
+              </Typography>
+            </Box>
             <Typography
               noWrap
-              sx={{ fontWeight: 800, lineHeight: 1.25, fontSize: { xs: 14, md: "inherit" } }}
+              sx={{
+                display: { xs: "block", md: "none" },
+                fontWeight: 800,
+                fontSize: 14,
+                color: "text.primary",
+              }}
             >
-              <Box component="span" sx={{ display: { xs: "none", md: "inline" } }}>
-                Sistema de Recaudaciones -{" "}
-              </Box>
               GADLP
             </Typography>
-          </Box>
+          </Stack>
+
           <Box sx={{ flex: 1 }} />
-          <Tooltip title="Cuenta y cambio de rol">
+
+          {/* Botón de cuenta */}
+          <Tooltip title="Cuenta y cambio de rol" arrow>
             <Button
               onClick={abrirCuenta}
               aria-haspopup="menu"
               aria-expanded={cuentaAbierta ? "true" : undefined}
-              endIcon={<ExpandMore />}
+              endIcon={
+                <ExpandMore
+                  sx={{
+                    transition: theme.transitions.create("transform"),
+                    transform: cuentaAbierta
+                      ? "rotate(180deg)"
+                      : "rotate(0deg)",
+                  }}
+                />
+              }
               sx={{
                 minWidth: 0,
-                maxWidth: { xs: 150, sm: 300 },
-                px: 1,
+                maxWidth: { xs: 56, sm: 300 },
+                px: { xs: 0.5, sm: 1.25 },
                 py: 0.5,
                 color: "text.primary",
                 border: "1px solid",
                 borderColor: cuentaAbierta ? "primary.main" : "divider",
-                borderRadius: 2,
+                borderRadius: 99,
                 textTransform: "none",
                 justifyContent: "flex-start",
                 gap: 1,
+                bgcolor: cuentaAbierta
+                  ? alpha(theme.palette.primary.main, 0.06)
+                  : "transparent",
+                transition: theme.transitions.create(
+                  ["background-color", "border-color", "box-shadow"],
+                  { duration: 150 },
+                ),
+                "&:hover": {
+                  borderColor: "primary.main",
+                  bgcolor: alpha(theme.palette.primary.main, 0.05),
+                  boxShadow: `0 6px 16px ${alpha(
+                    theme.palette.primary.main,
+                    0.12,
+                  )}`,
+                },
               }}
             >
-              <Avatar sx={{ width: 34, height: 34, bgcolor: "action.selected", color: "text.secondary" }}>
-                {sesion.iniciales || <AccountCircleOutlined />}
+              <Avatar
+                sx={{
+                  width: 36,
+                  height: 36,
+                  bgcolor: alpha(theme.palette.primary.main, 0.12),
+                  color: "primary.main",
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                  border: `1.5px solid ${alpha(
+                    theme.palette.primary.main,
+                    0.2,
+                  )}`,
+                }}
+              >
+                {sesion.iniciales || <AccountCircleOutlined fontSize="small" />}
               </Avatar>
-              <Box sx={{ display: { xs: "none", sm: "block" }, minWidth: 0, textAlign: "left" }}>
-                <Typography variant="body2" sx={{ fontWeight: 750, lineHeight: 1.25 }} noWrap>
+              <Box
+                sx={{
+                  display: { xs: "none", sm: "block" },
+                  minWidth: 0,
+                  textAlign: "left",
+                  pr: 0.5,
+                }}
+              >
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 750, lineHeight: 1.2 }}
+                  noWrap
+                >
                   {sesion.nombre}
                 </Typography>
-                <Typography variant="caption" color="text.secondary" noWrap>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  noWrap
+                  sx={{ display: "block", lineHeight: 1.2 }}
+                >
                   {sesion.rolActivo?.descripcion ?? "Sin rol activo"}
                 </Typography>
               </Box>
             </Button>
           </Tooltip>
+
+          {/* Menú de cuenta */}
           <Menu
             anchorEl={cuentaAnchor}
             open={cuentaAbierta}
             onClose={() => setCuentaAnchor(null)}
             anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
             transformOrigin={{ vertical: "top", horizontal: "right" }}
-            slotProps={{ paper: { sx: { width: 360, maxWidth: "calc(100vw - 24px)", mt: 1, p: 2, borderRadius: 3 } } }}
+            slotProps={{
+              paper: {
+                sx: {
+                  width: 400,
+                  maxWidth: "calc(100vw - 24px)",
+                  mt: 1.25,
+                  p: 0,
+                  borderRadius: 3,
+                  overflow: "hidden",
+                  boxShadow: "0 22px 55px rgba(15, 23, 42, 0.18)",
+                  border: "1px solid",
+                  borderColor: "divider",
+                },
+              },
+            }}
           >
-            <Stack spacing={1.5}>
-              <Box sx={{ display: "flex", gap: 1.5, alignItems: "center" }}>
-                <Avatar sx={{ width: 48, height: 48, bgcolor: "action.selected", color: "text.secondary" }}>
-                  {sesion.iniciales || <AccountCircleOutlined />}
-                </Avatar>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 800 }} noWrap>
+            {/* Cabecera del menú */}
+            <Box
+              sx={{
+                px: 2.5,
+                py: 2.25,
+                background: `linear-gradient(135deg, ${alpha(
+                  theme.palette.primary.main,
+                  0.1,
+                )} 0%, ${alpha(theme.palette.primary.main, 0.02)} 100%)`,
+                borderBottom: "1px solid",
+                borderColor: "divider",
+              }}
+            >
+              <Stack
+                direction="row"
+                spacing={1.75}
+                sx={{ alignItems: "center" }}
+              >
+                <Box sx={{ position: "relative", flexShrink: 0 }}>
+                  <Avatar
+                    sx={{
+                      width: 56,
+                      height: 56,
+                      bgcolor: alpha(theme.palette.primary.main, 0.16),
+                      color: "primary.main",
+                      fontSize: 18,
+                      fontWeight: 800,
+                      border: `2px solid ${alpha(
+                        theme.palette.primary.main,
+                        0.25,
+                      )}`,
+                    }}
+                  >
+                    {sesion.iniciales || <AccountCircleOutlined />}
+                  </Avatar>
+                  <Box
+                    sx={{
+                      position: "absolute",
+                      right: -2,
+                      bottom: -2,
+                      width: 14,
+                      height: 14,
+                      borderRadius: "50%",
+                      bgcolor: "success.main",
+                      border: "2px solid",
+                      borderColor: "background.paper",
+                    }}
+                  />
+                </Box>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography
+                    variant="subtitle1"
+                    sx={{ fontWeight: 800 }}
+                    noWrap
+                  >
                     {sesion.nombre}
                   </Typography>
                   <Typography variant="body2" color="text.secondary" noWrap>
-                    {sesion.usuario.username}
+                    @{sesion.usuario.username}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 0.35 }}>
-                    Sucursal: {sesion.usuario.sucursal?.nombre || "No asignada"}
-                    {" · "}
-                    Ventanilla: {sesion.usuario.ventanilla?.trim() || "No asignada"}
+                </Box>
+              </Stack>
+
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 1,
+                  mt: 2,
+                }}
+              >
+                <Box
+                  sx={{
+                    px: 1.25,
+                    py: 1,
+                    borderRadius: 2,
+                    bgcolor: "background.paper",
+                    border: "1px solid",
+                    borderColor: "divider",
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{
+                      display: "block",
+                      fontSize: 10,
+                      letterSpacing: 0.6,
+                      textTransform: "uppercase",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Sucursal
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
+                    {sesion.usuario.sucursal?.nombre || "No asignada"}
+                  </Typography>
+                </Box>
+                <Box
+                  sx={{
+                    px: 1.25,
+                    py: 1,
+                    borderRadius: 2,
+                    bgcolor: "background.paper",
+                    border: "1px solid",
+                    borderColor: "divider",
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{
+                      display: "block",
+                      fontSize: 10,
+                      letterSpacing: 0.6,
+                      textTransform: "uppercase",
+                      fontWeight: 700,
+                    }}
+                  >
+                    Ventanilla
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
+                    {sesion.usuario.ventanilla?.trim() || "No asignada"}
                   </Typography>
                 </Box>
               </Box>
-              <Divider />
-              <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
-                Roles
-              </Typography>
-              {errorCambioRol ? <Alert severity="error">{errorCambioRol}</Alert> : null}
+            </Box>
+
+            {/* Roles */}
+            <Box sx={{ px: 2.5, pt: 2, pb: 1.5 }}>
+              <Stack
+                direction="row"
+                sx={{
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  mb: 1,
+                }}
+              >
+                <Typography
+                  variant="caption"
+                  sx={{
+                    fontWeight: 800,
+                    letterSpacing: 0.8,
+                    textTransform: "uppercase",
+                    color: "text.secondary",
+                  }}
+                >
+                  Rol activo
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{ fontWeight: 700, color: "text.secondary" }}
+                >
+                  {sesion.contexto.roles.length} asignado(s)
+                </Typography>
+              </Stack>
+              {errorCambioRol ? (
+                <Alert severity="error" sx={{ mb: 1.25, borderRadius: 2 }}>
+                  {errorCambioRol}
+                </Alert>
+              ) : null}
               {sesion.contexto.roles.length > 0 ? (
                 <RadioGroup value={rolActivoId} onChange={cambiarRol}>
                   {sesion.contexto.roles.map((rol) => (
@@ -473,7 +836,23 @@ export function ApplicationShell({
                       disabled={cambiandoRol}
                       control={<Radio size="small" />}
                       label={rol.descripcion || rol.codigo}
-                      sx={{ m: 0, minHeight: 38, "& .MuiFormControlLabel-label": { fontSize: 14 } }}
+                      sx={{
+                        m: 0,
+                        minHeight: 44,
+                        borderRadius: 2,
+                        px: 1,
+                        mb: 0.25,
+                        transition:
+                          theme.transitions.create("background-color"),
+                        "&:hover": {
+                          bgcolor: alpha(theme.palette.primary.main, 0.05),
+                        },
+                        "&.Mui-disabled": { opacity: 0.6 },
+                        "& .MuiFormControlLabel-label": {
+                          fontSize: 14,
+                          fontWeight: 600,
+                        },
+                      }}
                     />
                   ))}
                 </RadioGroup>
@@ -483,23 +862,57 @@ export function ApplicationShell({
                 </Typography>
               )}
               {cambiandoRol ? (
-                <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    gap: 1,
+                    alignItems: "center",
+                    mt: 1,
+                  }}
+                >
                   <CircularProgress size={16} />
-                  <Typography variant="caption" color="text.secondary">Cambiando rol y permisos…</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Cambiando rol y permisos…
+                  </Typography>
                 </Box>
               ) : null}
-              <Divider />
+            </Box>
+
+            {/* Logout */}
+            <Box
+              sx={{
+                px: 2.5,
+                py: 1.75,
+                borderTop: "1px solid",
+                borderColor: "divider",
+                bgcolor: alpha(theme.palette.background.default, 0.6),
+              }}
+            >
               <Box component="form" action={cerrarSesionAction}>
                 <Button
                   type="submit"
+                  fullWidth
                   color="error"
                   startIcon={<LogoutOutlined />}
-                  sx={{ justifyContent: "flex-start", textTransform: "none", fontWeight: 700 }}
+                  sx={{
+                    justifyContent: "center",
+                    textTransform: "none",
+                    fontWeight: 700,
+                    borderRadius: 2,
+                    py: 1.1,
+                    border: "1px solid",
+                    borderColor: alpha(theme.palette.error.main, 0.35),
+                    bgcolor: alpha(theme.palette.error.main, 0.04),
+                    "&:hover": {
+                      bgcolor: alpha(theme.palette.error.main, 0.1),
+                      borderColor: "error.main",
+                    },
+                  }}
                 >
                   Cerrar sesión
                 </Button>
               </Box>
-            </Stack>
+            </Box>
           </Menu>
         </Toolbar>
       </AppBar>
@@ -512,6 +925,7 @@ export function ApplicationShell({
             "& .MuiDrawer-paper": {
               width: expandedWidth,
               pt: `${headerHeight}px`,
+              bgcolor: "background.paper",
             },
           }}
         >
@@ -527,8 +941,9 @@ export function ApplicationShell({
               width: drawerWidth,
               pt: `${headerHeight}px`,
               overflowX: "hidden",
-              transition: theme.transitions.create("width"),
+              bgcolor: "background.paper",
               borderRightColor: "divider",
+              transition: theme.transitions.create("width"),
             },
           }}
         >
@@ -545,7 +960,13 @@ export function ApplicationShell({
           transition: theme.transitions.create("margin-left"),
         }}
       >
-        <Box sx={{ p: { xs: 1, sm: 1.5, lg: 2 }, maxWidth: 1680, mx: "auto" }}>
+        <Box
+          sx={{
+            p: { xs: 1, sm: 1.5, lg: 2 },
+            maxWidth: 1680,
+            mx: "auto",
+          }}
+        >
           {children}
         </Box>
       </Box>

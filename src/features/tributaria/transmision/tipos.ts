@@ -14,6 +14,7 @@ export interface Transmision {
   ufv_hecho_generador: string | null;
   estado_transmision: string;
   estado_tramite: string;
+  estado_pago?: string | null;
   observaciones: string | null;
   estado: string;
   responsable_creacion: string | null;

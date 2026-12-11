@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Alert,
@@ -8,6 +8,10 @@ import {
   Button,
   Chip,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   IconButton,
   MenuItem,
   Paper,
@@ -17,7 +21,11 @@ import {
   Typography,
 } from "@mui/material";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import PictureAsPdfOutlinedIcon from "@mui/icons-material/PictureAsPdfOutlined";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
+import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
+import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
+import { useToast } from "@/common/components/ToastProvider";
 import type { ChipProps } from "@mui/material/Chip";
 import type { GridColDef } from "@mui/x-data-grid";
 import { DataTable } from "@/common/components/DataTable";
@@ -33,6 +41,7 @@ import type {
   TipoTramiteAtencion,
 } from "@/features/tributaria/atencion/tipos-api";
 import { listarTransmisionesAction } from "../acciones";
+import { obtenerFormularioDeclaracionTributariaActionTR } from "@/features/tributaria/atencion/acciones-tributaria";
 import type { Transmision } from "../tipos";
 
 type ColorEstado = NonNullable<ChipProps["color"]>;
@@ -122,6 +131,11 @@ function identificadorBien(row: Transmision): string {
 }
 
 export function TablaTransmisiones() {
+  const toast = useToast();
+  const [cargandoPdfId, setCargandoPdfId] = useState<string | null>(null);
+  const [formularioAbierto, setFormularioAbierto] = useState(false);
+  const [htmlFormulario, setHtmlFormulario] = useState("");
+  const iframeFormulario = useRef<HTMLIFrameElement>(null);
   const [tipoTramiteId, setTipoTramiteId] = useState("");
   const [subtipoTramiteId, setSubtipoTramiteId] = useState("");
   const [tipoBien, setTipoBien] = useState<TipoBienFiltro>("");
@@ -196,6 +210,23 @@ export function TablaTransmisiones() {
     sortBy: "createdAt",
     sortOrder: "DESC",
   });
+
+  const abrirFormulario = useCallback(async (transmisionId: string) => {
+    setCargandoPdfId(transmisionId);
+    try {
+      const resultado = await obtenerFormularioDeclaracionTributariaActionTR(transmisionId);
+      if (!resultado.ok) {
+        toast.error(resultado.mensaje);
+        return;
+      }
+      setHtmlFormulario(resultado.html);
+      setFormularioAbierto(true);
+    } catch {
+      toast.error("No se pudo generar el formulario. Intente nuevamente.");
+    } finally {
+      setCargandoPdfId(null);
+    }
+  }, [toast]);
 
   const columnas = useMemo<GridColDef<Transmision>[]>(
     () => [
@@ -309,8 +340,8 @@ export function TablaTransmisiones() {
       {
         field: "acciones",
         headerName: "Acciones",
-        minWidth: 156,
-        flex: 0.85,
+        minWidth: 188,
+        flex: 1,
         sortable: false,
         filterable: false,
         renderCell: ({ row }) => (
@@ -325,6 +356,25 @@ export function TablaTransmisiones() {
                 <VisibilityOutlinedIcon fontSize="small" />
               </IconButton>
             </Tooltip>
+            {normalizar(row.estado_tramite) === "FINALIZADO" && normalizar(row.estado_pago) === "PAGADO" ? (
+              <Tooltip title="Imprimir / guardar formulario como PDF">
+                <span>
+                  <IconButton
+                    size="small"
+                    aria-label={`Generar formulario PDF del trámite ${row.nro_tramite ?? ""}`}
+                    disabled={cargandoPdfId === row.id}
+                    onClick={() => void abrirFormulario(row.id)}
+                    color="error"
+                  >
+                    {cargandoPdfId === row.id ? (
+                      <CircularProgress size={17} />
+                    ) : (
+                      <PictureAsPdfOutlinedIcon fontSize="small" />
+                    )}
+                  </IconButton>
+                </span>
+              </Tooltip>
+            ) : null}
             {normalizar(row.estado_tramite) !== "FINALIZADO" ? (
               <Button
                 component={Link}
@@ -340,7 +390,7 @@ export function TablaTransmisiones() {
         ),
       },
     ],
-    [],
+    [abrirFormulario, cargandoPdfId],
   );
 
   return (
@@ -446,6 +496,40 @@ export function TablaTransmisiones() {
         minHeight={350}
         density="standard"
       />
+      <Dialog
+        open={formularioAbierto}
+        onClose={() => setFormularioAbierto(false)}
+        fullWidth
+        maxWidth="xl"
+      >
+        <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          Formulario de declaración jurada
+          <IconButton aria-label="Cerrar formulario" onClick={() => setFormularioAbierto(false)} size="small">
+            <CloseOutlinedIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers sx={{ p: 0, height: { xs: "68vh", md: "78vh" } }}>
+          <iframe
+            ref={iframeFormulario}
+            title="Formulario tributario"
+            srcDoc={htmlFormulario}
+            style={{ width: "100%", height: "100%", border: 0 }}
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 1.5 }}>
+          <Button onClick={() => setFormularioAbierto(false)} startIcon={<CloseOutlinedIcon />} sx={{ textTransform: "none" }}>
+            Cerrar
+          </Button>
+          <Button
+            variant="contained"
+            onClick={() => iframeFormulario.current?.contentWindow?.print()}
+            startIcon={<PrintOutlinedIcon />}
+            sx={{ textTransform: "none", fontWeight: 700 }}
+          >
+            Imprimir / Guardar PDF
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

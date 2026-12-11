@@ -21,8 +21,12 @@ export async function listarCuentasBancariasAction(
 ): Promise<ResultadoListado<CuentaBancaria>> {
   const resultado = await ejecutarLectura(
     PERMISOS.cuentaBancariaVer,
-    ({ token }) => listarCuentasBancarias(token, parametros),
+    ({ token }) => listarCuentasBancarias(token, {
+      ...parametros,
+      status: parametros.status || "TODOS",
+    }),
   );
+
   return resultado.ok
     ? { ok: true, pagina: resultado.datos }
     : { ok: false, mensaje: resultado.mensaje };

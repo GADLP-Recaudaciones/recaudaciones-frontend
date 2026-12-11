@@ -32,14 +32,17 @@ export async function GET(
       );
     }
     const headers = new Headers();
-    for (const key of [
-      "content-type",
-      "content-disposition",
-      "content-length",
-    ]) {
-      const value = respuesta.headers.get(key);
-      if (value) headers.set(key, value);
-    }
+    // Copiamos el tipo de contenido (application/pdf, image/jpeg, etc.)
+    const contentType = respuesta.headers.get("content-type");
+    if (contentType) headers.set("content-type", contentType);
+    
+    // Copiamos el tamaño
+    const contentLength = respuesta.headers.get("content-length");
+    if (contentLength) headers.set("content-length", contentLength);
+    
+    // FORZAMOS A QUE SE VEA EN EL NAVEGADOR, NO QUE SE DESCARGUE
+    headers.set("content-disposition", "inline");
+
     return new NextResponse(respuesta.body, { status: 200, headers });
   } catch {
     return NextResponse.json(

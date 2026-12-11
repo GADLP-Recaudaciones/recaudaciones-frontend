@@ -8,7 +8,12 @@ import {
   Button,
   Chip,
   CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   Divider,
+  IconButton,
   MenuItem,
   Paper,
   Stack,
@@ -19,11 +24,15 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
+import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { useToastError } from "../../hooks/useToastError";
 import {
@@ -32,6 +41,7 @@ import {
   listarRequisitosAtencionActionTR,
   obtenerTransmisionActionTR,
   subirAdjuntoTributarioActionTR,
+  inactivarAdjuntoTributarioActionTR,
 } from "../../acciones-tributaria";
 import type { AdjuntoTributario, RequisitoAtencion } from "../../tipos-wizard";
 import type { Transmision } from "@/features/tributaria/transmision/tipos";
@@ -81,6 +91,11 @@ export function DocumentosStep({ transmisionId }: { transmisionId: string }) {
   const [subiendoId, setSubiendoId] = useState("");
   const [error, setError] = useState("");
   const [recarga, setRecarga] = useState(0);
+  const [archivoVisor, setArchivoVisor] = useState<AdjuntoTributario | null>(null);
+  const [cargandoVisor, setCargandoVisor] = useState(false);
+  // NUEVO: Estado para el diálogo de eliminar
+  const [adjuntoAEliminar, setAdjuntoAEliminar] = useState<string | null>(null);
+  const [eliminando, setEliminando] = useState(false);
   /* NUEVO: controla qué requisitos tienen la observación visible (aunque vacía). */
   const [observacionAbierta, setObservacionAbierta] = useState<
     Record<string, boolean>
@@ -593,28 +608,82 @@ export function DocumentosStep({ transmisionId }: { transmisionId: string }) {
                       borderColor: "divider",
                     }}
                   >
-                    <Table size="small">
+                                        <Table size="small">
                       <TableHead>
                         <TableRow sx={{ bgcolor: "grey.50" }}>
-                          <TableCell sx={{ fontWeight: 700 }}>
-                            Archivo
-                          </TableCell>
+                          <TableCell sx={{ fontWeight: 700 }}>Archivo</TableCell>
                           <TableCell sx={{ fontWeight: 700 }}>Tipo</TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 700 }}>Acciones</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
                         {adjuntosDelRequisito.map((adjunto) => (
                           <TableRow key={adjunto.id} hover>
                             <TableCell sx={{ overflowWrap: "anywhere" }}>
-                              {adjunto.nombre_origen}
+                              <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
+                                {adjunto.mime_type.startsWith("image/") ? (
+                                  <Box
+                                    component="img"
+                                    src={`/api/tributaria/adjuntos/${adjunto.id}/descargar`}
+                                    alt="vista previa"
+                                    sx={{ width: 96, height: 96, objectFit: "cover", borderRadius: 1, border: "1px solid #ddd" }}
+                                  />
+                                ) : adjunto.mime_type === "application/pdf" ? (
+                                  <Box
+                                    component="iframe"
+                                    src={`/api/tributaria/adjuntos/${adjunto.id}/descargar#toolbar=0&navpanes=0&scrollbar=0`}
+                                    sx={{ width: 96, height: 96, borderRadius: 1, border: "1px solid #ddd", pointerEvents: "none" }}
+                                    title={`Vista previa de ${adjunto.nombre_origen}`}
+                                  />
+                                ) : (
+                                  <Box
+                                    sx={{
+                                      width: 96,
+                                      height: 96,
+                                      display: "grid",
+                                      placeItems: "center",
+                                      borderRadius: 1,
+                                      bgcolor: adjunto.mime_type.includes("word") ? "#e3f2fd" : "grey.200",
+                                      color: adjunto.mime_type.includes("word") ? "#1565c0" : "text.secondary",
+                                      fontSize: 14,
+                                      fontWeight: 800,
+                                    }}
+                                  >
+                                    {adjunto.mime_type.includes("word") ? "DOC" : "FILE"}
+                                  </Box>
+                                )}
+                                <Typography variant="body2">{adjunto.nombre_origen}</Typography>
+                              </Stack>
                             </TableCell>
                             <TableCell>
-                              <Typography
-                                variant="caption"
-                                color="text.secondary"
-                              >
+                              <Typography variant="caption" color="text.secondary">
                                 {adjunto.mime_type}
                               </Typography>
+                            </TableCell>
+                            <TableCell align="right">
+                              <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
+                                <Tooltip title="Ver documento">
+                                  <IconButton
+                                    size="small"
+                                    color="primary"
+                                    onClick={() => {
+                                      setArchivoVisor(adjunto);
+                                      setCargandoVisor(true);
+                                    }}
+                                  >
+                                    <VisibilityOutlinedIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                                <Tooltip title="Eliminar documento">
+                                  <IconButton
+                                    size="small"
+                                    color="error"
+                                    onClick={() => setAdjuntoAEliminar(adjunto.id)}
+                                  >
+                                    <DeleteOutlineOutlinedIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              </Stack>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -682,6 +751,97 @@ export function DocumentosStep({ transmisionId }: { transmisionId: string }) {
           </Stack>
         </Stack>
       </Paper>
+
+      {/* VISOR DE DOCUMENTOS (MODAL) */}
+      <Dialog
+        open={Boolean(archivoVisor)}
+        onClose={() => setArchivoVisor(null)}
+        maxWidth="lg"
+        fullWidth
+        slotProps={{ paper: { sx: { height: "90vh" } } }}
+      >
+        <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", pb: 1 }}>
+          {archivoVisor?.nombre_origen}
+          <IconButton onClick={() => setArchivoVisor(null)} size="small">
+            <CloseOutlinedIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ p: 0, position: "relative", bgcolor: "grey.100", display: "flex", justifyContent: "center" }}>
+          {cargandoVisor && (
+            <Box sx={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)" }}>
+              <CircularProgress />
+            </Box>
+          )}
+          
+          {archivoVisor && (
+            archivoVisor.mime_type.startsWith("image/") ? (
+              <img
+                src={`/api/tributaria/adjuntos/${archivoVisor.id}/descargar`}
+                alt={archivoVisor.nombre_origen}
+                style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+                onLoad={() => setCargandoVisor(false)}
+              />
+            ) : (
+              <iframe
+                src={`/api/tributaria/adjuntos/${archivoVisor.id}/descargar`}
+                title={archivoVisor.nombre_origen}
+                style={{ width: "100%", height: "100%", border: "none" }}
+                onLoad={() => setCargandoVisor(false)}
+              />
+            )
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* DIÁLOGO DE CONFIRMACIÓN PARA ELIMINAR */}
+      <Dialog
+        open={Boolean(adjuntoAEliminar)}
+        onClose={() => !eliminando && setAdjuntoAEliminar(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ fontWeight: 700, pb: 1 }}>
+          Eliminar documento
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            ¿Está seguro de que desea eliminar este documento? Esta acción no se puede deshacer y el archivo dejará de estar disponible en el expediente.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => setAdjuntoAEliminar(null)}
+            disabled={eliminando}
+            sx={{ textTransform: "none" }}
+          >
+            Cancelar
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={eliminando}
+            onClick={async () => {
+              if (!adjuntoAEliminar) return;
+              setEliminando(true);
+              const res = await inactivarAdjuntoTributarioActionTR(adjuntoAEliminar);
+              setEliminando(false);
+              if (res.ok) {
+                setAdjuntos((actuales) =>
+                  actuales.filter((a) => a.id !== adjuntoAEliminar)
+                );
+                toast.success(res.mensaje || "Documento eliminado.");
+                setAdjuntoAEliminar(null);
+              } else {
+                toast.error(res.mensaje);
+              }
+            }}
+            startIcon={eliminando ? <CircularProgress size={16} color="inherit" /> : <DeleteOutlineOutlinedIcon />}
+            sx={{ textTransform: "none", fontWeight: 700 }}
+          >
+            {eliminando ? "Eliminando…" : "Sí, eliminar"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

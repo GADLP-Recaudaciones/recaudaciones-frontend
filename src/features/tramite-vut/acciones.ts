@@ -1046,11 +1046,17 @@ export async function simularConfirmacionPagoVutActionTA(
 }
 
 export async function listarCuentasBancariasActionTA(
-  parametros: ParametrosListado,
+  parametros: ParametrosListado & { tramite_id?: string },
 ): Promise<ResultadoListado<CuentaBancaria>> {
+  // Forzamos a que si no viene un estado específico, traiga "TODOS"
+  const parametrosSeguros = {
+    ...parametros,
+    status: parametros.status || "TODOS",
+  };
+
   const resultado = await ejecutarLectura(
     PERMISOS.tramiteArancelCuentaBancariaVer,
-    ({ token }) => listarCuentasBancarias(token, parametros),
+    ({ token }) => listarCuentasBancarias(token, parametrosSeguros),
   );
   return resultado.ok
     ? { ok: true, pagina: resultado.datos }
@@ -1218,4 +1224,19 @@ export async function obtenerTramiteParaEdicionActionTA(
   return r.ok
     ? { ok: true, tramite: r.datos }
     : { ok: false, mensaje: r.mensaje };
+}
+export async function inactivarAdjuntoVutActionTA(id: string) {
+  return ejecutarAccion(
+    PERMISOS.tramiteArancelTramiteEditar,
+    async ({ token }) => {
+      // Usamos el cliente de seguridad para hacer el PATCH al endpoint de estado
+      const { solicitar } = await import("@/lib/http/cliente-seguridad");
+      const res = await solicitar<{ message: string }>(
+        `/tramite-vut/adjuntos/${encodeURIComponent(id)}/estado`,
+        { method: "PATCH", token },
+      );
+      return res.message || "Documento eliminado correctamente.";
+    },
+    [RUTAS.tramiteVutExpedientes],
+  );
 }

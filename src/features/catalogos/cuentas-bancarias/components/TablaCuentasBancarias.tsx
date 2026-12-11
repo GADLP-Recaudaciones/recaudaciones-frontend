@@ -53,10 +53,8 @@ export function TablaCuentasBancarias() {
       {
         nombre: "nro_cuenta",
         etiqueta: "Número de cuenta",
-        tipo: "number",
+        tipo: "text",
         requerido: true,
-        min: 0,
-        step: 1,
         maxLength: 50,
       },
       {
@@ -66,7 +64,18 @@ export function TablaCuentasBancarias() {
         maxLength: 150,
         ancho: 12,
       },
-      { nombre: "tipo", etiqueta: "Tipo", requerido: true, maxLength: 30 },
+      { 
+        nombre: "tipo", 
+        etiqueta: "Tipo", 
+        tipo: "select", 
+        opciones: [
+          { valor: "CORRIENTE", etiqueta: "CORRIENTE" },
+          { valor: "AHORRO", etiqueta: "AHORRO" },
+          { valor: "RECAUDADORA", etiqueta: "RECAUDADORA" },
+          { valor: "FISCAL", etiqueta: "FISCAL" }
+        ],
+        requerido: true 
+      },
     ],
     [bancos, unidadesOrganizacionales],
   );
@@ -154,34 +163,68 @@ export function TablaCuentasBancarias() {
       etiquetaEntidad="cuenta bancaria"
       searchPlaceholder="Buscar por número, nombre o unidad organizacional…"
       filtrosDinamicos={(parametros, actualizarFiltro) => (
-        <Autocomplete
-          options={unidadesOrganizacionales}
-          value={
-            unidadesOrganizacionales.find(
-              (unidad) => unidad.valor === parametros.unidad_organizacional_id,
-            ) ?? null
-          }
-          getOptionLabel={(opcion) => opcion.etiqueta}
-          isOptionEqualToValue={(opcion, seleccionado) =>
-            opcion.valor === seleccionado.valor
-          }
-          onChange={(_, unidad) =>
-            actualizarFiltro(
-              "unidad_organizacional_id",
-              unidad?.valor || undefined,
-            )
-          }
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              size="small"
-              label="Unidad organizacional"
-              placeholder="Buscar unidad..."
-            />
-          )}
-          noOptionsText="No se encontraron unidades"
-          sx={{ minWidth: 260, maxWidth: "100%" }}
-        />
+        <>
+          <Autocomplete
+            disableClearable
+            options={unidadesOrganizacionales}
+            value={
+              unidadesOrganizacionales.find(
+                (unidad) => unidad.valor === parametros.unidad_organizacional_id,
+              ) ?? undefined
+            }
+            getOptionLabel={(opcion) => opcion.etiqueta}
+            isOptionEqualToValue={(opcion, seleccionado) =>
+              opcion.valor === seleccionado.valor
+            }
+            onChange={(_, unidad) =>
+              actualizarFiltro(
+                "unidad_organizacional_id",
+                unidad?.valor || undefined,
+              )
+            }
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                size="small"
+                label="Unidad organizacional"
+                placeholder="Buscar unidad..."
+              />
+            )}
+            noOptionsText="No se encontraron unidades"
+            sx={{ minWidth: 260, maxWidth: "100%" }}
+          />
+          
+          <Autocomplete
+            disableClearable
+            options={[
+              { valor: "TODOS", etiqueta: "Todos los estados" },
+              { valor: "ACTIVO", etiqueta: "Activos" },
+              { valor: "INACTIVO", etiqueta: "Inactivos" },
+            ]}
+            value={
+              [
+                { valor: "TODOS", etiqueta: "Todos los estados" },
+                { valor: "ACTIVO", etiqueta: "Activos" },
+                { valor: "INACTIVO", etiqueta: "Inactivos" },
+              ].find((estado) => estado.valor === (parametros.status || "TODOS")) || undefined
+            }
+            getOptionLabel={(opcion) => opcion.etiqueta}
+            isOptionEqualToValue={(opcion, seleccionado) =>
+              opcion.valor === seleccionado.valor
+            }
+            onChange={(_, estado) =>
+              actualizarFiltro("status", estado?.valor || "TODOS")
+            }
+            renderInput={(params) => (
+              <TextField
+                {...params}
+                size="small"
+                label="Estado"
+              />
+            )}
+            sx={{ minWidth: 200 }}
+          />
+        </>
       )}
       mostrarRefrescar
       erroresServidorComoToast

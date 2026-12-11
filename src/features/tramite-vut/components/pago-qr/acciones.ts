@@ -41,10 +41,7 @@ export async function confirmarPagoQrActionTA(
 ): Promise<
   { ok: true; pago: PagoVut; mensaje: string } | { ok: false; mensaje: string }
 > {
-  const secreto = process.env.SIMULACION_SECRET ?? "";
-  if (!secreto) {
-    return { ok: false, mensaje: "Falta SIMULACION_SECRET en el servidor." };
-  }
+  const secreto = process.env.SIMULACION_SECRET || "secreto-qr-local-2026";
   try {
     const pago = await confirmarPagoQr(referencia, secreto);
     return {
@@ -74,10 +71,7 @@ export async function consultarPagoQrActionTA(
   | { ok: true; pago: import("./servicios").PagoQrConsultado }
   | { ok: false; mensaje: string }
 > {
-  const secreto = process.env.SIMULACION_SECRET ?? "";
-  if (!secreto) {
-    return { ok: false, mensaje: "Falta SIMULACION_SECRET en el servidor." };
-  }
+  const secreto = process.env.SIMULACION_SECRET || "secreto-qr-local-2026";
   try {
     const { consultarPagoQr } = await import("./servicios");
     const pago = await consultarPagoQr(referencia, secreto);

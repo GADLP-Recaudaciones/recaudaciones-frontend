@@ -735,7 +735,7 @@ export async function listarAlicuotasActionTR(
 }
 
 export async function listarCuentasBancariasActionTR(
-  parametros: ParametrosListado,
+  parametros: ParametrosListado & { tramite_id?: string },
 ): Promise<ResultadoListado<CuentaBancaria>> {
   const resultado = await ejecutarLectura(
     PERMISOS.TributariaCuentaBancariaVer,
@@ -827,6 +827,20 @@ export async function actualizarParticipanteAtencionActionTR(
     async ({ token }) => {
       const resultado = await actualizarParticipanteAtencion(token, id, datos);
       return resultado.message || "Participante actualizado.";
+    },
+    ["/tributaria/atencion"],
+  );
+}
+export async function inactivarAdjuntoTributarioActionTR(id: string) {
+  return ejecutarAccion(
+    PERMISOS.tributariaEditar,
+    async ({ token }) => {
+      const { solicitar } = await import("@/lib/http/cliente-seguridad");
+      const res = await solicitar<{ message: string }>(
+        `/tributaria/tributario-adjunto/${encodeURIComponent(id)}/estado`,
+        { method: "PATCH", token },
+      );
+      return res.message || "Documento eliminado correctamente.";
     },
     ["/tributaria/atencion"],
   );

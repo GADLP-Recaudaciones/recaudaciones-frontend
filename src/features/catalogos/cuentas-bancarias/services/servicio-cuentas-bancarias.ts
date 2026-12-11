@@ -12,7 +12,7 @@ interface Opcion {
 async function listar<T>(
   token: string,
   ruta: string,
-  parametros: ParametrosListado,
+  parametros: ParametrosListado & { tramite_id?: string },
   sortBy = "createdAt",
   sortOrder: "ASC" | "DESC" = "ASC",
 ): Promise<Pagina<T>> {
@@ -26,6 +26,7 @@ async function listar<T>(
       sortBy: parametros.sortBy ?? sortBy,
       sortOrder: parametros.sortOrder ?? sortOrder,
       unidad_organizacional_id: parametros.unidad_organizacional_id,
+      tramite_id: parametros.tramite_id, // <-- Enviamos el ID del trámite al backend
     },
   });
 }
@@ -63,7 +64,10 @@ async function opciones<T>(
 }
 
 /* ----------------------------------------------------------------- Cuentas */
-export function listarCuentasBancarias(token: string, parametros: ParametrosListado) {
+export function listarCuentasBancarias(
+  token: string, 
+  parametros: ParametrosListado & { tramite_id?: string }
+) {
   return listar<CuentaBancaria>(
     token,
     "/cuenta-bancaria",

@@ -8,6 +8,7 @@ import {
   obtenerLiquidacionVutActionTA,
   obtenerPagoVutActionTA,
   listarCuentasBancariasActionTA,
+  listarTiposTramitePorUnidadActionTA, // Añadimos esta
 } from "@/features/tramite-vut/acciones";
 import { PagoAtencionVut } from "@/features/tramite-vut/components/PagoAtencionVut";
 
@@ -61,10 +62,15 @@ export default async function PagoVutPage({
       </>
     );
   }
-
+  // Enviamos el tramite_id para que el backend resuelva la unidad organizacional
   const [pagoResultado, cuentasResultado] = await Promise.all([
     obtenerPagoVutActionTA(id, atencion.ingreso_tramite_id),
-    listarCuentasBancariasActionTA({ page: 1, limit: 100, status: "ACTIVO" }),
+    listarCuentasBancariasActionTA({
+      page: 1,
+      limit: 100,
+      status: "ACTIVO",
+      tramite_id: atencion.tramite.id, // <-- Enviamos el ID del trámite
+    }),
   ]);
   if (!pagoResultado.ok) {
     return (

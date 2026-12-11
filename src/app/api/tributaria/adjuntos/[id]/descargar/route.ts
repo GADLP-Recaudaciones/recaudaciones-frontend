@@ -8,8 +8,14 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const { token } = await sesionParaAccion(PERMISOS.tramiteVer);
-    const base = (process.env.SECURITY_API_URL ?? process.env.NEXT_PUBLIC_RECAUDACIONES_API_URL)?.replace(/\/+$/, "");
+    // Usamos el permiso de tributaria correspondiente
+    const { token } = await sesionParaAccion(PERMISOS.tributariaVer); 
+    
+    const base = (
+      process.env.SECURITY_API_URL ??
+      process.env.NEXT_PUBLIC_RECAUDACIONES_API_URL
+    )?.replace(/\/+$/, "");
+
     if (!base) {
       return NextResponse.json(
         { message: "No se configuró la URL del backend." },
@@ -24,6 +30,7 @@ export async function GET(
         cache: "no-store",
       },
     );
+
     if (!respuesta.ok || !respuesta.body) {
       return NextResponse.json(
         { message: "No se pudo descargar el adjunto." },
@@ -32,10 +39,18 @@ export async function GET(
     }
 
     const headers = new Headers();
-    for (const key of ["content-type", "content-disposition", "content-length"]) {
-      const value = respuesta.headers.get(key);
-      if (value) headers.set(key, value);
-    }
+    
+    // Copiamos el tipo de archivo (PDF, imagen, etc.)
+    const contentType = respuesta.headers.get("content-type");
+    if (contentType) headers.set("content-type", contentType);
+    
+    // Copiamos el tamaño
+    const contentLength = respuesta.headers.get("content-length");
+    if (contentLength) headers.set("content-length", contentLength);
+    
+    // FORZAMOS A QUE SE VEA EN EL NAVEGADOR EN LUGAR DE DESCARGARSE
+    headers.set("content-disposition", "inline");
+
     return new NextResponse(respuesta.body, { status: 200, headers });
   } catch {
     return NextResponse.json(

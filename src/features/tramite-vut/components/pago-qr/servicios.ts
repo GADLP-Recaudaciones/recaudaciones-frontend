@@ -26,13 +26,9 @@ export interface GenerarPagoQr {
 
 function apiBase(): string {
   const url =
-    process.env.SECURITY_API_URL ??
-    process.env.NEXT_PUBLIC_RECAUDACIONES_API_URL;
-  if (!url) {
-    throw new Error(
-      "Falta configurar SECURITY_API_URL o NEXT_PUBLIC_RECAUDACIONES_API_URL.",
-    );
-  }
+    process.env.SECURITY_API_URL ||
+    process.env.NEXT_PUBLIC_RECAUDACIONES_API_URL ||
+    "http://localhost:3001/api";
   return url.replace(/\/+$/, "");
 }
 

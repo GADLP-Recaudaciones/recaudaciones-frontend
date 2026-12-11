@@ -135,6 +135,9 @@ export function PagoStep({
             page: 1,
             limit: 100,
             status: "ACTIVO",
+            // Pasamos el tramite_id para que el backend busque la unidad del trámite
+            // y solo devuelva las cuentas de esa unidad (ej. Dirección Especial de Finanzas)
+            tramite_id: actual.tramite_id, 
           }),
         ]);
       if (!vigente) return;

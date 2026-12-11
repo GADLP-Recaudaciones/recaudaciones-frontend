@@ -53,6 +53,7 @@ export async function ejecutarAccionConDato<T>(
     for (const ruta of rutas) revalidatePath(ruta);
     return { ok: true, ...resultado };
   } catch (error) {
+    console.error("[ejecutarAccionConDato] permiso:", permiso, "error:", error);
     return { ok: false, mensaje: mensajeSeguro(error) };
   }
 }
@@ -62,12 +63,11 @@ export async function ejecutarAccionConDato<T>(
  * No revalida rutas: es una consulta.
  */
 export async function ejecutarLectura<T>(
-  permiso: string | readonly string[],
+  permiso: string,
   tarea: (sesion: SesionServidor) => Promise<T>,
 ): Promise<{ ok: true; datos: T } | { ok: false; mensaje: string }> {
   try {
     const sesion = await sesionParaAccion(permiso);
-
     return { ok: true, datos: await tarea(sesion) };
   } catch (error) {
     return { ok: false, mensaje: mensajeSeguro(error) };

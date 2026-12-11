@@ -93,6 +93,22 @@ function iconoDeModulo(codigo: string): React.ReactNode {
   }
 }
 
+/**
+ * Traduce los códigos de la BD a nombres amigables para el usuario.
+ * Esto permite cambiar la visualización sin tocar la base de datos.
+ */
+function obtenerNombreModulo(modulo: ModuloNavegacion): string {
+  const codigo = modulo.codigo.trim().toUpperCase();
+  if (["TRAMITE_VUT", "TRAMITES_ARANCELES", "TRAMITESVUT"].includes(codigo)) {
+    return "Liquidación de Aranceles";
+  }
+
+  if (codigo === "TRIBUTARIA") {
+    return "Liquidación de Tributos";
+  }
+  return modulo.nombre;
+}
+
 /** Comprueba si una ruta del menú corresponde a la ruta actual. */
 function rutaActiva(pathname: string, ruta: string): boolean {
   if (ruta === "/") return pathname === "/";
@@ -215,10 +231,19 @@ export function ApplicationShell({
     );
   });
 
-  const modulosNavegacion = modulosVisibles.filter((modulo) => {
-    if (modulosSeguridad.includes(modulo)) return false;
-    return esModuloDeMenu(modulo.codigo);
-  });
+  const modulosNavegacion = modulosVisibles
+    .filter((modulo) => {
+      if (modulosSeguridad.includes(modulo)) return false;
+      return esModuloDeMenu(modulo.codigo);
+    })
+    .filter(
+      (modulo, indice, lista) =>
+        lista.findIndex(
+          (otro) =>
+            obtenerNombreModulo(otro).toUpperCase() ===
+            obtenerNombreModulo(modulo).toUpperCase(),
+        ) === indice,
+    );
 
   /* ─────────── Estilos compartidos ─────────── */
   const itemBaseSx = {

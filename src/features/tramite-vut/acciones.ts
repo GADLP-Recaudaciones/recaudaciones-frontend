@@ -697,6 +697,7 @@ export async function crearTramiteActionTA(data: {
   fecha_ingreso: string;
   observaciones?: string;
   representantes_naturales_ids?: string[];
+  titulares_adicionales_ids?: string[]; // ✅ NUEVO
 }): Promise<RespuestaCrearTramite> {
   if (
     !data.tipo_tramite_id ||
@@ -736,6 +737,15 @@ export async function crearTramiteActionTA(data: {
         persona_juridica_id: data.persona_juridica_id ?? undefined,
         titular: true,
       });
+      // Titulares adicionales.
+      const titularesAdicionales = [...new Set(data.titulares_adicionales_ids ?? [])];
+      for (const titularId of titularesAdicionales) {
+        await crearPersonaTramite(token, tramite.id, {
+          persona_natural_id: titularId,
+          titular: true, 
+        });
+      }
+
       // Representantes no titulares.
       for (const representanteId of representantes) {
         await crearPersonaTramite(token, tramite.id, {
@@ -1137,7 +1147,8 @@ export async function actualizarTramiteCompletoActionTA(data: {
   observaciones?: string;
   persona_natural_id?: string;
   persona_juridica_id?: string;
-  representantes_naturales_ids?: string[];
+representantes_naturales_ids?: string[];
+  titulares_adicionales_ids?: string[];
 }): Promise<RespuestaCrearTramite> {
   if (
     !data.tramite_id ||

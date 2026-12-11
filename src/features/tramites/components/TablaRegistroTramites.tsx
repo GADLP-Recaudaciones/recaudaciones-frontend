@@ -3,7 +3,8 @@
 import { useCallback, useMemo } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 import Link from "next/link";
-import { Alert, Button, Chip, IconButton } from "@mui/material";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Alert, Chip, IconButton, MenuItem, TextField } from "@mui/material";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import { DataTable } from "@/common/components/DataTable";
 import { useListadoSeguridad } from "@/features/seguridad/comun/hooks/useListadoSeguridad";
@@ -12,15 +13,34 @@ import { listarTramitesAction } from "../acciones";
 import type { Tramite } from "../tipos";
 
 export function TablaRegistroTramites() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const filtroGrupo = searchParams.get("grupo") ?? "";
+
+  const cambiarFiltroGrupo = (valor: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (valor) {
+      params.set("grupo", valor);
+    } else {
+      params.delete("grupo");
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname);
+  };
+
   const cargar = useCallback(
-    (params: ParametrosListado) => listarTramitesAction(params),
-    [],
+    (params: ParametrosListado) =>
+      listarTramitesAction({ ...params, grupo: filtroGrupo || undefined }),
+    [filtroGrupo],
   );
+
   const listado = useListadoSeguridad<Tramite>(cargar, {
     limit: 10,
     sortBy: "fecha_ingreso",
     sortOrder: "DESC",
   });
+
   const columnas = useMemo<GridColDef<Tramite>[]>(
     () => [
       {
@@ -37,11 +57,36 @@ export function TablaRegistroTramites() {
         valueGetter: (_value, row) => row.tipo_tramite?.nombre ?? "—",
       },
       {
-        field: "persona",
+        field: "tipo_tramite_grupo",
+        headerName: "Grupo",
+        minWidth: 130,
+        renderCell: ({ value }) => (
+          <Chip
+            size="small"
+            label={
+              value === "ARANCEL"
+                ? "Arancel"
+                : value === "TRIBUTARIO"
+                  ? "Tributario"
+                  : "—"
+            }
+            color={
+              value === "ARANCEL"
+                ? "primary"
+                : value === "TRIBUTARIO"
+                  ? "secondary"
+                  : "default"
+            }
+            variant="outlined"
+          />
+        ),
+      },
+      {
+        field: "titular",
         headerName: "Titular",
         minWidth: 220,
         flex: 1.2,
-        valueGetter: (_value, row) => row.persona ?? "—",
+        valueGetter: (_value, row) => row.titular?.nombre ?? "—",
       },
       {
         field: "fecha_ingreso",
@@ -109,8 +154,25 @@ export function TablaRegistroTramites() {
             model[0]?.sort === "asc" ? "ASC" : "DESC",
           )
         }
-        onRefresh={listado.limpiarFiltrosYRecargar}
+        onRefresh={() => {
+          cambiarFiltroGrupo("");
+          listado.limpiarFiltrosYRecargar();
+        }}
         minHeight={430}
+        extraToolbar={
+          <TextField
+            select
+            size="small"
+            label="Tipo de trámite"
+            value={filtroGrupo}
+            onChange={(e) => cambiarFiltroGrupo(e.target.value)}
+            sx={{ minWidth: 200 }}
+          >
+            <MenuItem value="">Todos</MenuItem>
+            <MenuItem value="ARANCEL">Aranceles</MenuItem>
+            <MenuItem value="TRIBUTARIO">Tributario</MenuItem>
+          </TextField>
+        }
       />
     </>
   );

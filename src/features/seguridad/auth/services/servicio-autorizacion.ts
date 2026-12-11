@@ -153,6 +153,10 @@ export async function resolverAutorizacion(
       apellido_materno: usuario.apellido_materno,
       estado: usuario.estado,
       ultimo_acceso: usuario.ultimo_acceso,
+      sucursal: usuario.sucursal
+        ? { id: usuario.sucursal.id, nombre: usuario.sucursal.nombre }
+        : null,
+      ventanilla: usuario.ventanilla ?? null,
     },
     roles: roles.map((rol) => ({
       id: rol.id,

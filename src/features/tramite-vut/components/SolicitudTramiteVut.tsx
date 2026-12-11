@@ -196,11 +196,15 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
   const [arancelGeneralId, setArancelGeneralId] = useState("");
   const [arancelDetalleId, setArancelDetalleId] = useState("");
   const [persona, setPersona] = useState<PersonaSeleccionada | null>(null);
+    // Representantes (no titulares)
   const [esRepresentante, setEsRepresentante] = useState(false);
-  const [representantes, setRepresentantes] = useState<PersonaSeleccionada[]>(
-    [],
-  );
+  const [representantes, setRepresentantes] = useState<PersonaSeleccionada[]>([]);
   const [agregandoRepresentante, setAgregandoRepresentante] = useState(false);
+  
+  // Titulares adicionales (múltiples titulares)
+  const [esTitularAdicional, setEsTitularAdicional] = useState(false);
+  const [titularesAdicionales, setTitularesAdicionales] = useState<PersonaSeleccionada[]>([]);
+  const [agregandoTitularAdicional, setAgregandoTitularAdicional] = useState(false);
   const [fecha, setFecha] = useState(fechaLocalActual);
   const [observaciones, setObservaciones] = useState("");
   const [error, setError] = useState("");
@@ -327,19 +331,16 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
             }
           }
 
-          // 4) Titular
+          // 4) Titular principal
           if (t.titular) {
             setPersona({
-              id:
-                t.titular.persona_natural_id ??
-                t.titular.persona_juridica_id ??
-                "",
+              id: t.titular.persona_natural_id ?? t.titular.persona_juridica_id ?? "",
               tipo: t.titular.tipo,
               nombre: t.titular.nombre,
               documento: t.titular.documento ?? "",
             });
           }
-
+          
           // 5) Representantes
           if (t.representantes.length) {
             setEsRepresentante(true);
@@ -524,6 +525,7 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
       persona_natural_id: persona.tipo === "NATURAL" ? persona.id : undefined,
       persona_juridica_id: persona.tipo === "JURIDICA" ? persona.id : undefined,
       representantes_naturales_ids: representantesFinales,
+      titulares_adicionales_ids: esTitularAdicional ? titularesAdicionales.map(({ id }) => id) : [],
     };
 
     const resultado = modoEdicion
@@ -1003,7 +1005,34 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
                 </>
               )}
 
-              <Box sx={{ mt: 2 }}>
+              <Box sx={{ mt: 2, display: "flex", gap: 1, flexWrap: "wrap" }}>
+                <Button
+                  variant={esTitularAdicional ? "outlined" : "text"}
+                  size="small"
+                  color={esTitularAdicional ? "error" : "primary"}
+                  startIcon={
+                    esTitularAdicional ? (
+                      <CloseOutlinedIcon fontSize="small" />
+                    ) : (
+                      <PersonAddAltOutlinedIcon fontSize="small" />
+                    )
+                  }
+                  onClick={() => {
+                    const nuevo = !esTitularAdicional;
+                    setEsTitularAdicional(nuevo);
+                    if (nuevo) setAgregandoTitularAdicional(true);
+                    else {
+                      setTitularesAdicionales([]);
+                      setAgregandoTitularAdicional(false);
+                    }
+                  }}
+                  sx={{ textTransform: "none", fontWeight: 600 }}
+                >
+                  {esTitularAdicional
+                    ? "Quitar titulares adicionales"
+                    : "Agregar titulares adicionales"}
+                </Button>
+
                 <Button
                   variant={esRepresentante ? "outlined" : "text"}
                   size="small"
@@ -1027,10 +1056,83 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
                   sx={{ textTransform: "none", fontWeight: 600 }}
                 >
                   {esRepresentante
-                    ? "Quitar personas adicionales"
-                    : "Agregar personas adicionales"}
+                    ? "Quitar representantes"
+                    : "Agregar representantes"}
                 </Button>
               </Box>
+
+              {esTitularAdicional ? (
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    mt: 1.5,
+                    p: { xs: 1.5, sm: 2 },
+                    borderRadius: 2,
+                    bgcolor: "grey.50",
+                    borderColor: "divider",
+                  }}
+                >
+                  <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 1, mb: 1.5 }}>
+                    <Typography sx={{ fontWeight: 700, fontSize: 14 }}>
+                      Titulares adicionales
+                    </Typography>
+                    <Chip size="small" color={titularesAdicionales.length > 0 ? "success" : "default"} label={titularesAdicionales.length} />
+                  </Stack>
+
+                  {titularesAdicionales.length > 0 && (
+                    <Stack spacing={1} sx={{ mb: 2 }}>
+                      {titularesAdicionales.map((titular, index) => (
+                        <Paper key={titular.id} variant="outlined" sx={{ p: 1.25, borderRadius: 2, bgcolor: VERDE_BG, borderColor: VERDE_BORDE }}>
+                          <Stack direction="row" spacing={1.25} sx={{ alignItems: "center" }}>
+                            <Avatar sx={{ width: 32, height: 32, bgcolor: "success.main", fontSize: 13, fontWeight: 800 }}>
+                              {index + 1}
+                            </Avatar>
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Typography sx={{ fontWeight: 600, fontSize: 14, overflowWrap: "anywhere" }}>
+                                {titular.nombre}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                CI: {titular.documento}
+                              </Typography>
+                            </Box>
+                            <IconButton size="small" color="error" onClick={() => setTitularesAdicionales((actuales) => actuales.filter(({ id }) => id !== titular.id))}>
+                              <CloseOutlinedIcon fontSize="small" />
+                            </IconButton>
+                          </Stack>
+                        </Paper>
+                      ))}
+                    </Stack>
+                  )}
+
+                  {!agregandoTitularAdicional ? (
+                    <Button fullWidth variant="outlined" startIcon={<PersonAddAltOutlinedIcon fontSize="small" />} onClick={() => setAgregandoTitularAdicional(true)} size="small" sx={{ py: 1, borderStyle: "dashed", textTransform: "none", fontWeight: 600 }}>
+                      Agregar titular
+                    </Button>
+                  ) : (
+                    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2, bgcolor: "background.paper" }}>
+                      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 1.5, gap: 1 }}>
+                        <Typography sx={{ fontWeight: 700, fontSize: 14 }}>Buscar persona natural</Typography>
+                        <IconButton size="small" onClick={() => setAgregandoTitularAdicional(false)}>
+                          <CloseOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Stack>
+                      <PersonaCatalogoPicker
+                        soloNatural
+                        compact
+                        onSeleccionar={(seleccionada) => {
+                          if (seleccionada.id === persona?.id || titularesAdicionales.some(({ id }) => id === seleccionada.id) || representantes.some(({ id }) => id === seleccionada.id)) {
+                            toast.error("Esta persona ya está seleccionada.");
+                            return;
+                          }
+                          setTitularesAdicionales((actuales) => [...actuales, seleccionada]);
+                          setAgregandoTitularAdicional(false);
+                        }}
+                        origen="TRAMITE_ARANCELES"
+                      />
+                    </Paper>
+                  )}
+                </Paper>
+              ) : null}
 
               {esRepresentante ? (
                 <Paper

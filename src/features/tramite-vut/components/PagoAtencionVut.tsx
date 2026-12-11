@@ -33,6 +33,8 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import { DateField } from "@/common/components/DateField";
+import { PagoQrBlock } from "./pago-qr/PagoQrBlock";
+import QrCode2OutlinedIcon from "@mui/icons-material/QrCode2Outlined";
 import type { CuentaBancaria } from "@/features/catalogos/cuentas-bancarias/tipos";
 import type { AtencionVut, LiquidacionVut } from "../tipos";
 import {
@@ -114,7 +116,7 @@ export function PagoAtencionVut({
   const [observacion, setObservacion] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [simulando, setSimulando] = useState(false);
-  const [modoPago, setModoPago] = useState<"MANUAL" | "SIMULACION">("MANUAL");
+    const [modoPago, setModoPago] = useState<"MANUAL" | "SIMULACION" | "QR">("MANUAL");
   const [confirmacionAbierta, setConfirmacionAbierta] = useState(false);
 
   /* ─────────── Handlers (intactos) ─────────── */
@@ -510,7 +512,11 @@ export function PagoAtencionVut({
               <Box
                 sx={{
                   display: "grid",
-                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gridTemplateColumns: {
+                    xs: "1fr",
+                    sm: "1fr 1fr",
+                    md: "1fr 1fr 1fr",
+                  },
                   gap: 1.25,
                 }}
               >
@@ -529,6 +535,13 @@ export function PagoAtencionVut({
                       descripcion:
                         "Pruebe el flujo con una confirmación ficticia.",
                       icono: <ScienceOutlinedIcon fontSize="small" />,
+                    },
+                    {
+                      modo: "QR" as const,
+                      titulo: "Pago con código QR",
+                      descripcion:
+                        "Genere un QR y confírmelo desde el celular (demo).",
+                      icono: <QrCode2OutlinedIcon fontSize="small" />,
                     },
                   ] as const
                 ).map((opcion) => {
@@ -678,7 +691,7 @@ export function PagoAtencionVut({
                       onChange={(event) => setObservacion(event.target.value)}
                     />
                   </>
-                ) : (
+                ) : modoPago === "SIMULACION" ? (
                   <Alert
                     severity="warning"
                     sx={{ gridColumn: { sm: "1 / -1" } }}
@@ -687,8 +700,21 @@ export function PagoAtencionVut({
                     . La demostración genera referencias ficticias y no acredita
                     un pago real.
                   </Alert>
-                )}
+                ) : null}
               </Box>
+
+              {modoPago === "QR" ? (
+                <Box sx={{ mt: 2 }}>
+                                    <PagoQrBlock
+                    tramiteId={atencion.tramite.id}
+                    ingresoTramiteId={atencion.ingreso_tramite_id}
+                    montoTotal={liquidacion.monto_total}
+                    cuentaId={cuenta}
+                    fecha={fecha}
+                    onPagoConfirmado={(nuevoPago) => setPago(nuevoPago)}
+                  />
+                </Box>
+              ) : null}
 
               {!cuentas.length ? (
                 <Alert severity="warning" sx={{ mt: 2 }}>
@@ -710,6 +736,9 @@ export function PagoAtencionVut({
                 borderTop: { xs: "1px solid", md: undefined },
                 borderColor: "divider",
                 zIndex: 2,
+                // En modo QR el botón real vive dentro del bloque QR; el
+                // footer solo estorba con un botón deshabilitado.
+                display: modoPago === "QR" ? "none" : "block",
               }}
             >
               <Stack

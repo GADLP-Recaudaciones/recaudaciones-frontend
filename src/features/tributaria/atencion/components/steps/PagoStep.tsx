@@ -19,6 +19,8 @@ import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutli
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+import QrCode2OutlinedIcon from "@mui/icons-material/QrCode2Outlined";
+import { PagoQrBlock } from "@/features/tramite-vut/components/pago-qr/PagoQrBlock";
 import { useToast } from "@/common/components/ToastProvider";
 import { DateField } from "@/common/components/DateField";
 import { useToastError } from "../../hooks/useToastError";
@@ -101,7 +103,7 @@ export function PagoStep({
   const [comprobante, setComprobante] = useState("");
   const [transaccion, setTransaccion] = useState("");
   const [observacion, setObservacion] = useState("");
-  const [modoPago, setModoPago] = useState<"MANUAL" | "SIMULACION">("MANUAL");
+  const [modoPago, setModoPago] = useState<"MANUAL" | "SIMULACION" | "QR">("MANUAL");
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [simulando, setSimulando] = useState(false);
@@ -546,7 +548,7 @@ export function PagoStep({
               <Box
                 sx={{
                   display: "grid",
-                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1fr 1fr 1fr" },
                   gap: 1.25,
                 }}
               >
@@ -565,6 +567,13 @@ export function PagoStep({
                       descripcion:
                         "Pruebe el flujo con una confirmación ficticia.",
                       icono: <ScienceOutlinedIcon fontSize="small" />,
+                    },
+                    {
+                      modo: "QR" as const,
+                      titulo: "Pago con código QR",
+                      descripcion:
+                        "Genere un QR y confírmelo desde el celular (demo).",
+                      icono: <QrCode2OutlinedIcon fontSize="small" />,
                     },
                   ] as const
                 ).map((opcion) => {
@@ -710,7 +719,7 @@ export function PagoStep({
                       onChange={(event) => setObservacion(event.target.value)}
                     />
                   </>
-                ) : (
+                ) : modoPago === "SIMULACION" ? (
                   <Alert
                     severity="warning"
                     sx={{ gridColumn: { sm: "1 / -1" } }}
@@ -719,8 +728,23 @@ export function PagoStep({
                     demostración genera referencias ficticias, no se conecta con
                     Banco Unión y no acredita un pago real.
                   </Alert>
-                )}
+                ) : null}
               </Box>
+
+              {modoPago === "QR" && transmision ? (
+                <Box sx={{ mt: 2 }}>
+                  <PagoQrBlock
+                    tramiteId={transmision.tramite_id}
+                    montoTotal={calculo.total_pagar}
+                    cuentaId={cuenta}
+                    fecha={fecha}
+                    onPagoConfirmado={(nuevoPago) => {
+                      setPago(nuevoPago as any);
+                      onPagoConfirmado(nuevoPago.estado_pago === "PAGADO");
+                    }}
+                  />
+                </Box>
+              ) : null}
 
               {!cuentas.length ? (
                 <Alert severity="warning" sx={{ mt: 2 }}>
@@ -729,14 +753,15 @@ export function PagoStep({
               ) : null}
             </Paper>
 
-            <Button
-              variant="contained"
-              onClick={() =>
-                void (modoPago === "MANUAL"
-                  ? registrarManual()
-                  : simularPagoCompleto())
-              }
-              disabled={guardando || simulando || !cuentas.length}
+            {modoPago === "QR" ? null : (
+              <Button
+                variant="contained"
+                onClick={() =>
+                  void (modoPago === "MANUAL"
+                    ? registrarManual()
+                    : simularPagoCompleto())
+                }
+                disabled={guardando || simulando || !cuentas.length}
               fullWidth
               endIcon={
                 guardando || simulando ? (
@@ -761,7 +786,8 @@ export function PagoStep({
                 : modoPago === "MANUAL"
                   ? "Registrar pago"
                   : "Simular y confirmar pago"}
-            </Button>
+              </Button>
+            )}
           </Stack>
         )}
       </Stack>

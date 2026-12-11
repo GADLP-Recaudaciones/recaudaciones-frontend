@@ -1186,6 +1186,7 @@ representantes_naturales_ids?: string[];
           persona_juridica_id: data.persona_juridica_id ?? null,
         },
         representantes,
+        titulares_adicionales: data.titulares_adicionales_ids ?? [],
       });
       return {
         dato: {

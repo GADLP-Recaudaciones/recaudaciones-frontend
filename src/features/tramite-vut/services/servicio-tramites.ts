@@ -207,6 +207,7 @@ export function actualizarTramiteCompleto(
       persona_juridica_id?: string | null;
     };
     representantes: string[];
+    titulares_adicionales: string[];
   },
 ) {
   return solicitar<Tramite>(
@@ -236,6 +237,7 @@ export interface TramiteEdicionResponse {
   fecha_ingreso: string;
   observaciones: string | null;
   titular: TramiteEdicionPersona | null;
+  titulares_adicionales?: TramiteEdicionPersona[];
   representantes: TramiteEdicionPersona[];
 }
 

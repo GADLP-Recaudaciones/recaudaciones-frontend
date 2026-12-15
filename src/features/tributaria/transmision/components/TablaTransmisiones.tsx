@@ -12,10 +12,12 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
   IconButton,
   MenuItem,
   Paper,
   Stack,
+  Switch,
   TextField,
   Tooltip,
   Typography,
@@ -135,6 +137,8 @@ export function TablaTransmisiones() {
   const [cargandoPdfId, setCargandoPdfId] = useState<string | null>(null);
   const [formularioAbierto, setFormularioAbierto] = useState(false);
   const [htmlFormulario, setHtmlFormulario] = useState("");
+  const [papelFormulario, setPapelFormulario] = useState<"oficio" | "carta">("oficio");
+  const [tipoBienFormulario, setTipoBienFormulario] = useState<"INMUEBLE" | "MUEBLE" | null>(null);
   const iframeFormulario = useRef<HTMLIFrameElement>(null);
   const [tipoTramiteId, setTipoTramiteId] = useState("");
   const [subtipoTramiteId, setSubtipoTramiteId] = useState("");
@@ -211,22 +215,27 @@ export function TablaTransmisiones() {
     sortOrder: "DESC",
   });
 
-  const abrirFormulario = useCallback(async (transmisionId: string) => {
-    setCargandoPdfId(transmisionId);
-    try {
-      const resultado = await obtenerFormularioDeclaracionTributariaActionTR(transmisionId);
-      if (!resultado.ok) {
-        toast.error(resultado.mensaje);
-        return;
+  const abrirFormulario = useCallback(
+    async (transmisionId: string, tipoBien: "INMUEBLE" | "MUEBLE" | null) => {
+      setCargandoPdfId(transmisionId);
+      try {
+        const resultado = await obtenerFormularioDeclaracionTributariaActionTR(transmisionId);
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          return;
+        }
+        setHtmlFormulario(resultado.html);
+        setTipoBienFormulario(tipoBien);
+        setPapelFormulario("oficio");
+        setFormularioAbierto(true);
+      } catch {
+        toast.error("No se pudo generar el formulario. Intente nuevamente.");
+      } finally {
+        setCargandoPdfId(null);
       }
-      setHtmlFormulario(resultado.html);
-      setFormularioAbierto(true);
-    } catch {
-      toast.error("No se pudo generar el formulario. Intente nuevamente.");
-    } finally {
-      setCargandoPdfId(null);
-    }
-  }, [toast]);
+    },
+    [toast],
+  );
 
   const columnas = useMemo<GridColDef<Transmision>[]>(
     () => [
@@ -363,7 +372,7 @@ export function TablaTransmisiones() {
                     size="small"
                     aria-label={`Generar formulario PDF del trámite ${row.nro_tramite ?? ""}`}
                     disabled={cargandoPdfId === row.id}
-                    onClick={() => void abrirFormulario(row.id)}
+                    onClick={() => void abrirFormulario(row.id, tipoBienDe(row))}
                     color="error"
                   >
                     {cargandoPdfId === row.id ? (
@@ -503,7 +512,11 @@ export function TablaTransmisiones() {
         maxWidth="xl"
       >
         <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          Formulario de declaración jurada
+          {tipoBienFormulario === "INMUEBLE"
+            ? "Formulario 01 · Declaración jurada"
+            : tipoBienFormulario === "MUEBLE"
+              ? "Formulario 02 · Declaración jurada"
+              : "Formulario de declaración jurada"}
           <IconButton aria-label="Cerrar formulario" onClick={() => setFormularioAbierto(false)} size="small">
             <CloseOutlinedIcon />
           </IconButton>
@@ -516,7 +529,34 @@ export function TablaTransmisiones() {
             style={{ width: "100%", height: "100%", border: 0 }}
           />
         </DialogContent>
-        <DialogActions sx={{ px: 3, py: 1.5 }}>
+        <DialogActions sx={{ px: 3, py: 1.5, gap: 1 }}>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={papelFormulario === "carta"}
+onChange={(_, checked) => {
+  const nuevo = checked ? "carta" : "oficio";
+  setPapelFormulario(nuevo);
+  const doc = iframeFormulario.current?.contentDocument;
+  if (doc) {
+    const style = doc.getElementById("page-size") as HTMLStyleElement | null;
+    if (style) {
+      const size = nuevo === "carta" ? "279.4mm 215.9mm" : "330mm 216mm";
+      style.textContent = `@page{size:${size};margin:0}`;
+    }
+  }
+}}
+                color="primary"
+              />
+            }
+            label={
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {papelFormulario === "carta" ? "Carta horizontal" : "Oficio horizontal"}
+              </Typography>
+            }
+            sx={{ mr: 2 }}
+          />
+          <Box sx={{ flex: 1 }} />
           <Button onClick={() => setFormularioAbierto(false)} startIcon={<CloseOutlinedIcon />} sx={{ textTransform: "none" }}>
             Cerrar
           </Button>
@@ -526,7 +566,11 @@ export function TablaTransmisiones() {
             startIcon={<PrintOutlinedIcon />}
             sx={{ textTransform: "none", fontWeight: 700 }}
           >
-            Imprimir / Guardar PDF
+            {tipoBienFormulario === "INMUEBLE"
+              ? "Imprimir Formulario 01"
+              : tipoBienFormulario === "MUEBLE"
+                ? "Imprimir Formulario 02"
+                : "Imprimir / Guardar PDF"}
           </Button>
         </DialogActions>
       </Dialog>

@@ -28,14 +28,7 @@ import {
   listarMueblesAction,
 } from "../acciones";
 
-const TIPOS_BIEN = [
-  "VEHICULO",
-  "MAQUINARIA",
-  "EQUIPO",
-  "ELECTRODOMESTICO",
-  "MOBILIARIO",
-  "OTRO",
-];
+const TIPOS_BIEN = ["MOTONAVE", "AERONAVE", "VEHICULO", "OTROS"];
 
 export function TablaMuebles() {
   const { puede } = useSession();

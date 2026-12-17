@@ -2,6 +2,8 @@
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Permite que los equipos de la LAN usen el servidor de desarrollo y su HMR.
+  allowedDevOrigins: ["192.168.189.232"],
   experimental: {
     agentFeedback: true,
     serverActions: { bodySizeLimit: '12mb' },

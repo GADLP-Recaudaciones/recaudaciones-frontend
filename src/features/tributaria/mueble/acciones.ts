@@ -49,6 +49,8 @@ function construirDto(valores: Record<string, ValorFormulario>): MuebleDto {
     potencia_motor: texto(valores.potencia_motor) || null,
     cilindrada: texto(valores.cilindrada) || null,
     procedencia: texto(valores.procedencia) || null,
+    tipo_casco: texto(valores.tipo_casco) || null,
+    tipo_vehiculo: texto(valores.tipo_vehiculo) || null,
   };
 }
 

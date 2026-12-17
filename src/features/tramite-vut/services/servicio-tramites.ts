@@ -76,22 +76,6 @@ export function obtenerAtencionVut(
   );
 }
 
-export interface NuevaLiquidacionDisponibles {
-  tramite_id: string;
-  puede_nueva_liquidacion: boolean;
-  disponibles: number;
-}
-
-export function obtenerDisponiblesNuevaLiquidacion(
-  token: string,
-  tramiteId: string,
-) {
-  return solicitar<NuevaLiquidacionDisponibles>(
-    `/tramite-vut/ingresos/${encodeURIComponent(tramiteId)}/nueva-liquidacion/disponibles`,
-    { token },
-  );
-}
-
 export function crearNuevaLiquidacionVut(
   token: string,
   tramiteId: string,
@@ -261,6 +245,21 @@ export interface TramiteEdicionResponse {
 export function obtenerTramiteParaEdicion(token: string, tramiteId: string) {
   return solicitar<TramiteEdicionResponse>(
     `/tramites/${encodeURIComponent(tramiteId)}/edicion`,
+    { token },
+  );
+}
+export interface NuevaLiquidacionDisponibles {
+  tramite_id: string;
+  puede_nueva_liquidacion: boolean;
+  disponibles: number;
+}
+
+export function obtenerDisponiblesNuevaLiquidacion(
+  token: string,
+  tramiteId: string,
+) {
+  return solicitar<NuevaLiquidacionDisponibles>(
+    `/tramite-vut/ingresos/${encodeURIComponent(tramiteId)}/nueva-liquidacion/disponibles`,
     { token },
   );
 }

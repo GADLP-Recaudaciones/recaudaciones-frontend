@@ -15,6 +15,8 @@ export interface Mueble {
   potencia_motor: string | null;
   cilindrada: string | null;
   procedencia: string | null;
+  tipo_casco: string | null;
+  tipo_vehiculo: string | null;
   estado: string;
   responsable_creacion: string | null;
   responsable_actualizacion: string | null;
@@ -36,4 +38,6 @@ export interface MuebleDto {
   potencia_motor?: string | null;
   cilindrada?: string | null;
   procedencia?: string | null;
+  tipo_casco?: string | null;
+  tipo_vehiculo?: string | null;
 }

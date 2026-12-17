@@ -42,7 +42,7 @@ export interface InmuebleFormProps {
 const UNIDADES_MEDIDA = ["METROS", "HECTAREAS", "YARDAS"] as const;
 type UnidadMedida = (typeof UNIDADES_MEDIDA)[number];
 
-const TIPOS_INMUEBLE = ["TERRENO", "CASA", "DEPARTAMENTO"] as const;
+const TIPOS_INMUEBLE = ["TERRENO", "CASA", "DEPARTAMENTO", "OTROS"] as const;
 
 const AMBITOS = ["URBANO", "RURAL"] as const;
 

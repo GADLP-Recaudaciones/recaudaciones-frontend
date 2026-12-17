@@ -92,14 +92,8 @@ export function MuebleForm({
           potencia_motor: fila.potencia_motor ?? "",
           cilindrada: fila.cilindrada ?? "",
           procedencia: fila.procedencia ?? "",
-          tipo_casco:
-            typeof fila.detalle?.tipo_casco === "string"
-              ? fila.detalle.tipo_casco
-              : "",
-          tipo_vehiculo:
-            typeof fila.detalle?.tipo_vehiculo === "string"
-              ? fila.detalle.tipo_vehiculo
-              : "",
+          tipo_casco: fila.tipo_casco ?? "",
+          tipo_vehiculo: fila.tipo_vehiculo ?? "",
         }
       : VACIO,
   );
@@ -151,8 +145,6 @@ export function MuebleForm({
         onSubmit={async (e) => {
           e.preventDefault();
 
-          // tipo_casco (MOTONAVE) y tipo_vehiculo (VEHICULO) no son columnas
-          // de la tabla `mueble`; se guardan dentro de `detalle` (jsonb).
           const detalleTexto = String(valores.detalle ?? "").trim();
           let detalle: Record<string, unknown> = {};
           if (detalleTexto) {
@@ -166,18 +158,10 @@ export function MuebleForm({
                 detalle = parseado as Record<string, unknown>;
               }
             } catch {
-              // Si el JSON es inválido, el schema lo reportará al validar.
               detalle = {};
             }
           }
-          const tipoCasco = String(valores.tipo_casco ?? "").trim();
-          const tipoVehiculo = String(valores.tipo_vehiculo ?? "").trim();
-          if (tipoCasco) detalle.tipo_casco = tipoCasco;
-          if (tipoVehiculo) detalle.tipo_vehiculo = tipoVehiculo;
 
-          // Para OTROS solo se guardan numero_mueble, tipo_bien y descripcion.
-          // El resto de campos se envían vacíos para no arrastrar valores
-          // de un tipo anterior si el usuario cambió de tipo en el formulario.
           const valoresBase: Record<string, string | boolean> = esOtros
             ? {
                 numero_mueble: valores.numero_mueble,

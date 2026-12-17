@@ -241,7 +241,7 @@ async function ContenidoVerificacion({
               borderRadius: 2,
               border: "1px solid",
               borderColor: esFormulario01 ? "primary.main" : "secondary.main",
-              color: esFormulario01 ? "primary.main" : "secondary.main",
+              color: esFormulario01 ? "primary.main" : "secondary.dark",
               fontSize: 12,
               fontWeight: 600,
               lineHeight: 1.5,

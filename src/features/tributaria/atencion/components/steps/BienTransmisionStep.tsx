@@ -55,10 +55,10 @@ type Valores = Record<string, string | boolean>;
 const VERDE_BG = "rgba(46, 125, 50, 0.08)";
 const VERDE_BORDE = "success.main";
 
-const UNIDADES_MEDIDA = ["M2", "HECTAREAS", "YARDAS"] as const;
+const UNIDADES_MEDIDA = ["METROS", "HECTAREAS", "YARDAS"] as const;
 type UnidadMedida = (typeof UNIDADES_MEDIDA)[number];
 
-const TIPOS_INMUEBLE = ["TERRENO", "CASA", "DEPARTAMENTO"] as const;
+const TIPOS_INMUEBLE = ["TERRENO", "CASA", "DEPARTAMENTO", "OTROS"] as const;
 
 const AMBITOS_INMUEBLE = ["URBANO", "RURAL"] as const;
 
@@ -68,7 +68,7 @@ function normalizarUnidadMedida(
   if (valor && (UNIDADES_MEDIDA as readonly string[]).includes(valor)) {
     return valor as UnidadMedida;
   }
-  return "M2";
+  return "METROS";
 }
 
 function fechaHoyLocal(): string {
@@ -119,6 +119,8 @@ function valoresMueble(transmision: Transmision): Valores {
     potencia_motor: mueble?.potencia_motor ?? "",
     cilindrada: mueble?.cilindrada ?? "",
     procedencia: mueble?.procedencia ?? "",
+    tipo_casco: mueble?.tipo_casco ?? "",
+    tipo_vehiculo: mueble?.tipo_vehiculo ?? "",
   };
 }
 
@@ -611,6 +613,8 @@ export function BienTransmisionStep({
             potencia_motor: registro.potencia_motor ?? "",
             cilindrada: registro.cilindrada ?? "",
             procedencia: registro.procedencia ?? "",
+            tipo_casco: registro.tipo_casco ?? "",
+            tipo_vehiculo: registro.tipo_vehiculo ?? "",
           },
         }));
       } else {
@@ -664,10 +668,6 @@ export function BienTransmisionStep({
         detalle = {};
       }
     }
-    const tipoCasco = String(valoresMueble.tipo_casco ?? "").trim();
-    const tipoVehiculo = String(valoresMueble.tipo_vehiculo ?? "").trim();
-    if (tipoCasco) detalle.tipo_casco = tipoCasco;
-    if (tipoVehiculo) detalle.tipo_vehiculo = tipoVehiculo;
     return Object.keys(detalle).length ? JSON.stringify(detalle) : "";
   }
 

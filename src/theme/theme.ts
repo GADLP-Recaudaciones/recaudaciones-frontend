@@ -141,7 +141,19 @@ export const theme = createTheme({
         root: { borderColor: surfaces.border, fontVariantNumeric: "tabular-nums" },
       },
     },
-    MuiChip: { defaultProps: { size: "small" } },
+    MuiChip: {
+      defaultProps: { size: "small" },
+      styleOverrides: {
+        // El dorado se mantiene en el borde; el texto usa una variante más
+        // oscura para cumplir contraste AA en etiquetas pequeñas.
+        colorSecondary: {
+          "&.MuiChip-outlined": {
+            color: brand.accentDark,
+            borderColor: brand.accent,
+          },
+        },
+      },
+    },
     MuiDialog: {
       styleOverrides: {
         paper: {

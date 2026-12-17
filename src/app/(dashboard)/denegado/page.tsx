@@ -1,7 +1,12 @@
+import type { Metadata } from "next";
 import { Box, Button, Paper, Typography } from "@mui/material";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { RUTAS } from "@/features/seguridad/comun/constantes";
 import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
+
+export const metadata: Metadata = {
+  title: "Acceso denegado",
+};
 
 /**
  * Módulo: Seguridad / Autorización

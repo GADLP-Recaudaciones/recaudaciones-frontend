@@ -160,7 +160,7 @@ export function DetalleArancel({ datos }: Props) {
           p: 3,
           border: "1px solid",
           borderColor: "divider",
-          borderRadius: 3,
+          borderRadius: 2,
         }}
       >
         <Box

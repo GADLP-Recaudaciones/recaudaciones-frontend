@@ -4,6 +4,7 @@ import { ReactNode, useMemo } from "react";
 import {
   DataGrid,
   GridColDef,
+  GridOverlay,
   GridPaginationModel,
   GridSortModel,
   GridValidRowModel,
@@ -16,14 +17,18 @@ import {
   IconButton,
   LinearProgress,
   Paper,
+  Stack,
   TextField,
   Tooltip,
+  Typography,
 } from "@mui/material";
+import { esES as dataGridEsES } from "@mui/x-data-grid/locales";
 import SearchIcon from "@mui/icons-material/Search";
 import AddIcon from "@mui/icons-material/Add";
 import RefreshOutlinedIcon from "@mui/icons-material/RefreshOutlined";
 
 import type { PaginationMeta } from "@/types/types";
+import { shape } from "@/theme/tokens";
 
 interface Props<T extends GridValidRowModel & { id: string }> {
   rows: T[];
@@ -58,6 +63,15 @@ interface Props<T extends GridValidRowModel & { id: string }> {
   density?: "compact" | "standard" | "comfortable";
   disableRowSelectionOnClick?: boolean;
   onRowClick?: (parametros: GridRowParams<T>) => void;
+
+  /** Nombre accesible de la tabla. */
+  ariaLabel?: string;
+  /** Modelo de visibilidad para ocultar columnas secundarias en pantallas chicas. */
+  columnVisibilityModel?: Record<string, boolean>;
+  /** Texto para el estado sin filas; si hay filtros activos se usa uno específico. */
+  emptyMessage?: string;
+  /** Indica que la ausencia de filas puede deberse a filtros aplicados. */
+  filtersActive?: boolean;
 }
 
 export function DataTable<T extends GridValidRowModel & { id: string }>({
@@ -82,6 +96,10 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
   density = "standard",
   disableRowSelectionOnClick = true,
   onRowClick,
+  ariaLabel,
+  columnVisibilityModel,
+  emptyMessage,
+  filtersActive = false,
 }: Props<T>) {
   const isServer = paginationMode === "server";
 
@@ -106,6 +124,32 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
     !!onCreate ||
     !!onRefresh;
 
+  const hayFiltrosActivos = filtersActive || Boolean(search.trim());
+  const textoVacio =
+    emptyMessage ??
+    (hayFiltrosActivos
+      ? "No se encontraron registros con los filtros actuales."
+      : "No hay registros para mostrar.");
+
+  const noRowsOverlay = () => (
+    <GridOverlay>
+      <Stack spacing={1} sx={{ alignItems: "center", py: 2, px: 1 }}>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ textAlign: "center" }}
+        >
+          {textoVacio}
+        </Typography>
+        {hayFiltrosActivos && onRefresh ? (
+          <Button size="small" variant="outlined" onClick={onRefresh}>
+            Limpiar filtros
+          </Button>
+        ) : null}
+      </Stack>
+    </GridOverlay>
+  );
+
   // Buscador
   const searchField = !hideSearch ? (
     <TextField
@@ -120,20 +164,20 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
         minWidth: 0,
 
         "& .MuiOutlinedInput-root": {
-          borderRadius: 2.5,
-          backgroundColor: "#fff",
-          height: 42,
+          borderRadius: `${shape.radiusSm}px`,
+          backgroundColor: "background.paper",
+          height: 40,
 
           "& fieldset": {
-            borderColor: "#dbe3eb",
+            borderColor: "divider",
           },
 
           "&:hover fieldset": {
-            borderColor: "#9aabbc",
+            borderColor: "primary.main",
           },
 
           "&.Mui-focused fieldset": {
-            borderColor: "#1b5d73",
+            borderColor: "primary.main",
           },
         },
       }}
@@ -141,10 +185,11 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
         input: {
           startAdornment: (
             <InputAdornment position="start">
-              <SearchIcon fontSize="small" sx={{ color: "#64748b" }} />
+              <SearchIcon fontSize="small" color="action" />
             </InputAdornment>
           ),
         },
+        htmlInput: { "aria-label": searchPlaceholder },
       }}
     />
   ) : null;
@@ -156,20 +201,20 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
       startIcon={<AddIcon />}
       onClick={onCreate}
       sx={{
-        height: 42,
+        height: 40,
         px: 2.5,
-        borderRadius: 2,
+        borderRadius: `${shape.radiusSm}px`,
         whiteSpace: "nowrap",
         width: "auto",
-        minWidth: 176,
+        minWidth: { xs: "100%", sm: 132 },
         fontWeight: 700,
         flex: "0 0 auto",
         boxShadow: "none",
-        background: "linear-gradient(135deg, #0f3d4f 0%, #1b5d73 100%)",
+        backgroundColor: "primary.main",
 
         "&:hover": {
-          background: "linear-gradient(135deg, #0d3445 0%, #164d61 100%)",
-          boxShadow: "0 4px 12px rgba(15,61,79,0.15)",
+          backgroundColor: "primary.dark",
+          boxShadow: "0 3px 10px rgba(15, 58, 81, 0.18)",
         },
       }}
     >
@@ -182,11 +227,10 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
       variant="outlined"
       sx={{
         p: { xs: 1, md: 1.5 },
-        borderRadius: 3,
+        borderRadius: `${shape.radius}px`,
         borderColor: "divider",
-        boxShadow: "0 8px 30px rgba(15, 23, 42, 0.04)",
-        background:
-          "linear-gradient(180deg, rgba(255,255,255,0.98), rgba(248,250,252,0.96))",
+        boxShadow: "0 2px 10px rgba(16, 42, 56, 0.04)",
+        bgcolor: "background.paper",
         minWidth: 0,
         width: "100%",
         overflow: "hidden",
@@ -311,16 +355,16 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
           )}
 
           {onRefresh && (
-            <Tooltip title="Limpiar búsqueda y mostrar todos los registros">
+            <Tooltip title="Restablecer filtros y actualizar el listado">
               <IconButton
-                aria-label="Limpiar búsqueda y actualizar listado"
+                aria-label="Restablecer filtros y actualizar listado"
                 onClick={onRefresh}
                 sx={{
-                  width: 42,
-                  height: 42,
+                  width: 40,
+                  height: 40,
                   border: "1px solid",
                   borderColor: "divider",
-                  borderRadius: 2,
+                  borderRadius: `${shape.radiusSm}px`,
                   color: "text.secondary",
                   flex: "0 0 auto",
                 }}
@@ -350,17 +394,21 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
         sortingMode={paginationMode}
         pageSizeOptions={[10, 20, 50, 100]}
         density={density}
+        aria-label={ariaLabel}
+        columnVisibilityModel={columnVisibilityModel}
+        slots={{ noRowsOverlay }}
+        localeText={dataGridEsES.components.MuiDataGrid.defaultProps.localeText}
         disableRowSelectionOnClick={disableRowSelectionOnClick}
         autoHeight
         sx={{
           border: "none",
           minHeight,
-          borderRadius: 2,
-          backgroundColor: "rgba(255,255,255,0.72)",
+          borderRadius: `${shape.radiusSm}px`,
+          backgroundColor: "background.paper",
 
           "& .MuiDataGrid-columnHeaders": {
-            borderRadius: 2,
-            backgroundColor: "rgba(238, 242, 246, 0.9)",
+            borderRadius: `${shape.radiusSm}px`,
+            backgroundColor: "grey.50",
             borderBottom: "1px solid",
             borderColor: "divider",
           },
@@ -375,13 +423,21 @@ export function DataTable<T extends GridValidRowModel & { id: string }>({
           },
 
           "& .MuiDataGrid-row:hover": {
-            backgroundColor: "rgba(15, 61, 79, 0.02)",
+            backgroundColor: "action.hover",
+          },
+
+          "& .MuiDataGrid-row.Mui-selected": {
+            backgroundColor: "action.selected",
+          },
+
+          "& .MuiDataGrid-row.Mui-selected:hover": {
+            backgroundColor: "action.selected",
           },
 
           "& .MuiDataGrid-footerContainer": {
             borderTop: "1px solid",
             borderColor: "divider",
-            backgroundColor: "rgba(248,250,252,0.8)",
+            backgroundColor: "grey.50",
           },
         }}
         {...serverProps}

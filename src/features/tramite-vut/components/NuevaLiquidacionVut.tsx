@@ -131,7 +131,7 @@ export function NuevaLiquidacionVut({
             color="text.secondary"
             sx={{
               display: "block",
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 700,
               textTransform: "uppercase",
               letterSpacing: 0.4,

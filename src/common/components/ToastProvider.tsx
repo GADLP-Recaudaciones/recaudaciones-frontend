@@ -1,7 +1,15 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { Alert, AlertColor, Snackbar } from "@mui/material";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { Alert, AlertColor, Box } from "@mui/material";
 
 interface Toast {
   id: number;
@@ -19,46 +27,108 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-/** Proveedor global de toasts (MUI Snackbar + Alert). */
+/** Los errores permanecen más tiempo para que puedan leerse completos. */
+const DURACION_POR_SEVERIDAD: Record<AlertColor, number> = {
+  success: 3500,
+  info: 4500,
+  warning: 6000,
+  error: 8000,
+};
+
+/** Proveedor global de avisos, apilados en una sola región. */
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const temporizadores = useRef<Map<number, number>>(new Map());
 
-  const push = useCallback((t: Omit<Toast, "id">) => {
-    setToasts((prev) => [...prev, { ...t, id: Date.now() + Math.random() }]);
+  const close = useCallback((id: number) => {
+    const temporizador = temporizadores.current.get(id);
+    if (temporizador !== undefined) {
+      window.clearTimeout(temporizador);
+      temporizadores.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
-  const close = (id: number) =>
-    setToasts((prev) => prev.filter((t) => t.id !== id));
+  const push = useCallback(
+    (toast: Omit<Toast, "id">) => {
+      const id = Date.now() + Math.random();
+      setToasts((prev) => [...prev, { ...toast, id }]);
+      const temporizador = window.setTimeout(
+        () => close(id),
+        DURACION_POR_SEVERIDAD[toast.severity],
+      );
+      temporizadores.current.set(id, temporizador);
+    },
+    [close],
+  );
 
-  const value = useMemo<ToastContextValue>(() => ({
-    success: (m, d) => push({ message: m, description: d, severity: "success" }),
-    error:   (m, d) => push({ message: m, description: d, severity: "error" }),
-    info:    (m, d) => push({ message: m, description: d, severity: "info" }),
-    warning: (m, d) => push({ message: m, description: d, severity: "warning" }),
-  }), [push]);
+  useEffect(() => {
+    const actuales = temporizadores.current;
+    return () => {
+      actuales.forEach((temporizador) => window.clearTimeout(temporizador));
+      actuales.clear();
+    };
+  }, []);
+
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      success: (m, d) => push({ message: m, description: d, severity: "success" }),
+      error: (m, d) => push({ message: m, description: d, severity: "error" }),
+      info: (m, d) => push({ message: m, description: d, severity: "info" }),
+      warning: (m, d) => push({ message: m, description: d, severity: "warning" }),
+    }),
+    [push],
+  );
 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {toasts.map((t) => (
-        <Snackbar
-          key={t.id}
-          open
-          autoHideDuration={4500}
-          onClose={() => close(t.id)}
-          anchorOrigin={{ vertical: "top", horizontal: "right" }}
-        >
+      <Box
+        role="region"
+        aria-label="Notificaciones"
+        sx={{
+          position: "fixed",
+          top: { xs: 12, sm: 16 },
+          right: { xs: 12, sm: 16 },
+          left: { xs: 12, sm: "auto" },
+          zIndex: (theme) => theme.zIndex.snackbar,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: { xs: "stretch", sm: "flex-end" },
+          gap: 1,
+          width: { xs: "auto", sm: 420 },
+          maxWidth: "calc(100vw - 24px)",
+          pointerEvents: "none",
+        }}
+      >
+        {toasts.map((toast) => (
           <Alert
-            severity={t.severity}
+            key={toast.id}
+            severity={toast.severity}
             variant="filled"
-            onClose={() => close(t.id)}
-            sx={{ width: "100%", maxWidth: 420 }}
+            role={
+              toast.severity === "error" || toast.severity === "warning"
+                ? "alert"
+                : "status"
+            }
+            closeText="Cerrar"
+            onClose={() => close(toast.id)}
+            sx={{
+              width: "100%",
+              alignItems: "flex-start",
+              pointerEvents: "auto",
+              boxShadow: 3,
+            }}
           >
-            <strong>{t.message}</strong>
-            {t.description ? <div style={{ marginTop: 4 }}>{t.description}</div> : null}
+            <strong>{toast.message}</strong>
+            {toast.description ? (
+              <Box component="span" sx={{ display: "block", mt: 0.5 }}>
+                {toast.description}
+              </Box>
+            ) : null}
           </Alert>
-        </Snackbar>
-      ))}
+        ))}
+      </Box>
     </ToastContext.Provider>
   );
 }

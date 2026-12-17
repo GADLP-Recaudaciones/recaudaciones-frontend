@@ -27,11 +27,13 @@ export function SectionCard({
 }: Props) {
   return (
     <Card
+      component="section"
       variant="outlined"
       sx={{
         borderColor: surfaces.border,
         boxShadow: elevation.card,
-        p: { xs: 2, md: 2.5 },
+        p: { xs: 1.75, sm: 2, md: 2.5 },
+        borderRadius: 2,
         ...sx,
       }}
       {...resto}
@@ -48,7 +50,12 @@ export function SectionCard({
         >
           <Box>
             {titulo ? (
-              <Typography variant="subtitle1" color="text.primary">
+              <Typography
+                component="h2"
+                variant="subtitle1"
+                color="text.primary"
+                sx={{ fontWeight: 750 }}
+              >
                 {titulo}
               </Typography>
             ) : null}

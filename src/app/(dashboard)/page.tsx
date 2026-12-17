@@ -1,4 +1,4 @@
-import { Alert } from "@mui/material";
+import { Alert, Box, Stack, Typography } from "@mui/material";
 import {
   AccountBalanceOutlined,
   DashboardOutlined,
@@ -7,10 +7,17 @@ import {
   ViewModuleOutlined,
 } from "@mui/icons-material";
 import { DashboardCardGrid } from "@/common/components/DashboardCardGrid";
+import LinkButton from "@/common/components/LinkButton";
 import { PageHeader } from "@/common/components/PageHeader";
 import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
-import { nombreCompleto } from "@/features/seguridad/auth/contexto";
-import { esModuloDeMenu } from "@/features/seguridad/comun/constantes";
+import {
+  nombreCompleto,
+  puedePermiso,
+} from "@/features/seguridad/auth/contexto";
+import {
+  esModuloDeMenu,
+  PERMISOS,
+} from "@/features/seguridad/comun/constantes";
 
 /**
  * Módulo: Seguridad / Inicio
@@ -152,12 +159,69 @@ export default async function Home() {
       : []),
   ];
 
+  const codigosAtencionArancel = new Set([
+    "TRAMITES_ARANCELES",
+    "TRAMITESVUT",
+    "TRAMITE_VUT",
+  ]);
+  const tieneAtencionArancel = modulosVisibles.some((modulo) =>
+    codigosAtencionArancel.has(modulo.codigo.trim().toUpperCase()),
+  );
+  const tieneModuloTramites = modulosVisibles.some(
+    (modulo) => modulo.codigo.trim().toUpperCase() === "TRAMITES",
+  );
+  const accesosRapidos: { href: string; label: string }[] = [
+    ...(tieneAtencionArancel
+      ? [{ href: "/tramite-aranceles/atencion", label: "Iniciar atención" }]
+      : []),
+    ...(tieneModuloTramites && puedePermiso(contexto, PERMISOS.pagoVer)
+      ? [{ href: "/tramites/pagos", label: "Consultar pagos" }]
+      : []),
+    ...(puedePermiso(contexto, PERMISOS.transmisionVer)
+      ? [{ href: "/tributaria/transmision", label: "Transmisiones" }]
+      : []),
+    ...(tieneAtencionArancel &&
+    puedePermiso(contexto, PERMISOS.tramiteArancelTramiteVer)
+      ? [{ href: "/tramite-aranceles/reportes", label: "Reportes" }]
+      : []),
+  ];
+
   return (
     <>
       <PageHeader
         title={`Hola, ${nombreCompleto(contexto.usuario)}`}
-        subtitle="Estos son los módulos habilitados para tu perfil."
+        subtitle="Accesos y módulos habilitados para tu perfil."
+        documentTitle="Inicio"
       />
+
+      {accesosRapidos.length > 0 ? (
+        <Box sx={{ mb: 3 }}>
+          <Typography
+            variant="subtitle2"
+            color="text.secondary"
+            sx={{ mb: 1 }}
+          >
+            Accesos frecuentes
+          </Typography>
+          <Stack
+            direction="row"
+            spacing={1}
+            useFlexGap
+            sx={{ flexWrap: "wrap" }}
+          >
+            {accesosRapidos.map((acceso) => (
+              <LinkButton
+                key={acceso.href}
+                href={acceso.href}
+                variant="outlined"
+                sx={{ minHeight: { xs: 44, sm: 40 } }}
+              >
+                {acceso.label}
+              </LinkButton>
+            ))}
+          </Stack>
+        </Box>
+      ) : null}
 
       {tarjetas.length === 0 ? (
         <Alert severity="info">

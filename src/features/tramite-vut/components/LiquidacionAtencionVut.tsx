@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -198,9 +199,11 @@ export function LiquidacionAtencionVut({
   }, [atencion.servicio.id, liquidacion, toast]);
 
   /* ─────────── Derivados (intacto) ─────────── */
-  const puedeGenerar = atencion.requisitos.length > 0 && atencion.requisitos.every(
-    (requisito) => requisito.estado_revision === "VERIFICADO",
-  );
+  const puedeGenerar =
+    atencion.requisitos.length > 0 &&
+    atencion.requisitos.every(
+      (requisito) => requisito.estado_revision === "VERIFICADO",
+    );
   const conceptoActual = atencion.servicio;
   const total = useMemo(
     () =>
@@ -246,6 +249,44 @@ export function LiquidacionAtencionVut({
   });
   const mostrarColumnaMontoBase =
     hayConceptosCalculables || hayMontoBaseGuardado;
+  const requisitosPendientes = atencion.requisitos.filter(
+    (requisito) => requisito.estado_revision !== "VERIFICADO",
+  ).length;
+  const bloqueosLiquidacion: string[] = [];
+  if (!liquidacion) {
+    if (!puedeGenerar) {
+      bloqueosLiquidacion.push(
+        atencion.requisitos.length === 0
+          ? "El trámite no tiene requisitos registrados."
+          : `Quedan ${requisitosPendientes} requisito(s) por verificar.`,
+      );
+    }
+    if (!lineas.length) {
+      bloqueosLiquidacion.push(
+        "Agregue al menos un concepto a la liquidación.",
+      );
+    }
+    if (!conceptos.length) {
+      bloqueosLiquidacion.push(
+        "El arancel no tiene conceptos con tarifa vigente para agregar.",
+      );
+    }
+    if (faltanConfiguraciones) {
+      bloqueosLiquidacion.push(
+        "Espere la verificación de la configuración de cálculo.",
+      );
+    }
+    if (faltaCalcular) {
+      bloqueosLiquidacion.push(
+        "Calcule el importe de los aranceles que lo requieren.",
+      );
+    }
+    if (faltanCertificados) {
+      bloqueosLiquidacion.push(
+        "Anote el número de certificado de cada concepto agregado.",
+      );
+    }
+  }
 
   /* ─────────── Handlers (intactos) ─────────── */
   async function agregarConcepto() {
@@ -600,7 +641,7 @@ export function LiquidacionAtencionVut({
               <Typography
                 variant="caption"
                 color="text.secondary"
-                sx={{ display: "block", fontSize: 11, fontWeight: 700 }}
+                sx={{ display: "block", fontSize: 12, fontWeight: 700 }}
               >
                 ARANCEL GENERAL
               </Typography>
@@ -612,7 +653,7 @@ export function LiquidacionAtencionVut({
               <Typography
                 variant="caption"
                 color="text.secondary"
-                sx={{ display: "block", fontSize: 11, fontWeight: 700 }}
+                sx={{ display: "block", fontSize: 12, fontWeight: 700 }}
               >
                 ARANCEL DETALLADO
               </Typography>
@@ -625,7 +666,7 @@ export function LiquidacionAtencionVut({
               <Typography
                 variant="caption"
                 color="text.secondary"
-                sx={{ display: "block", fontSize: 11, fontWeight: 700 }}
+                sx={{ display: "block", fontSize: 12, fontWeight: 700 }}
               >
                 {configuracionServicio === "SI"
                   ? "CÁLCULO POR UNIDAD"
@@ -645,7 +686,7 @@ export function LiquidacionAtencionVut({
               <Typography
                 variant="caption"
                 color="text.secondary"
-                sx={{ display: "block", fontSize: 11, fontWeight: 700 }}
+                sx={{ display: "block", fontSize: 12, fontWeight: 700 }}
               >
                 FECHA DE RECEPCIÓN
               </Typography>
@@ -701,22 +742,36 @@ export function LiquidacionAtencionVut({
               {error}
             </Alert>
           ) : null}
-          {!puedeGenerar && !liquidacion ? (
-            <Alert severity="warning" sx={{ mb: 2 }}>
-              Antes de emitir la liquidación, todos los requisitos del trámite
-              deben estar verificados.
-            </Alert>
-          ) : null}
-          {!conceptos.length && !liquidacion ? (
-            <Alert severity="warning" sx={{ mb: 2 }}>
-              El arancel seleccionado en la solicitud no tiene aranceles hijos
-              tipo VALORES con tarifa vigente para agregar.
-            </Alert>
-          ) : null}
-          {intentoGenerar && faltanCertificados && !liquidacion ? (
-            <Alert severity="warning" sx={{ mb: 2 }}>
-              Falta anotar el número de certificado en uno o más conceptos
-              agregados.
+          {bloqueosLiquidacion.length > 0 ? (
+            <Alert
+              severity="warning"
+              id="bloqueos-liquidacion"
+              sx={{ mb: 2, alignItems: "flex-start" }}
+            >
+              <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>
+                Para generar la liquidación todavía falta:
+              </Typography>
+              <Box component="ul" sx={{ m: 0, pl: 2.25 }}>
+                {bloqueosLiquidacion.map((bloqueo) => (
+                  <Typography
+                    component="li"
+                    variant="body2"
+                    key={bloqueo}
+                  >
+                    {bloqueo}
+                  </Typography>
+                ))}
+              </Box>
+              {!puedeGenerar ? (
+                <Button
+                  component={Link}
+                  href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}${consultaIngreso}`}
+                  size="small"
+                  sx={{ mt: 0.5, px: 0 }}
+                >
+                  Revisar requisitos en Documentos
+                </Button>
+              ) : null}
             </Alert>
           ) : null}
 
@@ -743,31 +798,134 @@ export function LiquidacionAtencionVut({
                   alignItems: "end",
                 }}
               >
-                <TextField
-                  select
+                <Autocomplete<ConceptoLiquidacionVut>
                   fullWidth
-                  size="small"
-                  label="Concepto"
-                  value={arancelSeleccionado}
-                  onChange={(event) =>
-                    setArancelSeleccionado(event.target.value)
+                  options={conceptos}
+                  value={
+                    conceptos.find(
+                      (concepto) =>
+                        concepto.arancel_detalle_id === arancelSeleccionado,
+                    ) ?? null
                   }
-                >
-                  {conceptos.map((concepto) => (
-                    <MenuItem
+                  onChange={(_, nuevoConcepto) => {
+                    setArancelSeleccionado(
+                      nuevoConcepto?.arancel_detalle_id ?? "",
+                    );
+                  }}
+                  getOptionLabel={(concepto) =>
+                    `${concepto.nro_arancel} · ${concepto.descripcion}`
+                  }
+                  isOptionEqualToValue={(option, value) =>
+                    option.arancel_detalle_id === value.arancel_detalle_id
+                  }
+                  getOptionDisabled={(concepto) =>
+                    lineas.some(
+                      (linea) =>
+                        linea.arancel_detalle_id ===
+                        concepto.arancel_detalle_id,
+                    )
+                  }
+                  filterOptions={(opciones, { inputValue }) => {
+                    const busqueda = inputValue.trim().toLowerCase();
+
+                    if (!busqueda) return opciones;
+
+                    return opciones.filter((concepto) =>
+                      [
+                        concepto.nro_arancel,
+                        concepto.descripcion,
+                        concepto.arancel_general,
+                      ].some((campo) =>
+                        String(campo ?? "")
+                          .toLowerCase()
+                          .includes(busqueda),
+                      ),
+                    );
+                  }}
+                  noOptionsText="No se encontraron aranceles."
+                  slotProps={{
+                    listbox: {
+                      sx: {
+                        maxHeight: 320,
+                        overflowY: "auto",
+                        p: 0,
+                      },
+                    },
+                  }}
+                  renderOption={(props, concepto) => (
+                    <Box
+                      component="li"
+                      {...props}
                       key={concepto.arancel_detalle_id}
-                      value={concepto.arancel_detalle_id}
-                      disabled={lineas.some(
-                        (linea) =>
-                          linea.arancel_detalle_id ===
-                          concepto.arancel_detalle_id,
-                      )}
+                      sx={{
+                        py: 1.2,
+                        px: 1.5,
+                        borderBottom: "1px solid",
+                        borderColor: "divider",
+                        "&:last-child": {
+                          borderBottom: 0,
+                        },
+                      }}
                     >
-                      {concepto.nro_arancel} · {concepto.descripcion} · Bs{" "}
-                      {moneda(concepto.tarifa?.monto ?? 0)}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                      <Box sx={{ width: "100%", minWidth: 0 }}>
+                        <Box
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 1,
+                          }}
+                        >
+                          <Box
+                            component="span"
+                            sx={{
+                              fontSize: 14,
+                              fontWeight: 700,
+                              color: "primary.main",
+                            }}
+                          >
+                            {`N.º ${concepto.nro_arancel}`}
+                          </Box>
+                          <Chip
+                            size="small"
+                            label={`Bs ${moneda(concepto.tarifa?.monto ?? 0)}`}
+                            color="success"
+                            variant="outlined"
+                            sx={{ fontWeight: 700, flexShrink: 0 }}
+                          />
+                        </Box>
+
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            mt: 0.5,
+                            whiteSpace: "normal",
+                            lineHeight: 1.4,
+                          }}
+                        >
+                          {concepto.descripcion}
+                        </Typography>
+
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ display: "block", mt: 0.3 }}
+                        >
+                          {concepto.arancel_general}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  )}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      size="small"
+                      label="Buscar concepto o arancel"
+                      placeholder="Ej. 001, certificado, legalización..."
+                    />
+                  )}
+                />
+
                 <TextField
                   fullWidth
                   size="small"
@@ -1054,9 +1212,9 @@ export function LiquidacionAtencionVut({
               mt: 2,
               p: { xs: 1.5, sm: 2 },
               borderRadius: 2,
-              bgcolor: "primary.50",
+              bgcolor: "primary.light",
               border: "1px solid",
-              borderColor: "primary.200",
+              borderColor: "primary.main",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
@@ -1072,7 +1230,7 @@ export function LiquidacionAtencionVut({
                   textTransform: "uppercase",
                   fontWeight: 700,
                   letterSpacing: 0.4,
-                  fontSize: 11,
+                  fontSize: 12,
                 }}
               >
                 Total de la liquidación
@@ -1166,6 +1324,11 @@ export function LiquidacionAtencionVut({
                     !lineas.length ||
                     faltanConfiguraciones ||
                     faltaCalcular
+                  }
+                  aria-describedby={
+                    bloqueosLiquidacion.length > 0
+                      ? "bloqueos-liquidacion"
+                      : undefined
                   }
                   startIcon={<ReceiptLongOutlinedIcon />}
                   sx={{

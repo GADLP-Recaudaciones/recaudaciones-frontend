@@ -41,6 +41,7 @@ function construirDto(valores: Record<string, ValorFormulario>): InmuebleDto {
     tipo_inmueble: texto(valores.tipo_inmueble) || null,
     valor_catastral: texto(valores.valor_catastral) || null,
     unidad_medida: texto(valores.unidad_medida) || null,
+    ambito: texto(valores.ambito) || null,
     gestion_catastro: numero(valores.gestion_catastro),
   };
 }

@@ -62,6 +62,7 @@ function contenidoDelPaso(
   onParticipantesChange: (
     personas: Record<GrupoRol, ParticipanteAtencion[]>,
   ) => void,
+  onParticipantesValidosChange: (valido: boolean) => void,
   transmisionId: string,
   fechaIngreso: string,
   onFechaIngresoChange: (fecha: string) => void,
@@ -73,6 +74,8 @@ function contenidoDelPaso(
   onVolverDesdePago: () => void,
   tramiteFinalizado: boolean,
   onTramiteFinalizado: () => void,
+  tramiteExento: boolean,
+  onTramiteExento: () => void,
 ) {
   switch (idPaso) {
     case "solicitud":
@@ -100,6 +103,7 @@ function contenidoDelPaso(
           participantes={participantes}
           onChange={onParticipantesChange}
           transmisionId={transmisionId}
+          onValidChange={onParticipantesValidosChange}
         />
       );
     case "bien_servicios":
@@ -110,7 +114,12 @@ function contenidoDelPaso(
         />
       );
     case "liquidacion":
-      return <ValoracionStep transmisionId={transmisionId} />;
+      return (
+        <ValoracionStep
+          transmisionId={transmisionId}
+          onExencionFinalizada={onTramiteExento}
+        />
+      );
     case "pago":
       return (
         <PagoStep
@@ -124,6 +133,7 @@ function contenidoDelPaso(
         <FinalizacionStep
           transmisionId={transmisionId}
           pagoConfirmado={pagoConfirmado}
+          exenta={tramiteExento}
           finalizado={tramiteFinalizado}
           onFinalizado={onTramiteFinalizado}
         />
@@ -175,6 +185,7 @@ export function AtencionTributariaWizard({
   const [bienServiciosGuardado, setBienServiciosGuardado] = useState(false);
   const [pagoConfirmado, setPagoConfirmado] = useState(false);
   const [tramiteFinalizado, setTramiteFinalizado] = useState(false);
+  const [tramiteExento, setTramiteExento] = useState(false);
   const [subtiposTramite, setSubtiposTramite] = useState<
     SubtipoTramiteAtencion[]
   >([]);
@@ -184,6 +195,7 @@ export function AtencionTributariaWizard({
     ENAJENANTE: [],
     ADQUIRIENTE: [],
   });
+  const [participantesValidos, setParticipantesValidos] = useState(false);
   const { indice, paso, pasos, irA } = wizard;
   const actualizarPagoConfirmado = useCallback((confirmado: boolean) => {
     setPagoConfirmado(confirmado);
@@ -208,7 +220,9 @@ export function AtencionTributariaWizard({
       setBienServiciosGuardado(false);
       setPagoConfirmado(false);
       setTramiteFinalizado(false);
+      setTramiteExento(false);
       setParticipantes({ ENAJENANTE: [], ADQUIRIENTE: [] });
+      setParticipantesValidos(false);
       irA(0);
       return;
     }
@@ -217,6 +231,7 @@ export function AtencionTributariaWizard({
     setCargandoTransmision(true);
     setTransmisionCargada(false);
     setPagoConfirmado(false);
+    setTramiteExento(false);
     void obtenerTransmisionAction(id)
       .then((resultado) => {
         if (!vigente) return;
@@ -253,6 +268,13 @@ export function AtencionTributariaWizard({
                 (item) => item.id.toUpperCase() === estadoGuardado,
               );
         setTramiteFinalizado(estadoGuardado === "FINALIZADO");
+        void obtenerCalculoVigenteTributarioActionTR(id).then((resultadoCalculo) => {
+          if (vigente && resultadoCalculo.ok && resultadoCalculo.calculo) {
+            setTramiteExento(
+              resultadoCalculo.calculo.parametros_aplicados?.es_exencion === true,
+            );
+          }
+        });
         if (["FINALIZACION", "FINALIZADO"].includes(estadoGuardado)) {
           void obtenerPagoTributarioActionTR(actual.tramite_id).then(
             (resultadoPago) => {
@@ -290,6 +312,20 @@ export function AtencionTributariaWizard({
       indiceDestino === indice
     )
       return;
+
+    // Validación del paso de participantes: debe haber al menos una persona
+    // en cada grupo para poder avanzar.
+    if (
+      paso.id === "participantes" &&
+      indiceDestino > indice &&
+      (!participantes.ENAJENANTE.length || !participantes.ADQUIRIENTE.length)
+    ) {
+      setErrorProgreso(
+        "Debe agregar al menos una persona en Personas que transmiten y al menos una en Personas que reciben.",
+      );
+      return;
+    }
+
     let idAtencion = transmisionId;
     if (indice === 0 && indiceDestino === 1 && !idAtencion) {
       if (
@@ -393,7 +429,7 @@ export function AtencionTributariaWizard({
       return;
     }
     // Solo guardamos el progreso en el backend si estamos AVANZANDO.
-    // Si estamos retrocediendo (indiceDestino < indice), no guardamos 
+    // Si estamos retrocediendo (indiceDestino < indice), no guardamos
     // porque el backend no permite retroceder el estado del trámite.
     if (idAtencion && indiceDestino > indice) {
       setGuardandoProgreso(true);
@@ -417,7 +453,7 @@ export function AtencionTributariaWizard({
   const esUltimo = wizard.esUltimo;
 
   return (
-    <Box sx={{ maxWidth: 1200, mx: "auto", px: 0, py: 1 }}>
+    <Box sx={{ width: "100%", minWidth: 0, px: 0, py: 1 }}>
       {/* Stepper horizontal: se mantiene */}
       <Paper
         variant="outlined"
@@ -493,6 +529,7 @@ export function AtencionTributariaWizard({
             setSubtiposTramite,
             participantes,
             setParticipantes,
+            setParticipantesValidos,
             transmisionId,
             fechaIngreso,
             setFechaIngreso,
@@ -504,6 +541,12 @@ export function AtencionTributariaWizard({
             () => void navegarA(indice - 1),
             tramiteFinalizado,
             () => setTramiteFinalizado(true),
+            tramiteExento,
+            () => {
+              setTramiteExento(true);
+              setTramiteFinalizado(true);
+              irA(pasos.findIndex((item) => item.id === "finalizacion"));
+            },
           )}
 
           {/* Footer de navegación */}
@@ -551,7 +594,9 @@ export function AtencionTributariaWizard({
                   ? "Trámite finalizado. Puede ir al listado de transmisiones."
                   : indice === 0
                     ? "Complete la solicitud para continuar."
-                    : "Guarde o complete este paso para avanzar."}
+                    : paso.id === "participantes" && !participantesValidos
+                      ? "Debe agregar al menos una persona en cada grupo para continuar."
+                      : "Guarde o complete este paso para avanzar."}
               </Typography>
 
               {tramiteFinalizado ? (
@@ -573,7 +618,12 @@ export function AtencionTributariaWizard({
                 <Button
                   size="small"
                   variant="contained"
-                  disabled={esUltimo || ocupado || guardandoSolicitud}
+                  disabled={
+                    esUltimo ||
+                    ocupado ||
+                    guardandoSolicitud ||
+                    (paso.id === "participantes" && !participantesValidos)
+                  }
                   onClick={() => void navegarA(indice + 1)}
                   endIcon={
                     guardandoSolicitud ||

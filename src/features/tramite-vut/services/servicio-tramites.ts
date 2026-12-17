@@ -76,6 +76,22 @@ export function obtenerAtencionVut(
   );
 }
 
+export interface NuevaLiquidacionDisponibles {
+  tramite_id: string;
+  puede_nueva_liquidacion: boolean;
+  disponibles: number;
+}
+
+export function obtenerDisponiblesNuevaLiquidacion(
+  token: string,
+  tramiteId: string,
+) {
+  return solicitar<NuevaLiquidacionDisponibles>(
+    `/tramite-vut/ingresos/${encodeURIComponent(tramiteId)}/nueva-liquidacion/disponibles`,
+    { token },
+  );
+}
+
 export function crearNuevaLiquidacionVut(
   token: string,
   tramiteId: string,
@@ -164,6 +180,7 @@ export function generarLiquidacionVut(
     },
   );
 }
+
 export function obtenerAtencionesVut(token: string, tramiteId: string) {
   return solicitar<AtencionesVutResponse>(
     `/tramites/${encodeURIComponent(tramiteId)}/atenciones`,
@@ -207,7 +224,7 @@ export function actualizarTramiteCompleto(
       persona_juridica_id?: string | null;
     };
     representantes: string[];
-    titulares_adicionales: string[];
+    titulares_adicionales?: string[];
   },
 ) {
   return solicitar<Tramite>(
@@ -237,13 +254,28 @@ export interface TramiteEdicionResponse {
   fecha_ingreso: string;
   observaciones: string | null;
   titular: TramiteEdicionPersona | null;
-  titulares_adicionales?: TramiteEdicionPersona[];
+  titulares_adicionales: TramiteEdicionPersona[];
   representantes: TramiteEdicionPersona[];
 }
 
 export function obtenerTramiteParaEdicion(token: string, tramiteId: string) {
   return solicitar<TramiteEdicionResponse>(
     `/tramites/${encodeURIComponent(tramiteId)}/edicion`,
+    { token },
+  );
+}
+
+export function listarArancelesValores(token: string, busqueda?: string) {
+  const params = new URLSearchParams();
+
+  if (busqueda?.trim()) {
+    params.set("busqueda", busqueda.trim());
+  }
+
+  const query = params.toString();
+
+  return solicitar<{ detalles: ConceptoLiquidacionVut[] }>(
+    `/arancel-detalle/valores${query ? `?${query}` : ""}`,
     { token },
   );
 }

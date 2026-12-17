@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ChevronLeft from "@mui/icons-material/ChevronLeft";
@@ -54,10 +54,12 @@ import {
   cerrarSesionAction,
 } from "@/features/seguridad/auth/acciones";
 import { esModuloDeMenu } from "@/features/seguridad/comun/constantes";
+import { brand, layout } from "@/theme/tokens";
 
 const expandedWidth = 272;
 const collapsedWidth = 76;
 const headerHeight = 72;
+const SIDEBAR_STORAGE_KEY = "sigaf-recaudaciones:sidebar-colapsado";
 
 /** Icono asociado al código del módulo, con un valor por defecto. */
 function iconoDeModulo(codigo: string): React.ReactNode {
@@ -141,6 +143,35 @@ export function ApplicationShell({
   const [cambiandoRol, setCambiandoRol] = useState(false);
   const [errorCambioRol, setErrorCambioRol] = useState<string | null>(null);
   const drawerWidth = collapsed ? collapsedWidth : expandedWidth;
+  const sucursalNombre = sesion.usuario.sucursal?.nombre || "No asignada";
+  const ventanillaNombre =
+    sesion.usuario.ventanilla?.trim() || "No asignada";
+
+  function alternarSidebar() {
+    const siguiente = !collapsed;
+    setCollapsed(siguiente);
+    try {
+      window.localStorage.setItem(
+        SIDEBAR_STORAGE_KEY,
+        siguiente ? "1" : "0",
+      );
+    } catch {
+      // La preferencia visual no debe interrumpir el uso del sistema.
+    }
+  }
+
+  useEffect(() => {
+    try {
+      const guardado = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (guardado === "1") {
+        // La preferencia solo puede leerse después de montar el cliente.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setCollapsed(true);
+      }
+    } catch {
+      // Si el almacenamiento local no está disponible, se usa el estado inicial.
+    }
+  }, []);
   const cuentaAbierta = Boolean(cuentaAnchor);
   const rolActivoId =
     sesion.contexto.rol_activo_id ?? sesion.contexto.roles[0]?.id ?? "";
@@ -322,6 +353,7 @@ export function ApplicationShell({
             component={Link}
             href="/"
             selected={pathname === "/"}
+            aria-current={pathname === "/" ? "page" : undefined}
             onClick={() => setMobileOpen(false)}
             sx={itemBaseSx}
           >
@@ -367,6 +399,7 @@ export function ApplicationShell({
                     component={Link}
                     href={modulo.ruta}
                     selected={activo}
+                    aria-current={activo ? "page" : undefined}
                     onClick={() => setMobileOpen(false)}
                     sx={itemBaseSx}
                   >
@@ -398,6 +431,9 @@ export function ApplicationShell({
               component={Link}
               href="/seguridad"
               selected={rutaActiva(pathname, "/seguridad")}
+              aria-current={
+                rutaActiva(pathname, "/seguridad") ? "page" : undefined
+              }
               onClick={() => setMobileOpen(false)}
               sx={itemBaseSx}
             >
@@ -438,7 +474,7 @@ export function ApplicationShell({
           }}
         >
           <Typography variant="caption" sx={{ display: "block" }}>
-            Sistema Integral de Gestión Arancelaria y Tributaria - SIGAT
+            SIGAF-GADLP · Gestión Administrativa y Financiera
           </Typography>
           <Typography variant="caption">v1.0.0</Typography>
         </Box>
@@ -451,11 +487,11 @@ export function ApplicationShell({
       sx={{
         minHeight: "100vh",
         bgcolor: "background.default",
-        backgroundImage: `radial-gradient(${alpha(
+        backgroundImage: `linear-gradient(180deg, ${alpha(
           theme.palette.primary.main,
-          0.035,
-        )} 1px, transparent 1px)`,
-        backgroundSize: "22px 22px",
+          0.025,
+        )} 0%, transparent 360px)`,
+        backgroundRepeat: "no-repeat",
       }}
     >
       <AppBar
@@ -486,7 +522,7 @@ export function ApplicationShell({
           {/* Toggle del sidebar */}
           <IconButton
             onClick={() =>
-              mobile ? setMobileOpen(true) : setCollapsed((value) => !value)
+              mobile ? setMobileOpen(true) : alternarSidebar()
             }
             sx={{
               bgcolor: alpha(theme.palette.primary.main, 0.08),
@@ -530,9 +566,9 @@ export function ApplicationShell({
                 fontSize: 15,
                 letterSpacing: 0.5,
                 color: "white",
-                background: `linear-gradient(135deg, #c9a23a 0%, #b48b28 55%, #8f6c1a 100%)`,
+                background: `linear-gradient(135deg, ${brand.accentDark} 0%, ${brand.accentDeep} 100%)`,
                 boxShadow: `0 6px 14px ${alpha(
-                  "#b48b28",
+                  brand.accentDeep,
                   0.35,
                 )}, inset 0 1px 0 ${alpha("#ffffff", 0.35)}`,
               }}
@@ -550,19 +586,18 @@ export function ApplicationShell({
                   letterSpacing: 0.1,
                 }}
               >
-                Sistema Integral de Gestión Arancelaria y Tributaria
+                SIGAF-GADLP
               </Typography>
               <Typography
                 noWrap
                 sx={{
-                  fontSize: 11.5,
+                  fontSize: 12,
                   fontWeight: 700,
-                  letterSpacing: 1.6,
+                  letterSpacing: 0.2,
                   color: "text.secondary",
-                  textTransform: "uppercase",
                 }}
               >
-                GADLP · La Paz
+                Sistema Integral de Gestión Administrativa y Financiera
               </Typography>
             </Box>
             <Typography
@@ -579,6 +614,33 @@ export function ApplicationShell({
           </Stack>
 
           <Box sx={{ flex: 1 }} />
+
+          {/* Contexto operativo */}
+          <Box
+            sx={{
+              display: { xs: "none", lg: "block" },
+              minWidth: 0,
+              textAlign: "right",
+              mr: 0.5,
+            }}
+          >
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              noWrap
+              sx={{ display: "block", lineHeight: 1.2 }}
+            >
+              Sucursal · Ventanilla
+            </Typography>
+            <Typography
+              variant="body2"
+              noWrap
+              title={`${sucursalNombre} · ${ventanillaNombre}`}
+              sx={{ fontWeight: 650, maxWidth: 280 }}
+            >
+              {sucursalNombre} · {ventanillaNombre}
+            </Typography>
+          </Box>
 
           {/* Botón de cuenta */}
           <Tooltip title="Cuenta y cambio de rol" arrow>
@@ -682,7 +744,7 @@ export function ApplicationShell({
                   maxWidth: "calc(100vw - 24px)",
                   mt: 1.25,
                   p: 0,
-                  borderRadius: 3,
+                  borderRadius: 2,
                   overflow: "hidden",
                   boxShadow: "0 22px 55px rgba(15, 23, 42, 0.18)",
                   border: "1px solid",
@@ -777,7 +839,7 @@ export function ApplicationShell({
                     color="text.secondary"
                     sx={{
                       display: "block",
-                      fontSize: 10,
+                      fontSize: 12,
                       letterSpacing: 0.6,
                       textTransform: "uppercase",
                       fontWeight: 700,
@@ -786,7 +848,7 @@ export function ApplicationShell({
                     Sucursal
                   </Typography>
                   <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
-                    {sesion.usuario.sucursal?.nombre || "No asignada"}
+                    {sucursalNombre}
                   </Typography>
                 </Box>
                 <Box
@@ -804,7 +866,7 @@ export function ApplicationShell({
                     color="text.secondary"
                     sx={{
                       display: "block",
-                      fontSize: 10,
+                      fontSize: 12,
                       letterSpacing: 0.6,
                       textTransform: "uppercase",
                       fontWeight: 700,
@@ -813,7 +875,7 @@ export function ApplicationShell({
                     Ventanilla
                   </Typography>
                   <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
-                    {sesion.usuario.ventanilla?.trim() || "No asignada"}
+                    {ventanillaNombre}
                   </Typography>
                 </Box>
               </Box>
@@ -987,8 +1049,8 @@ export function ApplicationShell({
       >
         <Box
           sx={{
-            p: { xs: 1, sm: 1.5, lg: 2 },
-            maxWidth: 1680,
+            p: layout.pageGutter,
+            maxWidth: layout.contentMax,
             mx: "auto",
           }}
         >

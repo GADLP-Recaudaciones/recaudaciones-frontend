@@ -9,12 +9,11 @@ export interface SimularCalculoTributarioDto {
   alicuota_id: string;
   fecha_hecho_generador: string;
   fecha_liquidacion: string;
+  plazo_dias: number;
   base_imponible_declarada: number;
   base_imponible_documental: number;
   tipo_transmision: "SUCESION" | "ENTRE_VIVOS";
   tipo_contribuyente: "NATURAL" | "JURIDICA";
-  pago_a_cuenta: number;
-  sancion_conducta: number;
 }
 
 export interface SimulacionCalculoTributario {
@@ -55,12 +54,11 @@ export function simularCalculoTributario(token: string, datos: SimularCalculoTri
       alicuota_id: datos.alicuota_id,
       fecha_hecho_generador: datos.fecha_hecho_generador,
       fecha_liquidacion: datos.fecha_liquidacion,
+      plazo_dias: datos.plazo_dias,
       base_imponible_declarada: datos.base_imponible_declarada,
       base_imponible_documental: datos.base_imponible_documental,
       tipo_transmision: datos.tipo_transmision,
       tipo_contribuyente: datos.tipo_contribuyente,
-      pago_a_cuenta: datos.pago_a_cuenta,
-      sancion_conducta: datos.sancion_conducta,
     },
   });
 }

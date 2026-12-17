@@ -1,7 +1,12 @@
 import "server-only";
 
 import { solicitar } from "@/lib/http/cliente-seguridad";
-import type { DatosBienTransmisionDto, Transmision, PaginaTransmisiones } from "../tipos";
+import type {
+  DatosBienTransmisionDto,
+  Transmision,
+  PaginaTransmisiones,
+  VerificacionFormularioResponse,
+} from "../tipos";
 
 export interface ParametrosTransmisiones {
   page?: number;
@@ -39,15 +44,25 @@ export function listarTransmisiones(
 }
 
 export function obtenerTransmision(token: string, id: string) {
-  return solicitar<Transmision>(`/tributaria/transmision/${encodeURIComponent(id)}`, { token });
+  return solicitar<Transmision>(
+    `/tributaria/transmision/${encodeURIComponent(id)}`,
+    { token },
+  );
 }
 
-export function guardarPasoTransmision(token: string, id: string, estado_tramite: string) {
-  return solicitar<Transmision>(`/tributaria/transmision/${encodeURIComponent(id)}/progreso`, {
-    method: "PATCH",
-    token,
-    body: { estado_tramite },
-  });
+export function guardarPasoTransmision(
+  token: string,
+  id: string,
+  estado_tramite: string,
+) {
+  return solicitar<Transmision>(
+    `/tributaria/transmision/${encodeURIComponent(id)}/progreso`,
+    {
+      method: "PATCH",
+      token,
+      body: { estado_tramite },
+    },
+  );
 }
 
 export function actualizarDatosBienTransmision(
@@ -55,11 +70,14 @@ export function actualizarDatosBienTransmision(
   id: string,
   datos: DatosBienTransmisionDto,
 ) {
-  return solicitar<{ message: string }>(`/tributaria/transmision/${encodeURIComponent(id)}`, {
-    method: "PATCH",
-    token,
-    body: datos,
-  });
+  return solicitar<{ message: string }>(
+    `/tributaria/transmision/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      token,
+      body: datos,
+    },
+  );
 }
 export function obtenerTransmisionPorTramite(token: string, tramiteId: string) {
   return solicitar<PaginaTransmisiones>("/tributaria/transmision", {
@@ -68,3 +86,14 @@ export function obtenerTransmisionPorTramite(token: string, tramiteId: string) {
   });
 }
 export type { Transmision };
+
+export function verificarFormularioTransmision(idTransmision: string) {
+  if (!idTransmision || idTransmision === "undefined") {
+    return Promise.reject(new Error("ID de transmisión inválido"));
+  }
+
+  return solicitar<VerificacionFormularioResponse>(
+    `/tributaria/transmision/verificacion/${encodeURIComponent(idTransmision)}`,
+    {},
+  );
+}

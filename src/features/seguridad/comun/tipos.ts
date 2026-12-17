@@ -46,6 +46,8 @@ export interface ParametrosListado {
   usuario_id?: string;
   tipo_tramite_id?: string;
   estado_tramite?: string;
+  /** Estado financiero del pago (PENDIENTE, PAGADO, etc.). */
+  estado_pago?: string;
   startDate?: string;
   endDate?: string;
 

@@ -22,6 +22,9 @@ const camposInmueble = {
   tipo_inmueble: textoOpcional("El tipo de inmueble", 80),
   valor_catastral: numeroOpcional("El valor catastral", { min: 0 }),
   unidad_medida: textoOpcional("La unidad de medida", 30),
+  ambito: z
+    .union([z.literal("URBANO"), z.literal("RURAL"), z.literal("")])
+    .optional(),
   gestion_catastro: numeroRequerido("La gestión catastral", { min: 1900, entero: true }),
 };
 

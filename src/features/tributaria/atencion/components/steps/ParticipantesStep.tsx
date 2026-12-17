@@ -62,10 +62,12 @@ export function ParticipantesStep({
   participantes,
   onChange,
   transmisionId,
+  onValidChange,
 }: {
   participantes: Record<GrupoRol, ParticipanteAtencion[]>;
   onChange: (participantes: Record<GrupoRol, ParticipanteAtencion[]>) => void;
   transmisionId: string;
+  onValidChange?: (puedeContinuar: boolean) => void;
 }) {
   const toast = useToast();
   const [rolActual, setRolActual] = useState<GrupoRol | null>(null);
@@ -82,7 +84,7 @@ export function ParticipantesStep({
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
   useToastError(error);
 
-  /* ─────────── cargar (intacto) ─────────── */
+  /* ─────────── cargar ─────────── */
   const cargar = useCallback(async () => {
     if (!transmisionId) {
       setCargando(false);
@@ -132,7 +134,7 @@ export function ParticipantesStep({
     void Promise.resolve().then(cargar);
   }, [cargar]);
 
-  /* ─────────── Derivados (intactos) ─────────── */
+  /* ─────────── Derivados ─────────── */
   const dialogoAbierto = rolActual !== null;
   const sumaPorRol = useMemo(
     () => ({
@@ -158,11 +160,16 @@ export function ParticipantesStep({
     (suma, item) => suma + (Number(item.participacion) || 0),
     0,
   );
-  const gruposCompletos =
-    Math.abs(sumaPorRol.ENAJENANTE - 100) < 0.005 &&
-    Math.abs(sumaPorRol.ADQUIRIENTE - 100) < 0.005;
 
-  /* ─────────── Handlers (intactos) ─────────── */
+  const hayEnajenante = participantes.ENAJENANTE.length > 0;
+  const hayAdquirente = participantes.ADQUIRIENTE.length > 0;
+  const puedeContinuar = hayEnajenante && hayAdquirente;
+
+  useEffect(() => {
+    onValidChange?.(puedeContinuar);
+  }, [puedeContinuar, onValidChange]);
+
+  /* ─────────── Handlers ─────────── */
   function abrirAgregar(rol: GrupoRol) {
     setRolActual(rol);
     setPendientes([]);
@@ -388,7 +395,7 @@ export function ParticipantesStep({
           >
             {GRUPOS.map((grupo, index) => {
               const total = sumaPorRol[grupo.rol];
-              const completo = Math.abs(total - 100) < 0.005;
+              const tienePersonas = participantes[grupo.rol].length > 0;
               const personas = participantes[grupo.rol];
               return (
                 <Paper
@@ -400,9 +407,9 @@ export function ParticipantesStep({
                     display: "flex",
                     flexDirection: "column",
                     minWidth: 0,
-                    borderColor: completo ? VERDE_BORDE : "divider",
-                    borderWidth: completo ? 1.5 : 1,
-                    bgcolor: completo ? VERDE_BG : "background.paper",
+                    borderColor: tienePersonas ? VERDE_BORDE : "divider",
+                    borderWidth: tienePersonas ? 1.5 : 1,
+                    bgcolor: tienePersonas ? VERDE_BG : "background.paper",
                     transition: "all .15s ease",
                   }}
                 >
@@ -435,7 +442,7 @@ export function ParticipantesStep({
                     </Box>
                     <Chip
                       label={`${total.toFixed(2)} %`}
-                      color={completo ? "success" : "warning"}
+                      color={tienePersonas ? "success" : "warning"}
                       sx={{ fontWeight: 800, fontSize: 14 }}
                     />
                   </Stack>
@@ -443,7 +450,7 @@ export function ParticipantesStep({
                   <LinearProgress
                     variant="determinate"
                     value={Math.min(100, total)}
-                    color={completo ? "success" : "primary"}
+                    color={tienePersonas ? "success" : "primary"}
                     sx={{ height: 8, borderRadius: 4, mb: 1 }}
                     aria-label={`Participación total ${grupo.titulo}`}
                   />
@@ -452,9 +459,9 @@ export function ParticipantesStep({
                     color="text.secondary"
                     sx={{ mb: 1.5, display: "block" }}
                   >
-                    {completo
-                      ? "Distribución completa"
-                      : `Disponible para asignar: ${disponiblePorRol[grupo.rol].toFixed(2)} %`}
+                    {tienePersonas
+                      ? "Al menos una persona registrada"
+                      : "Debe agregar al menos una persona"}
                   </Typography>
 
                   {/* Lista de personas */}
@@ -568,12 +575,7 @@ export function ParticipantesStep({
                   <Paper
                     variant="outlined"
                     onClick={() => {
-                      if (
-                        !transmisionId ||
-                        cargando ||
-                        disponiblePorRol[grupo.rol] <= 0
-                      )
-                        return;
+                      if (!transmisionId || cargando) return;
                       abrirAgregar(grupo.rol);
                     }}
                     sx={{
@@ -582,30 +584,15 @@ export function ParticipantesStep({
                       borderStyle: "dashed",
                       borderWidth: 2,
                       borderColor:
-                        !transmisionId ||
-                        cargando ||
-                        disponiblePorRol[grupo.rol] <= 0
-                          ? "divider"
-                          : "primary.main",
+                        !transmisionId || cargando ? "divider" : "primary.main",
                       bgcolor: "background.paper",
                       cursor:
-                        !transmisionId ||
-                        cargando ||
-                        disponiblePorRol[grupo.rol] <= 0
-                          ? "not-allowed"
-                          : "pointer",
-                      opacity:
-                        !transmisionId ||
-                        cargando ||
-                        disponiblePorRol[grupo.rol] <= 0
-                          ? 0.6
-                          : 1,
+                        !transmisionId || cargando ? "not-allowed" : "pointer",
+                      opacity: !transmisionId || cargando ? 0.6 : 1,
                       textAlign: "center",
                       transition: "all .15s ease",
                       "&:hover":
-                        !transmisionId ||
-                        cargando ||
-                        disponiblePorRol[grupo.rol] <= 0
+                        !transmisionId || cargando
                           ? undefined
                           : {
                               bgcolor: "action.hover",
@@ -642,10 +629,16 @@ export function ParticipantesStep({
           </Box>
         ) : null}
 
-        <Alert severity={gruposCompletos ? "success" : "info"} sx={{ mt: 2 }}>
-          Cada grupo debe sumar 100 % para continuar. Puede repartir ese
-          porcentaje entre varias personas.
-        </Alert>
+        {!hayEnajenante || !hayAdquirente ? (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Debe agregar al menos una persona en <b>Personas que transmiten</b>{" "}
+            y al menos una en <b>Personas que reciben</b> para continuar.
+          </Alert>
+        ) : (
+          <Alert severity="success" sx={{ mt: 2 }}>
+            Ambos grupos tienen al menos una persona. Puede continuar.
+          </Alert>
+        )}
       </Box>
 
       {/* Diálogo de agregar */}
@@ -834,16 +827,6 @@ export function ParticipantesStep({
                           htmlInput: { min: 0.01, max: 100, step: 0.01 },
                         }}
                       />
-                      <TextField
-                        size="small"
-                        label="Parentesco (opcional)"
-                        value={item.parentesco}
-                        onChange={(event) =>
-                          actualizarPendiente(item.persona.id, {
-                            parentesco: event.target.value,
-                          })
-                        }
-                      />
                     </Box>
                   </Paper>
                 ))}
@@ -947,18 +930,6 @@ export function ParticipantesStep({
                       ) / 100,
                     ).toFixed(2)} %`
                   : undefined
-              }
-            />
-            <TextField
-              size="small"
-              label="Parentesco (opcional)"
-              value={edicion?.parentesco ?? ""}
-              onChange={(event) =>
-                setEdicion((actual) =>
-                  actual
-                    ? { ...actual, parentesco: event.target.value }
-                    : actual,
-                )
               }
             />
           </Stack>

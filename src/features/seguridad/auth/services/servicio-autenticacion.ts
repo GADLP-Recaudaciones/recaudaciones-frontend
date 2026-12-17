@@ -64,11 +64,16 @@ export interface DatosConexion {
 export async function iniciarSesionEnBackend(
   username: string,
   password: string,
+  soloUsuarioDesarrollo = false,
 ): Promise<SesionBackend | null> {
   try {
     const respuesta = await solicitar<RespuestaLogin>("/auth/login", {
       method: "POST",
-      body: { username, password },
+      body: {
+        username,
+        ...(soloUsuarioDesarrollo ? {} : { password }),
+        solo_usuario_desarrollo: soloUsuarioDesarrollo,
+      },
       credencialesInvalidasEn401: true,
     });
 

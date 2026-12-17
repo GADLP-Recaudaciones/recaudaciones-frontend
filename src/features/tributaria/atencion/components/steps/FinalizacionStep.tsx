@@ -12,8 +12,10 @@ import {
   DialogContentText,
   DialogTitle,
   Divider,
+  FormControlLabel,
   Paper,
   Stack,
+  Switch,
   Typography,
 } from "@mui/material";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
@@ -38,11 +40,13 @@ const PASOS = [
 export function FinalizacionStep({
   transmisionId,
   pagoConfirmado,
+  exenta,
   finalizado,
   onFinalizado,
 }: {
   transmisionId: string;
   pagoConfirmado: boolean;
+  exenta: boolean;
   finalizado: boolean;
   onFinalizado: () => void;
 }) {
@@ -52,6 +56,7 @@ export function FinalizacionStep({
   const [formularioAbierto, setFormularioAbierto] = useState(false);
   const [cargandoFormulario, setCargandoFormulario] = useState(false);
   const [htmlFormulario, setHtmlFormulario] = useState("");
+  const [papelFormulario, setPapelFormulario] = useState<"oficio" | "carta">("oficio");
   const iframeFormulario = useRef<HTMLIFrameElement>(null);
 
   async function abrirFormulario() {
@@ -66,10 +71,10 @@ export function FinalizacionStep({
       return;
     }
     setHtmlFormulario(resultado.html);
+    setPapelFormulario("oficio");
     setFormularioAbierto(true);
   }
 
-  /* ─────────── Handler (intacto) ─────────── */
   async function finalizar() {
     setGuardando(true);
     const resultado = await guardarPasoTransmisionActionTR(
@@ -86,7 +91,6 @@ export function FinalizacionStep({
     toast.success("El trámite tributario se finalizó correctamente.");
   }
 
-  /* ─────────── Render ─────────── */
   return (
     <Box
       sx={{
@@ -96,7 +100,6 @@ export function FinalizacionStep({
       }}
     >
       <Stack spacing={2}>
-        {/* Hero / Card principal */}
         <Paper
           variant="outlined"
           sx={{
@@ -153,12 +156,14 @@ export function FinalizacionStep({
                 }}
               >
                 <Typography variant="body2">
-                  El estado <strong>PAGADO</strong> proviene del modo
-                  demostración; no se consultó ni se realizó una transacción con
-                  Banco Unión.
+                  {exenta ? (
+                    <>El trámite fue finalizado por exención. No se registró ningún pago y el total a pagar es <strong>Bs 0,00</strong>.</>
+                  ) : (
+                    <>El estado <strong>PAGADO</strong> proviene del modo demostración; no se consultó ni se realizó una transacción con Banco Unión.</>
+                  )}
                 </Typography>
               </Alert>
-              {pagoConfirmado ? (
+              {pagoConfirmado || exenta ? (
                 <Button
                   variant="contained"
                   startIcon={
@@ -223,22 +228,6 @@ export function FinalizacionStep({
                 </Stack>
               </Box>
               <Button
-                variant="outlined"
-                startIcon={
-                  cargandoFormulario ? (
-                    <CircularProgress size={16} color="inherit" />
-                  ) : (
-                    <PrintOutlinedIcon />
-                  )
-                }
-                onClick={() => void abrirFormulario()}
-                disabled={cargandoFormulario || !transmisionId}
-                fullWidth
-                sx={{ mt: 2, textTransform: "none", fontWeight: 700, py: 1.1 }}
-              >
-                {cargandoFormulario ? "Preparando formulario…" : "Imprimir formulario de declaración jurada"}
-              </Button>
-              <Button
                 variant="contained"
                 color="success"
                 startIcon={<CheckCircleOutlineOutlinedIcon />}
@@ -283,7 +272,6 @@ export function FinalizacionStep({
         </Paper>
       </Stack>
 
-      {/* Diálogo de confirmación (intacto) */}
       <Dialog
         open={confirmacionAbierta}
         onClose={() => !guardando && setConfirmacionAbierta(false)}
@@ -329,7 +317,11 @@ export function FinalizacionStep({
         maxWidth="xl"
       >
         <DialogTitle
-          sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
         >
           Declaración jurada tributaria
           <Button
@@ -348,8 +340,39 @@ export function FinalizacionStep({
             style={{ width: "100%", height: "100%", border: 0 }}
           />
         </DialogContent>
-        <DialogActions sx={{ px: 3, py: 1.5 }}>
-          <Button onClick={() => setFormularioAbierto(false)} sx={{ textTransform: "none" }}>
+        <DialogActions sx={{ px: 3, py: 1.5, gap: 1 }}>
+          <FormControlLabel
+            control={
+              <Switch
+                checked={papelFormulario === "carta"}
+                onChange={(_, checked) => {
+                  const nuevo = checked ? "carta" : "oficio";
+                  setPapelFormulario(nuevo);
+                  const doc = iframeFormulario.current?.contentDocument;
+                  if (doc) {
+                    const style = doc.getElementById("page-size") as HTMLStyleElement | null;
+                    if (style) {
+                      const size =
+                        nuevo === "carta" ? "279.4mm 215.9mm" : "330mm 216mm";
+                      style.textContent = `@page{size:${size};margin:0}`;
+                    }
+                  }
+                }}
+                color="primary"
+              />
+            }
+            label={
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                {papelFormulario === "carta" ? "Carta horizontal" : "Oficio horizontal"}
+              </Typography>
+            }
+            sx={{ mr: 2 }}
+          />
+          <Box sx={{ flex: 1 }} />
+          <Button
+            onClick={() => setFormularioAbierto(false)}
+            sx={{ textTransform: "none" }}
+          >
             Cerrar
           </Button>
           <Divider orientation="vertical" flexItem />

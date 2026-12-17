@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic"; // <-- IMPORTANTE
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   Alert,
@@ -27,7 +27,6 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import {
   obtenerPagoTributarioActionTR,
   obtenerCalculoVigenteTributarioActionTR,
-  obtenerImpresionLiquidacionTributariaActionTR,
   obtenerTransmisionActionTR,
   listarAdjuntosTributariosActionTR,
   listarParticipantesAtencionActionTR,
@@ -42,15 +41,25 @@ import type {
 } from "@/features/tributaria/atencion/tipos-wizard";
 import type { Transmision } from "../tipos";
 
-// ⚠️ SOLUCIÓN AL ERROR "window is not defined" ⚠️
-// Importamos el mapa de forma dinámica y SIN SSR. Así Leaflet solo se carga 
-// en el navegador (cliente) y no explota en el servidor de Next.js.
 const LocationPickerMap = dynamic(
-  () => import("@/features/tributaria/atencion/components/map/LocationPickerMap"),
-  { 
+  () =>
+    import("@/features/tributaria/atencion/components/map/LocationPickerMap"),
+  {
     ssr: false,
-    loading: () => <Box sx={{ height: 320, bgcolor: "grey.100", borderRadius: 2, display: "grid", placeItems: "center" }}><CircularProgress size={24} /></Box>
-  }
+    loading: () => (
+      <Box
+        sx={{
+          height: 320,
+          bgcolor: "grey.100",
+          borderRadius: 2,
+          display: "grid",
+          placeItems: "center",
+        }}
+      >
+        <CircularProgress size={24} />
+      </Box>
+    ),
+  },
 );
 
 interface DetalleCargado {
@@ -150,12 +159,8 @@ export function DetalleTransmisionPage({
 }) {
   const [detalle, setDetalle] = useState<DetalleCargado>(VACIO);
   const [cargando, setCargando] = useState(false);
-  const [cargandoImpresion, setCargandoImpresion] = useState(false);
-  const [errorImpresion, setErrorImpresion] = useState("");
-  const [htmlImpresion, setHtmlImpresion] = useState("");
   const [impresionAbierta, setImpresionAbierta] = useState(false);
   const [mostrarFlechaArriba, setMostrarFlechaArriba] = useState(false);
-  const iframeImpresion = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
     const actualizarVisibilidad = () =>
@@ -214,44 +219,91 @@ export function DetalleTransmisionPage({
   const inmueble = transmision?.inmueble_datos;
   const mueble = transmision?.mueble_datos;
 
-  async function prepararImpresion() {
-    if (!transmision || !detalle.calculo) return;
-    setCargandoImpresion(true);
-    setErrorImpresion("");
-    const resultado = await obtenerImpresionLiquidacionTributariaActionTR(
-      transmision.id,
-    );
-    setCargandoImpresion(false);
-    if (!resultado.ok) {
-      setErrorImpresion(resultado.mensaje);
-      return;
-    }
-    setHtmlImpresion(resultado.html);
-    setImpresionAbierta(true);
-  }
+  const urlImpresion = transmision
+    ? `/api/tributaria/calculo-tributario/${encodeURIComponent(transmision.id)}/impresion`
+    : "";
 
   return (
     <>
-    <Stack spacing={2}>
-      <Paper variant="outlined" sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderRadius: 2 }}>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ justifyContent: "space-between", alignItems: { sm: "center" } }}>
-          <Box>
-            <Typography variant="h5" sx={{ fontWeight: 750 }}>Detalle de transmisión</Typography>
-            <Typography variant="body2" color="text.secondary">Consulta integral del expediente, sus participantes, documentos, liquidación y pago.</Typography>
-          </Box>
-          <Button component={Link} href="/tributaria/transmision" variant="outlined" startIcon={<ArrowBackOutlinedIcon />}>Volver al listado</Button>
-        </Stack>
-      </Paper>
-      <Paper variant="outlined" sx={{ p: 1, borderRadius: 2 }}>
-        <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: "wrap" }}>
-          {[["solicitud", "Solicitud"], ["bien", "Bien"], ["participantes", "Participantes"], ["documentos", "Documentos"], ["calculo", "Cálculo tributario"], ["pago", "Pago"]].map(([id, titulo]) => (
-            <Button key={id} component="a" href={`#${id}`} size="small" sx={{ textTransform: "none" }}>{titulo}</Button>
-          ))}
-        </Stack>
-      </Paper>
-        {cargando ? <Stack direction="row" spacing={1.5} sx={{ py: 5, justifyContent: "center", alignItems: "center" }}><CircularProgress size={22} /><Typography>Cargando detalle de la transmisión…</Typography></Stack> : null}
-        {!cargando && detalle.errores.length ? <Alert severity="warning" sx={{ mb: 2 }}>{detalle.errores.join(" · ")}</Alert> : null}
-        {!cargando && !transmision && detalle.errores.length === 0 ? <Alert severity="info">No se encontró la transmisión solicitada.</Alert> : null}
+      <Stack spacing={2}>
+        <Paper
+          variant="outlined"
+          sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, borderRadius: 2 }}
+        >
+          <Stack
+            direction={{ xs: "column", sm: "row" }}
+            spacing={1.5}
+            sx={{
+              justifyContent: "space-between",
+              alignItems: { sm: "center" },
+            }}
+          >
+            <Box>
+              <Typography variant="h5" sx={{ fontWeight: 750 }}>
+                Detalle de transmisión
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                Consulta integral del expediente, sus participantes, documentos,
+                liquidación y pago.
+              </Typography>
+            </Box>
+            <Button
+              component={Link}
+              href="/tributaria/transmision"
+              variant="outlined"
+              startIcon={<ArrowBackOutlinedIcon />}
+            >
+              Volver al listado
+            </Button>
+          </Stack>
+        </Paper>
+        <Paper variant="outlined" sx={{ p: 1, borderRadius: 2 }}>
+          <Stack
+            direction="row"
+            spacing={0.5}
+            useFlexGap
+            sx={{ flexWrap: "wrap" }}
+          >
+            {[
+              ["solicitud", "Solicitud"],
+              ["bien", "Bien"],
+              ["participantes", "Participantes"],
+              ["documentos", "Documentos"],
+              ["calculo", "Cálculo tributario"],
+              ["pago", "Pago"],
+            ].map(([id, titulo]) => (
+              <Button
+                key={id}
+                component="a"
+                href={`#${id}`}
+                size="small"
+                sx={{ textTransform: "none" }}
+              >
+                {titulo}
+              </Button>
+            ))}
+          </Stack>
+        </Paper>
+        {cargando ? (
+          <Stack
+            direction="row"
+            spacing={1.5}
+            sx={{ py: 5, justifyContent: "center", alignItems: "center" }}
+          >
+            <CircularProgress size={22} />
+            <Typography>Cargando detalle de la transmisión…</Typography>
+          </Stack>
+        ) : null}
+        {!cargando && detalle.errores.length ? (
+          <Alert severity="warning" sx={{ mb: 2 }}>
+            {detalle.errores.join(" · ")}
+          </Alert>
+        ) : null}
+        {!cargando && !transmision && detalle.errores.length === 0 ? (
+          <Alert severity="info">
+            No se encontró la transmisión solicitada.
+          </Alert>
+        ) : null}
         {!cargando && transmision ? (
           <Stack spacing={2}>
             <Paper
@@ -574,7 +626,10 @@ export function DetalleTransmisionPage({
 
               {inmueble?.latitud && inmueble?.longitud ? (
                 <Box sx={{ mt: 3 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ fontWeight: 700, mb: 1 }}
+                  >
                     Ubicación geográfica del inmueble
                   </Typography>
                   <LocationPickerMap
@@ -911,11 +966,6 @@ export function DetalleTransmisionPage({
                   registrado.
                 </Alert>
               )}
-              {errorImpresion ? (
-                <Alert severity="error" sx={{ mt: 2 }}>
-                  {errorImpresion}
-                </Alert>
-              ) : null}
               <Stack
                 direction={{ xs: "column", sm: "row" }}
                 spacing={1.25}
@@ -939,18 +989,12 @@ export function DetalleTransmisionPage({
                 </Stack>
                 <Button
                   variant="contained"
-                  startIcon={
-                    cargandoImpresion ? (
-                      <CircularProgress size={17} color="inherit" />
-                    ) : (
-                      <PrintOutlinedIcon />
-                    )
-                  }
-                  disabled={!detalle.calculo || cargandoImpresion}
-                  onClick={() => void prepararImpresion()}
+                  startIcon={<PrintOutlinedIcon />}
+                  disabled={!detalle.calculo}
+                  onClick={() => setImpresionAbierta(true)}
                   sx={{ whiteSpace: "nowrap" }}
                 >
-                  {cargandoImpresion ? "Preparando…" : "Imprimir proforma"}
+                  Imprimir proforma
                 </Button>
               </Stack>
             </Seccion>
@@ -1034,18 +1078,20 @@ export function DetalleTransmisionPage({
           dividers
           sx={{ p: 0, height: { xs: "65vh", md: "75vh" } }}
         >
-          <iframe
-            ref={iframeImpresion}
-            title="Proforma de liquidación tributaria"
-            srcDoc={htmlImpresion}
-            style={{ width: "100%", height: "100%", border: 0 }}
-          />
+          {impresionAbierta && urlImpresion ? (
+            <Box
+              component="iframe"
+              title="Proforma de liquidación tributaria"
+              src={urlImpresion}
+              sx={{ width: "100%", height: "100%", border: 0 }}
+            />
+          ) : null}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 1.5 }}>
           <Button onClick={() => setImpresionAbierta(false)}>Cerrar</Button>
           <Button
             variant="contained"
-            onClick={() => iframeImpresion.current?.contentWindow?.print()}
+            onClick={() => window.open(urlImpresion, "_blank")}
             startIcon={<PrintOutlinedIcon />}
           >
             Imprimir proforma

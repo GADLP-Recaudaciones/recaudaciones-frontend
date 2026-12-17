@@ -30,6 +30,7 @@ import {
 } from "../acciones-tributaria";
 import { PersonaNatural } from "@/features/catalogos/personas-naturales/tipos";
 import { personaNaturalAtencionSchema } from "@/features/catalogos/personas-naturales/schemas/persona-natural.schema";
+
 export interface PersonaSeleccionada {
   id: string;
   tipo: "NATURAL" | "JURIDICA";
@@ -109,6 +110,9 @@ export function PersonaCatalogoPicker({
   const [email, setEmail] = useState("");
   const [domicilio, setDomicilio] = useState("");
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
+  const [busquedaAvanzada, setBusquedaAvanzada] = useState(false);
+
+  const alto = compact ? 40 : 56;
 
   function limpiarResultados() {
     setNaturales([]);
@@ -128,15 +132,6 @@ export function PersonaCatalogoPicker({
 
   function cambiarCriterio() {
     limpiarResultados();
-    setNombre("");
-    setApellidoPaterno("");
-    setApellidoMaterno("");
-    setApellidoCasada("");
-    setFechaNacimiento("");
-    setTelefono("");
-    setEmail("");
-    setDomicilio("");
-    setErroresCampo({});
   }
 
   function confirmarSeleccion(persona: PersonaSeleccionada) {
@@ -151,8 +146,9 @@ export function PersonaCatalogoPicker({
   function actualizarDocumento(valor: string) {
     const admiteLetras = tipo === "NATURAL" && tipoDocumento !== "CI";
     setDocumento(admiteLetras ? valor : valor.replace(/\D/g, ""));
-    cambiarCriterio();
+    limpiarResultados();
   }
+
   const accionesPersona = {
     TRAMITE_ARANCELES: {
       buscarNatural: buscarPersonaNaturalParaAtencionActionTA,
@@ -169,44 +165,75 @@ export function PersonaCatalogoPicker({
   } as const;
 
   const acciones = accionesPersona[origen];
+
   async function buscar() {
-    if (!documento.trim()) {
-      setError(
-        tipo === "NATURAL" ? "Ingrese el número de CI." : "Ingrese el NIT.",
-      );
+    const usaDocumento = Boolean(documento.trim());
+
+    const tieneCriteriosBusqueda =
+      tipo === "NATURAL"
+        ? Boolean(
+            documento.trim() ||
+            complemento.trim() ||
+            expedido.trim() ||
+            fechaNacimiento ||
+            nombre.trim() ||
+            apellidoPaterno.trim() ||
+            apellidoMaterno.trim(),
+          )
+        : Boolean(documento.trim());
+
+    if (!tieneCriteriosBusqueda) {
+      setError("Ingrese al menos un criterio para realizar la búsqueda.");
       return;
     }
+
     if (
+      usaDocumento &&
       (tipo === "JURIDICA" || tipoDocumento === "CI") &&
       !/^\d+$/.test(documento.trim())
     ) {
       setError("El número de CI o NIT debe contener solo dígitos.");
       return;
     }
+
     setCargando(true);
     limpiarResultados();
+
     try {
       if (tipo === "NATURAL") {
         const resultado = await acciones.buscarNatural({
-          tipo_documento: tipoDocumento,
-          numero_documento: documento.trim(),
+          tipo_documento: usaDocumento ? tipoDocumento : undefined,
+          numero_documento: usaDocumento ? documento.trim() : undefined,
           complemento: complemento.trim() || undefined,
           expedido: expedido.trim() || undefined,
+          fecha_nacimiento: fechaNacimiento || undefined,
+          nombres: nombre.trim() || undefined,
+          apellido_paterno: apellidoPaterno.trim() || undefined,
+          apellido_materno: apellidoMaterno.trim() || undefined,
         });
+
         if (!resultado.ok) throw new Error(resultado.mensaje);
+
         setNaturales(resultado.personas);
-        if (resultado.personas.length === 0)
+
+        if (resultado.personas.length === 0) {
           toast.info("Persona no encontrada", "Regístrela para continuar.");
+        }
       } else {
         const resultado = await acciones.buscarJuridica(documento.trim());
+
         if (!resultado.ok) throw new Error(resultado.mensaje);
+
         setJuridica(resultado.persona);
-        if (!resultado.persona)
+
+        if (!resultado.persona) {
           toast.info(
             "Persona jurídica no encontrada",
             "Regístrela para continuar.",
           );
+        }
       }
+
       setBusquedaRealizada(true);
     } catch (e) {
       setError(
@@ -316,18 +343,20 @@ export function PersonaCatalogoPicker({
 
   return (
     <Stack spacing={1.5}>
+      {/* ===== FILA DE BÚSQUEDA ===== */}
       <Box
         sx={{
           display: "grid",
           gridTemplateColumns: {
             xs: "1fr",
             sm: soloNatural
-              ? "1fr"
+              ? "1fr auto auto"
               : tipo === "NATURAL"
-                ? "150px 1fr auto"
-                : "1fr auto",
+                ? "150px 1fr auto auto"
+                : "150px 1fr auto",
           },
           gap: 1,
+          alignItems: "start",
         }}
       >
         {!soloNatural ? (
@@ -340,24 +369,27 @@ export function PersonaCatalogoPicker({
               setDocumento("");
               setComplemento("");
               setExpedido("");
+              setBusquedaAvanzada(false);
               cambiarCriterio();
             }}
             size={compact ? "small" : "medium"}
+            fullWidth
           >
             <MenuItem value="NATURAL">Natural</MenuItem>
             <MenuItem value="JURIDICA">Jurídica</MenuItem>
           </TextField>
         ) : null}
+
         {tipo === "NATURAL" ? (
           <Box
             sx={{
               display: "grid",
               gridTemplateColumns: {
                 xs: "110px 1fr",
-                sm: "110px 1fr 100px 90px",
+                sm: "110px 1fr 110px 110px",
               },
               gap: 1,
-              gridColumn: { xs: "1", sm: soloNatural ? "1 / -1" : "auto" },
+              alignItems: "start",
             }}
           >
             <TextField
@@ -372,6 +404,7 @@ export function PersonaCatalogoPicker({
                 cambiarCriterio();
               }}
               size={compact ? "small" : "medium"}
+              fullWidth
             >
               <MenuItem value="CI">CI</MenuItem>
               <MenuItem value="PASAPORTE">Pasaporte</MenuItem>
@@ -384,6 +417,7 @@ export function PersonaCatalogoPicker({
               value={documento}
               onChange={(event) => actualizarDocumento(event.target.value)}
               size={compact ? "small" : "medium"}
+              fullWidth
               slotProps={
                 tipoDocumento === "CI"
                   ? { htmlInput: { inputMode: "numeric", pattern: "[0-9]*" } }
@@ -395,18 +429,20 @@ export function PersonaCatalogoPicker({
               value={complemento}
               onChange={(event) => {
                 setComplemento(event.target.value);
-                cambiarCriterio();
+                limpiarResultados();
               }}
               size={compact ? "small" : "medium"}
+              fullWidth
             />
             <TextField
-              label="Expedido"
+              label="Expedido / Extensión"
               value={expedido}
               onChange={(event) => {
                 setExpedido(event.target.value);
-                cambiarCriterio();
+                limpiarResultados();
               }}
               size={compact ? "small" : "medium"}
+              fullWidth
             />
           </Box>
         ) : (
@@ -415,21 +451,99 @@ export function PersonaCatalogoPicker({
             value={documento}
             onChange={(event) => actualizarDocumento(event.target.value)}
             size={compact ? "small" : "medium"}
+            fullWidth
             slotProps={{
               htmlInput: { inputMode: "numeric", pattern: "[0-9]*" },
             }}
           />
         )}
+
         <Button
           variant="contained"
           onClick={buscar}
           disabled={cargando || guardando}
-          sx={{ minWidth: 110 }}
+          sx={{ minWidth: 110, height: alto }}
         >
           {cargando ? <CircularProgress size={20} color="inherit" /> : "Buscar"}
         </Button>
+
+        {tipo === "NATURAL" ? (
+          <Button
+            variant="outlined"
+            onClick={() => setBusquedaAvanzada((actual) => !actual)}
+            disabled={cargando || guardando}
+            sx={{ minWidth: 160, height: alto }}
+          >
+            {busquedaAvanzada
+              ? "Ocultar búsqueda avanzada"
+              : "Búsqueda avanzada"}
+          </Button>
+        ) : null}
       </Box>
 
+      {/* ===== BÚSQUEDA AVANZADA (solo fecha, nombres y apellidos) ===== */}
+      {busquedaAvanzada && tipo === "NATURAL" ? (
+        <Paper variant="outlined" sx={{ p: 1.5 }}>
+          <Typography variant="subtitle2" sx={{ mb: 1.5, fontWeight: 700 }}>
+            Búsqueda avanzada de persona natural
+          </Typography>
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "1fr 1fr",
+                md: "1fr 1fr 1fr 1fr",
+              },
+              gap: 1.5,
+              alignItems: "start",
+            }}
+          >
+            <DateField
+              label="Fecha de nacimiento"
+              value={fechaNacimiento}
+              onChange={(valor) => {
+                setFechaNacimiento(valor);
+                limpiarResultados();
+              }}
+              size={compact ? "small" : "medium"}
+            />
+            <TextField
+              label="Nombres"
+              value={nombre}
+              onChange={(event) => {
+                setNombre(event.target.value);
+                limpiarResultados();
+              }}
+              size={compact ? "small" : "medium"}
+              fullWidth
+            />
+            <TextField
+              label="Apellido paterno"
+              value={apellidoPaterno}
+              onChange={(event) => {
+                setApellidoPaterno(event.target.value);
+                limpiarResultados();
+              }}
+              size={compact ? "small" : "medium"}
+              fullWidth
+            />
+            <TextField
+              label="Apellido materno"
+              value={apellidoMaterno}
+              onChange={(event) => {
+                setApellidoMaterno(event.target.value);
+                limpiarResultados();
+              }}
+              size={compact ? "small" : "medium"}
+              fullWidth
+            />
+          </Box>
+        </Paper>
+      ) : null}
+
+      {/* ===== RESULTADOS NATURAL ===== */}
       {tipo === "NATURAL" &&
         naturales.map((persona) => (
           <Paper key={persona.id} variant="outlined" sx={{ p: 1.5 }}>
@@ -441,7 +555,7 @@ export function PersonaCatalogoPicker({
                 gap: 1,
               }}
             >
-              <Box>
+              <Box sx={{ minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 700 }}>
                   {nombreNatural(persona)}
                 </Typography>
@@ -458,6 +572,7 @@ export function PersonaCatalogoPicker({
                   idsSeleccionados.includes(persona.id)
                 }
                 onClick={() => confirmarSeleccion(seleccionarNatural(persona))}
+                sx={{ flexShrink: 0 }}
               >
                 {idsSeleccionados.includes(persona.id)
                   ? "Ya seleccionada"
@@ -468,6 +583,8 @@ export function PersonaCatalogoPicker({
             </Stack>
           </Paper>
         ))}
+
+      {/* ===== RESULTADO JURÍDICA ===== */}
       {juridica ? (
         <Paper variant="outlined" sx={{ p: 1.5 }}>
           <Stack
@@ -478,7 +595,7 @@ export function PersonaCatalogoPicker({
               gap: 1,
             }}
           >
-            <Box>
+            <Box sx={{ minWidth: 0 }}>
               <Typography sx={{ fontWeight: 700 }}>
                 {juridica.razon_social}
               </Typography>
@@ -493,6 +610,7 @@ export function PersonaCatalogoPicker({
                 idsSeleccionados.includes(juridica.id)
               }
               onClick={() => confirmarSeleccion(seleccionarJuridica(juridica))}
+              sx={{ flexShrink: 0 }}
             >
               {idsSeleccionados.includes(juridica.id)
                 ? "Ya seleccionada"
@@ -504,6 +622,7 @@ export function PersonaCatalogoPicker({
         </Paper>
       ) : null}
 
+      {/* ===== REGISTRO ===== */}
       {busquedaRealizada && !hayCoincidencia ? (
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Typography variant="subtitle1" sx={{ mb: 1.5, fontWeight: 700 }}>
@@ -515,6 +634,7 @@ export function PersonaCatalogoPicker({
               display: "grid",
               gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
               gap: 1.5,
+              alignItems: "start",
             }}
           >
             {tipo === "NATURAL" ? (
@@ -533,6 +653,7 @@ export function PersonaCatalogoPicker({
                     )
                   }
                   size={compact ? "small" : "medium"}
+                  fullWidth
                 />
                 <TextField
                   required
@@ -548,6 +669,7 @@ export function PersonaCatalogoPicker({
                     )
                   }
                   size={compact ? "small" : "medium"}
+                  fullWidth
                 />
                 <TextField
                   label="Complemento"
@@ -562,6 +684,7 @@ export function PersonaCatalogoPicker({
                     )
                   }
                   size={compact ? "small" : "medium"}
+                  fullWidth
                 />
                 <TextField
                   label="Expedido"
@@ -572,6 +695,7 @@ export function PersonaCatalogoPicker({
                     actualizarCampo("expedido", event.target.value, setExpedido)
                   }
                   size={compact ? "small" : "medium"}
+                  fullWidth
                 />
                 <TextField
                   required
@@ -583,6 +707,7 @@ export function PersonaCatalogoPicker({
                     actualizarCampo("nombres", event.target.value, setNombre)
                   }
                   size={compact ? "small" : "medium"}
+                  fullWidth
                 />
                 <TextField
                   required
@@ -598,6 +723,7 @@ export function PersonaCatalogoPicker({
                     )
                   }
                   size={compact ? "small" : "medium"}
+                  fullWidth
                 />
                 <TextField
                   label="Apellido materno"
@@ -612,6 +738,7 @@ export function PersonaCatalogoPicker({
                     )
                   }
                   size={compact ? "small" : "medium"}
+                  fullWidth
                 />
                 <TextField
                   label="Apellido de casada"
@@ -626,6 +753,7 @@ export function PersonaCatalogoPicker({
                     )
                   }
                   size={compact ? "small" : "medium"}
+                  fullWidth
                 />
                 <DateField
                   required
@@ -655,6 +783,7 @@ export function PersonaCatalogoPicker({
                     actualizarCampo("nit", event.target.value, setDocumento)
                   }
                   size={compact ? "small" : "medium"}
+                  fullWidth
                 />
                 <TextField
                   required
@@ -670,6 +799,7 @@ export function PersonaCatalogoPicker({
                     )
                   }
                   size={compact ? "small" : "medium"}
+                  fullWidth
                 />
               </>
             )}
@@ -682,6 +812,7 @@ export function PersonaCatalogoPicker({
                 actualizarCampo("telefono", event.target.value, setTelefono)
               }
               size={compact ? "small" : "medium"}
+              fullWidth
             />
             <TextField
               label="Correo"
@@ -693,6 +824,7 @@ export function PersonaCatalogoPicker({
                 actualizarCampo("email", event.target.value, setEmail)
               }
               size={compact ? "small" : "medium"}
+              fullWidth
             />
             <TextField
               label="Domicilio"
@@ -703,6 +835,7 @@ export function PersonaCatalogoPicker({
                 actualizarCampo("domicilio", event.target.value, setDomicilio)
               }
               size={compact ? "small" : "medium"}
+              fullWidth
               multiline
               minRows={3}
               sx={{ gridColumn: { sm: "1 / -1" } }}

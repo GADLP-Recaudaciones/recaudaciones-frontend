@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Box,
   Button,
   Chip,
+  Checkbox,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -35,9 +36,9 @@ import {
   calcularTributariaActionTR,
   previsualizarTributariaActionTR,
   obtenerCalculoVigenteTributarioActionTR,
-  obtenerImpresionLiquidacionTributariaActionTR,
   obtenerTransmisionActionTR,
   listarAlicuotasActionTR,
+  guardarPasoTransmisionActionTR,
 } from "../../acciones-tributaria";
 import type { CalculoPagoTributario } from "../../tipos-wizard";
 import type {
@@ -73,7 +74,7 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
         color="text.secondary"
         sx={{
           display: "block",
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: 700,
           textTransform: "uppercase",
           letterSpacing: 0.4,
@@ -100,7 +101,13 @@ function detalle(calculo: CalculoVista | null, llave: string): string {
   return valor == null ? "—" : String(valor);
 }
 
-export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
+export function ValoracionStep({
+  transmisionId,
+  onExencionFinalizada,
+}: {
+  transmisionId: string;
+  onExencionFinalizada: () => void;
+}) {
   const toast = useToast();
   const [transmision, setTransmision] = useState<Transmision | null>(null);
   const [alicuotas, setAlicuotas] = useState<AlicuotaTributaria[]>([]);
@@ -114,10 +121,10 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
   const [cargando, setCargando] = useState(true);
   const [calculando, setCalculando] = useState(false);
   const [confirmacionAbierta, setConfirmacionAbierta] = useState(false);
+  const [esExencion, setEsExencion] = useState(false);
   const [impresionAbierta, setImpresionAbierta] = useState(false);
-  const [htmlImpresion, setHtmlImpresion] = useState("");
+  const [pdfUrl, setPdfUrl] = useState("");
   const [error, setError] = useState("");
-  const iframeImpresion = useRef<HTMLIFrameElement>(null);
   useToastError(error);
 
   /* ─────────── useEffect (intacto) ─────────── */
@@ -155,6 +162,9 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
       } else if (tasas && !tasas.ok) setError(tasas.mensaje);
       if (calculoAnterior.ok && calculoAnterior.calculo) {
         setCalculo(calculoAnterior.calculo);
+        setEsExencion(
+          calculoAnterior.calculo.parametros_aplicados?.es_exencion === true,
+        );
         setAlicuotaId(calculoAnterior.calculo.alicuota_id ?? "");
         const tipoGuardado =
           calculoAnterior.calculo.parametros_aplicados?.tipo_transmision;
@@ -172,7 +182,7 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
     };
   }, [transmisionId]);
 
-  /* ─────────── Handlers (intactos) ─────────── */
+  /* ─────────── Handlers ─────────── */
   async function calcularVistaPrevia() {
     if (!alicuotaId) {
       setError("Seleccione la alícuota aplicable según el parentesco.");
@@ -185,6 +195,7 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
         transmision_id: transmisionId,
         alicuota_id: alicuotaId,
         tipo_transmision: tipoTransmision,
+        es_exencion: esExencion,
       });
       if (!resultado.ok) {
         setError(resultado.mensaje);
@@ -215,6 +226,7 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
         transmision_id: transmisionId,
         alicuota_id: alicuotaId,
         tipo_transmision: tipoTransmision,
+        es_exencion: esExencion,
       });
       if (!resultado.ok) {
         setError(resultado.mensaje);
@@ -223,21 +235,35 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
       setCalculo(resultado.calculo);
       setPrevisualizacion(null);
       setCalculoDesactualizado(false);
-      const documento =
-        await obtenerImpresionLiquidacionTributariaActionTR(transmisionId);
-      if (!documento.ok) {
-        setError(
-          `La liquidación se registró, pero no se pudo preparar la impresión: ${documento.mensaje}`,
+
+      if (esExencion) {
+        const finalizacion = await guardarPasoTransmisionActionTR(
+          transmisionId,
+          "FINALIZADO",
         );
+        if (!finalizacion.ok) {
+          setError(finalizacion.mensaje);
+          return;
+        }
+        toast.success(
+          "Exención registrada",
+          "El trámite se finalizó con total a pagar Bs 0,00 y sin generar un pago.",
+        );
+        onExencionFinalizada();
         return;
       }
-      setHtmlImpresion(documento.html);
+
+      // Apuntamos al route handler de Next que devuelve el PDF.
+      // Ajustá esta ruta si tu archivo route.ts está en otra carpeta.
+      setPdfUrl(
+        `/api/tributaria/calculo-tributario/${encodeURIComponent(
+          transmisionId,
+        )}/impresion`,
+      );
       setImpresionAbierta(true);
       toast.success("Liquidación confirmada", resultado.mensaje);
     } catch {
-      const mensaje =
-        "No se pudo registrar la liquidación. Intente nuevamente.";
-      setError(mensaje);
+      setError("No se pudo registrar la liquidación. Intente nuevamente.");
     } finally {
       setCalculando(false);
     }
@@ -245,7 +271,7 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
 
   if (cargando) {
     return (
-      <Box sx={{ maxWidth: 1100, mx: "auto" }}>
+      <Box sx={{ width: "100%", minWidth: 0 }}>
         <Paper
           variant="outlined"
           sx={{
@@ -334,7 +360,7 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
                 fontWeight: 700,
                 textTransform: "uppercase",
                 letterSpacing: 0.4,
-                fontSize: 11,
+                fontSize: 12,
                 color: "text.secondary",
                 display: "block",
                 mb: 1.5,
@@ -376,6 +402,31 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
               />
             </Box>
           </Paper>
+
+          {personaJuridica ? (
+            <Paper
+              variant="outlined"
+              sx={{ p: 1.5, mb: 2, borderRadius: 2, borderColor: esExencion ? "warning.main" : "divider" }}
+            >
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={esExencion}
+                    disabled={calculando}
+                    onChange={(event) => {
+                      setEsExencion(event.target.checked);
+                      setPrevisualizacion(null);
+                      setCalculoDesactualizado(true);
+                    }}
+                  />
+                }
+                label={<Typography sx={{ fontWeight: 700 }}>Aplicar exención</Typography>}
+              />
+              <Typography variant="body2" color="text.secondary" sx={{ ml: 4.5 }}>
+                El trámite jurídico se finalizará sin registrar pago y el total será Bs 0,00.
+              </Typography>
+            </Paper>
+          ) : null}
 
           {/* Alícuota */}
           <FormControl disabled={!alicuotas.length || calculando} fullWidth>
@@ -547,8 +598,8 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
                     : "Liquidación registrada"}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Base imponible actualizada mediante UFV y porcentaje de la
-                  alícuota.
+                  Tributo calculado con la base imponible, la alícuota y la
+                  misma actualización UFV, mora e intereses de la calculadora.
                 </Typography>
               </Box>
               <Chip
@@ -619,20 +670,32 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
               </Box>
               {[
                 [
-                  "Base imponible actualizada",
+                  "Base declarada",
+                  `Bs ${moneda(detalle(calculoVisible, "base_declarada"))}`,
+                ],
+                [
+                  "Base documental",
+                  `Bs ${moneda(detalle(calculoVisible, "base_documental"))}`,
+                ],
+                [
+                  "Base de referencia",
+                  `Bs ${moneda(detalle(calculoVisible, "base_referencia"))}`,
+                ],
+                [
+                  "Base imponible usada",
                   `Bs ${moneda(detalle(calculoVisible, "base_actualizada"))}`,
                 ],
                 [
-                  `UFV actual (${fechaCorta(detalle(calculoVisible, "ufv_fecha_liquidacion"))})`,
+                  `UFV al vencimiento (${fechaCorta(detalle(calculoVisible, "ufv_fecha_vencimiento"))})`,
+                  detalle(calculoVisible, "ufv_valor_vencimiento"),
+                ],
+                [
+                  `UFV al liquidar (${fechaCorta(detalle(calculoVisible, "ufv_fecha_liquidacion"))})`,
                   detalle(calculoVisible, "ufv_valor_liquidacion"),
                 ],
                 [
-                  `UFV para actualización (${fechaCorta(detalle(calculoVisible, "ufv_fecha_base"))})`,
-                  detalle(calculoVisible, "ufv_valor_mes_anterior"),
-                ],
-                [
-                  `UFV de cierre del año anterior (${fechaCorta(detalle(calculoVisible, "ufv_base_anual_fecha"))})`,
-                  detalle(calculoVisible, "ufv_valor_anio_anterior"),
+                  "Factor de actualización UFV",
+                  detalle(calculoVisible, "factor_actualizacion_ufv"),
                 ],
                 [
                   "Plazo para el vencimiento",
@@ -657,14 +720,37 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
                 ],
                 ["Días de mora", String(calculoVisible.dias_mora ?? 0)],
                 [
-                  "Intereses y multa",
-                  recargosPendientes
-                    ? "Pendientes de regla aprobada"
-                    : "No aplican dentro del plazo",
+                  "Tributo omitido",
+                  `Bs ${moneda(calculoVisible.tributo_omitido)}`,
                 ],
                 [
-                  "Tributo calculado",
-                  `Bs ${moneda(calculoVisible.tributo_omitido ?? calculoVisible.total_pagar)}`,
+                  "Mantenimiento de valor",
+                  `Bs ${moneda(detalle(calculoVisible, "mantenimiento_valor"))}`,
+                ],
+                [
+                  "Tributo actualizado",
+                  `Bs ${moneda(detalle(calculoVisible, "tributo_actualizado"))}`,
+                ],
+                [
+                  "Interés al 4 %",
+                  `Bs ${moneda(detalle(calculoVisible, "intereses_4"))}`,
+                ],
+                [
+                  "Interés al 6 %",
+                  `Bs ${moneda(detalle(calculoVisible, "intereses_6"))}`,
+                ],
+                [
+                  "Interés al 10 %",
+                  `Bs ${moneda(detalle(calculoVisible, "intereses_10"))}`,
+                ],
+                ["Intereses totales", `Bs ${moneda(calculoVisible.intereses)}`],
+                [
+                  `Multa IDF (${detalle(calculoVisible, "multa_ufv")} UFV)`,
+                  `Bs ${moneda(calculoVisible.multa)}`,
+                ],
+                [
+                  "Deuda tributaria",
+                  `Bs ${moneda(calculoVisible.deuda_tributaria)}`,
                 ],
               ].map(([etiqueta, importe]) => (
                 <Box
@@ -725,7 +811,9 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
             >
               {recargosPendientes
                 ? "El plazo de pago venció. Se muestra el tributo base, pero no incluye intereses ni multa. El pago está bloqueado hasta definir y generar esos recargos."
-                : "Este total incluye el tributo calculado con la base UFV y la alícuota seleccionada. No incluye intereses ni multas; al calcularse dentro del plazo, estos recargos no aplican."}
+                : Number(calculoVisible.dias_mora ?? 0) > 0
+                  ? "El total incluye la actualización por UFV, los intereses por tramos y la multa IDF aplicable a la fecha de liquidación."
+                  : "El total aplica la alícuota a la base de referencia. Al estar dentro del plazo, no se agregan intereses ni multa por mora."}
             </Alert>
 
             {vistaPreviaActiva ? (
@@ -798,8 +886,9 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
           <DialogContent>
             <Stack spacing={1.5} sx={{ pt: 0.5 }}>
               <Typography variant="body2" color="text.secondary">
-                Revise estos datos. Al confirmar, se registrará la liquidación y
-                se abrirá la proforma para imprimir.
+                {esExencion
+                  ? "Confirme que se registrará una exención por Bs 0,00. No se realizará ni registrará un pago y el trámite quedará finalizado."
+                  : "Revise estos datos. Al confirmar, se registrará la liquidación y se abrirá la proforma para imprimir."}
               </Typography>
               <Paper
                 variant="outlined"
@@ -814,7 +903,7 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
                   variant="caption"
                   color="text.secondary"
                   sx={{
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: 700,
                     textTransform: "uppercase",
                     letterSpacing: 0.4,
@@ -842,6 +931,16 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
                     bloqueado.
                   </Typography>
                 ) : null}
+                {Number(previsualizacion?.dias_mora ?? 0) > 0 ? (
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ mt: 0.75, display: "block" }}
+                  >
+                    El importe incorpora actualización UFV, intereses por
+                    tramos y multa IDF.
+                  </Typography>
+                ) : null}
               </Paper>
               <Box
                 sx={{
@@ -859,8 +958,16 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
                   valor={fechaCorta(transmision?.fecha_hecho_generador)}
                 />
                 <Dato
-                  etiqueta="Base actualizada"
+                  etiqueta="Base de referencia"
                   valor={`Bs ${moneda(previsualizacion?.base_imponible)}`}
+                />
+                <Dato
+                  etiqueta="Tributo omitido"
+                  valor={`Bs ${moneda(previsualizacion?.tributo_omitido)}`}
+                />
+                <Dato
+                  etiqueta="Intereses y multa"
+                  valor={`Bs ${moneda(Number(previsualizacion?.intereses ?? 0) + Number(previsualizacion?.multa ?? 0))}`}
                 />
                 <Dato
                   etiqueta="Alícuota"
@@ -877,9 +984,10 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
                   valor={fechaCorta(previsualizacion?.fecha_limite_pago)}
                 />
               </Box>
-              <Alert severity="info">
-                La proforma es una orden de pago y no acredita que el pago haya
-                sido realizado.
+              <Alert severity={esExencion ? "warning" : "info"}>
+                {esExencion
+                  ? "La liquidación se registrará con exención Bs 0,00. No se habilitará el paso de pago."
+                  : "La proforma es una orden de pago y no acredita que el pago haya sido realizado."}
               </Alert>
             </Stack>
           </DialogContent>
@@ -904,7 +1012,11 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
               }
               sx={{ textTransform: "none", fontWeight: 700 }}
             >
-              {calculando ? "Registrando…" : "Confirmar y generar proforma"}
+              {calculando
+                ? "Registrando…"
+                : esExencion
+                  ? "Confirmar exención y finalizar"
+                  : "Confirmar y generar proforma"}
             </Button>
           </DialogActions>
         </Dialog>
@@ -937,12 +1049,24 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
             dividers
             sx={{ p: 0, height: { xs: "65vh", md: "75vh" } }}
           >
-            <iframe
-              ref={iframeImpresion}
-              title="Proforma de liquidación tributaria"
-              srcDoc={htmlImpresion}
-              style={{ width: "100%", height: "100%", border: 0 }}
-            />
+            {pdfUrl ? (
+              <iframe
+                title="Proforma de liquidación tributaria"
+                src={pdfUrl}
+                style={{ width: "100%", height: "100%", border: 0 }}
+              />
+            ) : (
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  height: "100%",
+                }}
+              >
+                <CircularProgress />
+              </Box>
+            )}
           </DialogContent>
           <DialogActions sx={{ px: 3, py: 1.5 }}>
             <Button
@@ -954,11 +1078,15 @@ export function ValoracionStep({ transmisionId }: { transmisionId: string }) {
             <Divider orientation="vertical" flexItem />
             <Button
               variant="contained"
-              onClick={() => iframeImpresion.current?.contentWindow?.print()}
+              component="a"
+              href={pdfUrl || undefined}
+              target="_blank"
+              rel="noopener noreferrer"
               startIcon={<PrintOutlinedIcon />}
               sx={{ textTransform: "none", fontWeight: 700 }}
+              disabled={!pdfUrl}
             >
-              Imprimir proforma
+              Abrir para imprimir
             </Button>
           </DialogActions>
         </Dialog>

@@ -21,9 +21,10 @@ function permisoDe(modulo: ModuloReporte) {
     : PERMISOS.tramiteArancelTramiteVer;
 }
 
-function consulta(filtros: FiltrosReporte) {
+function consulta(filtros: FiltrosReporte, rolActivo?: string) {
+  const conRol = rolActivo ? { ...filtros, rol_activo: rolActivo } : filtros;
   return Object.fromEntries(
-    Object.entries(filtros)
+    Object.entries(conRol)
       .filter(([, valor]) =>
         Array.isArray(valor) ? valor.length > 0 : Boolean(valor),
       )
@@ -37,21 +38,27 @@ function consulta(filtros: FiltrosReporte) {
 export async function listarReporteAction(
   modulo: ModuloReporte,
   filtros: FiltrosReporte,
+  rolActivo?: string,
 ) {
   return ejecutarLectura(permisoDe(modulo), ({ token }) =>
     solicitar<VistaPreviaReporte>(`/reportes/${modulo}`, {
       token,
-      query: consulta(filtros),
+      query: consulta(filtros, rolActivo),
     }),
   );
 }
 
 export async function listarCuentasBancariasReporteAction(
   modulo: ModuloReporte,
+  rolActivo?: string,
 ) {
   return ejecutarLectura(permisoDe(modulo), ({ token }) =>
     solicitar<CuentaBancariaReporte[]>("/reportes/cuentas-bancarias", {
       token,
+      query: {
+        modulo,
+        ...(rolActivo ? { rol_activo: rolActivo } : {}),
+      },
     }),
   );
 }
@@ -76,6 +83,7 @@ export async function exportarReporteAction(
   modulo: ModuloReporte,
   formato: FormatoReporte,
   filtros: FiltrosReporte,
+  rolActivo?: string,
 ): Promise<
   { ok: true; datos: ArchivoReporte } | { ok: false; mensaje: string }
 > {
@@ -86,7 +94,7 @@ export async function exportarReporteAction(
     if (!base)
       throw new Error("No se configuró la dirección del servicio de reportes.");
     const parametros = new URLSearchParams(
-      consulta(filtros) as Record<string, string>,
+      consulta(filtros, rolActivo) as Record<string, string>,
     );
     const qs = parametros.size ? `?${parametros.toString()}` : "";
     const respuesta = await fetch(

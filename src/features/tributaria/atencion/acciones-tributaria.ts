@@ -71,6 +71,7 @@ import {
   registrarPagoTributario,
   simularConfirmacionPagoTributario,
   TipoTransmisionTributaria,
+  obtenerFormularioDeclaracionPdf,
 } from "./services/servicio-pago-tributario";
 import { inmuebleSchema } from "../inmueble/schemas/inmueble.schema";
 import { validarFormulario } from "@/features/shared/schemas/zod";
@@ -179,10 +180,14 @@ export async function registrarPersonaJuridicaParaAtencionActionTR(
 }
 
 export async function buscarPersonaNaturalParaAtencionActionTR(criterio: {
-  tipo_documento: string;
-  numero_documento: string;
+  tipo_documento?: string;
+  numero_documento?: string;
   complemento?: string;
   expedido?: string;
+  fecha_nacimiento?: string;
+  nombres?: string;
+  apellido_paterno?: string;
+  apellido_materno?: string;
 }) {
   const resultado = await ejecutarLectura(
     PERMISOS.TributariaPersonaNaturalVer,
@@ -653,6 +658,7 @@ export async function calcularTributariaActionTR(datos: {
   transmision_id: string;
   alicuota_id: string;
   tipo_transmision: TipoTransmisionTributaria;
+  es_exencion?: boolean;
 }): Promise<
   | { ok: true; calculo: CalculoTributarioRegistrado; mensaje: string }
   | { ok: false; mensaje: string }
@@ -679,6 +685,7 @@ export async function previsualizarTributariaActionTR(datos: {
   transmision_id: string;
   alicuota_id: string;
   tipo_transmision: TipoTransmisionTributaria;
+  es_exencion?: boolean;
 }): Promise<
   | { ok: true; calculo: CalculoTributarioResultado; mensaje: string }
   | { ok: false; mensaje: string }
@@ -698,14 +705,27 @@ export async function previsualizarTributariaActionTR(datos: {
 
 export async function obtenerImpresionLiquidacionTributariaActionTR(
   transmisionId: string,
-): Promise<{ ok: true; html: string } | { ok: false; mensaje: string }> {
+): Promise<{ ok: true; base64: string } | { ok: false; mensaje: string }> {
   const resultado = await ejecutarLectura(
     PERMISOS.TributariaTransmisionVer,
     ({ token }) => obtenerImpresionLiquidacionTributaria(token, transmisionId),
   );
-  return resultado.ok
-    ? { ok: true, html: resultado.datos.html }
-    : { ok: false, mensaje: resultado.mensaje };
+
+  if (!resultado.ok) {
+    return {
+      ok: false,
+      mensaje: resultado.mensaje,
+    };
+  }
+
+  const arrayBuffer = await resultado.datos.arrayBuffer();
+
+  const base64 = Buffer.from(arrayBuffer).toString("base64");
+
+  return {
+    ok: true,
+    base64,
+  };
 }
 
 export async function obtenerFormularioDeclaracionTributariaActionTR(
@@ -844,4 +864,30 @@ export async function inactivarAdjuntoTributarioActionTR(id: string) {
     },
     ["/tributaria/atencion"],
   );
+}
+
+export async function obtenerFormularioDeclaracionPdfActionTR(
+  transmisionId: string,
+): Promise<
+  | { ok: true; base64: string; filename: string }
+  | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.TributariaTransmisionVer,
+    ({ token }) => obtenerFormularioDeclaracionPdf(token, transmisionId),
+  );
+
+  if (!resultado.ok) {
+    return { ok: false, mensaje: resultado.mensaje };
+  }
+
+  const blob = resultado.datos as Blob;
+  const arrayBuffer = await blob.arrayBuffer();
+  const base64 = Buffer.from(arrayBuffer).toString("base64");
+
+  return {
+    ok: true,
+    base64,
+    filename: `formulario-01-${transmisionId}.pdf`,
+  };
 }

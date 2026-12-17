@@ -15,7 +15,6 @@ export async function GET(
       process.env.SECURITY_API_URL ??
       process.env.NEXT_PUBLIC_RECAUDACIONES_API_URL
     )?.replace(/\/+$/, "");
-
     if (!base) {
       return NextResponse.json(
         { message: "No se configuró la URL del backend." },

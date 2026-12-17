@@ -55,6 +55,22 @@ type Valores = Record<string, string | boolean>;
 const VERDE_BG = "rgba(46, 125, 50, 0.08)";
 const VERDE_BORDE = "success.main";
 
+const UNIDADES_MEDIDA = ["M2", "HECTAREAS", "YARDAS"] as const;
+type UnidadMedida = (typeof UNIDADES_MEDIDA)[number];
+
+const TIPOS_INMUEBLE = ["TERRENO", "CASA", "DEPARTAMENTO"] as const;
+
+const AMBITOS_INMUEBLE = ["URBANO", "RURAL"] as const;
+
+function normalizarUnidadMedida(
+  valor: string | null | undefined,
+): UnidadMedida {
+  if (valor && (UNIDADES_MEDIDA as readonly string[]).includes(valor)) {
+    return valor as UnidadMedida;
+  }
+  return "M2";
+}
+
 function fechaHoyLocal(): string {
   const hoy = new Date();
   return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, "0")}-${String(hoy.getDate()).padStart(2, "0")}`;
@@ -76,8 +92,9 @@ function valoresInmueble(transmision: Transmision): Valores {
     zona: inmueble?.zona ?? "",
     superficie_total: inmueble?.superficie_total ?? "",
     tipo_inmueble: inmueble?.tipo_inmueble ?? "",
+    ambito: inmueble?.ambito ?? "",
     valor_catastral: inmueble?.valor_catastral ?? "",
-    unidad_medida: inmueble?.unidad_medida ?? "M2",
+    unidad_medida: normalizarUnidadMedida(inmueble?.unidad_medida),
     gestion_catastro: String(
       inmueble?.gestion_catastro ?? new Date().getFullYear(),
     ),
@@ -142,13 +159,22 @@ const INMUEBLE_CAMPOS = [
     type: "number",
   },
   {
-    name: "superficie_transferida",
-    label: "Superficie transferida (m²)",
-    type: "number",
+    name: "tipo_inmueble",
+    label: "Tipo de inmueble",
+    select: true,
   },
-  { name: "tipo_inmueble", label: "Tipo de inmueble", max: 80 },
+  {
+    name: "ambito",
+    label: "Ámbito",
+    select: true,
+  },
   { name: "valor_catastral", label: "Valor catastral (Bs.)", type: "number" },
-  { name: "unidad_medida", label: "Unidad de medida", max: 30 },
+  {
+    name: "unidad_medida",
+    label: "Unidad de medida",
+    required: true,
+    select: true,
+  },
   {
     name: "gestion_catastro",
     label: "Gestión de catastro",
@@ -157,7 +183,29 @@ const INMUEBLE_CAMPOS = [
   },
 ] as const;
 
-const MUEBLE_CAMPOS = [
+const TIPOS_BIEN = ["MOTONAVE", "AERONAVE", "VEHICULO", "OTROS"] as const;
+type TipoBien = (typeof TIPOS_BIEN)[number];
+
+const TIPOS_CASCO = [
+  "MADERA",
+  "FIBRA_DE_VIDRIO",
+  "ALUMINIO",
+  "ACERO",
+  "HORMIGON",
+  "OTRO",
+] as const;
+
+const TIPOS_VEHICULO = [
+  "AUTOMOVIL",
+  "CAMIONETA",
+  "MOTOCICLETA",
+  "CAMION",
+  "BUS",
+  "MAQUINARIA_PESADA",
+  "OTRO",
+] as const;
+
+const MUEBLE_CAMPOS_COMUNES = [
   { name: "numero_mueble", label: "Número de mueble", required: true, max: 50 },
   { name: "tipo_bien", label: "Tipo de bien", required: true, select: true },
   {
@@ -167,15 +215,46 @@ const MUEBLE_CAMPOS = [
     full: true,
     max: 250,
   },
-  { name: "matricula", label: "Matrícula", max: 50 },
-  { name: "placa", label: "Placa", max: 20 },
-  { name: "marca", label: "Marca", max: 80 },
-  { name: "modelo", label: "Modelo", max: 80 },
-  { name: "anio", label: "Año", type: "number" },
-  { name: "valor", label: "Valor (Bs.)", type: "number" },
 ] as const;
 
-/* ─────────── Encabezado numerado de sección ─────────── */
+const MUEBLE_CAMPOS_POR_TIPO: Record<
+  TipoBien,
+  ReadonlyArray<{
+    name: string;
+    label: string;
+    required?: boolean;
+    select?: boolean;
+    max?: number;
+    type?: string;
+  }>
+> = {
+  MOTONAVE: [
+    { name: "tipo_casco", label: "Tipo de casco", required: true, select: true },
+    { name: "eslora", label: "Eslora", type: "number" },
+    { name: "material_construccion", label: "Material de construcción", max: 120 },
+    { name: "potencia_motor", label: "Potencia del motor", type: "number" },
+    { name: "matricula", label: "Matrícula", max: 50 },
+    { name: "procedencia", label: "Procedencia", max: 120 },
+    { name: "placa", label: "Número de placa", max: 20 },
+  ],
+  AERONAVE: [
+    { name: "marca", label: "Marca", max: 80 },
+    { name: "modelo", label: "Modelo", max: 80 },
+    { name: "matricula", label: "Matrícula", max: 50 },
+    { name: "procedencia", label: "Procedencia", max: 120 },
+    { name: "placa", label: "Número de placa", max: 20 },
+  ],
+  VEHICULO: [
+    { name: "tipo_vehiculo", label: "Tipo de vehículo", required: true, select: true },
+    { name: "marca", label: "Marca", max: 80 },
+    { name: "modelo", label: "Modelo", max: 80 },
+    { name: "cilindrada", label: "Cilindrada", type: "number" },
+    { name: "procedencia", label: "Procedencia", max: 120 },
+    { name: "placa", label: "Número de placa", max: 20 },
+  ],
+  OTROS: [],
+};
+
 function EncabezadoSeccion({
   numero,
   titulo,
@@ -244,7 +323,7 @@ export function BienTransmisionStep({
     INMUEBLE: valoresInmueble({} as Transmision),
     MUEBLE: valoresMueble({} as Transmision),
   });
-  const [fechaHecho, setFechaHecho] = useState("");
+  const [fechaHecho, setFechaHecho] = useState(fechaHoyLocal);
   const [fechaLiquidacion, setFechaLiquidacion] = useState(fechaHoyLocal);
   const [baseDocumental, setBaseDocumental] = useState("");
   const [baseDeclarada, setBaseDeclarada] = useState("");
@@ -281,7 +360,6 @@ export function BienTransmisionStep({
     };
   }, []);
 
-  /* ─────────── useEffect (intacto) ─────────── */
   useEffect(() => {
     let vigente = true;
     void obtenerTransmisionActionTR(transmisionId)
@@ -309,7 +387,9 @@ export function BienTransmisionStep({
           );
           if (vigente) setMunicipios(opcionesMunicipio);
         }
-        setFechaHecho(transmision.fecha_hecho_generador?.slice(0, 10) ?? "");
+        setFechaHecho(
+          transmision.fecha_hecho_generador?.slice(0, 10) ?? fechaHoyLocal(),
+        );
         setFechaLiquidacion(
           transmision.fecha_liquidacion?.slice(0, 10) ?? fechaHoyLocal(),
         );
@@ -338,7 +418,6 @@ export function BienTransmisionStep({
   const valores = valoresPorClase[claseBien];
   const bienIdActual = claseBien === "INMUEBLE" ? inmuebleId : muebleId;
 
-  /* ─────────── Handlers (intactos) ─────────── */
   function cambiarValor(nombre: string, valor: string) {
     setValoresPorClase((actuales) => ({
       ...actuales,
@@ -478,8 +557,9 @@ export function BienTransmisionStep({
             zona: registro.zona ?? "",
             superficie_total: registro.superficie_total,
             tipo_inmueble: registro.tipo_inmueble ?? "",
+            ambito: registro.ambito ?? "",
             valor_catastral: registro.valor_catastral ?? "",
-            unidad_medida: registro.unidad_medida ?? "M2",
+            unidad_medida: normalizarUnidadMedida(registro.unidad_medida),
             gestion_catastro: String(registro.gestion_catastro),
           },
         }));
@@ -567,6 +647,30 @@ export function BienTransmisionStep({
     );
   }
 
+  function construirDetalleMueble(valoresMueble: Valores): string {
+    const detalleTexto = String(valoresMueble.detalle ?? "").trim();
+    let detalle: Record<string, unknown> = {};
+    if (detalleTexto) {
+      try {
+        const parseado: unknown = JSON.parse(detalleTexto);
+        if (
+          typeof parseado === "object" &&
+          parseado !== null &&
+          !Array.isArray(parseado)
+        ) {
+          detalle = parseado as Record<string, unknown>;
+        }
+      } catch {
+        detalle = {};
+      }
+    }
+    const tipoCasco = String(valoresMueble.tipo_casco ?? "").trim();
+    const tipoVehiculo = String(valoresMueble.tipo_vehiculo ?? "").trim();
+    if (tipoCasco) detalle.tipo_casco = tipoCasco;
+    if (tipoVehiculo) detalle.tipo_vehiculo = tipoVehiculo;
+    return Object.keys(detalle).length ? JSON.stringify(detalle) : "";
+  }
+
   async function guardar() {
     setError("");
     setErrores({});
@@ -614,13 +718,47 @@ export function BienTransmisionStep({
       return;
     }
 
+    // Para OTROS solo se guardan numero_mueble, tipo_bien y descripcion.
+    // El resto de campos específicos se envían vacíos para no arrastrar
+    // valores de un tipo anterior si el usuario cambió de tipo.
+    const esMuebleOtros =
+      claseBien === "MUEBLE" && String(valores.tipo_bien ?? "") === "OTROS";
+    const valoresMuebleFinal = esMuebleOtros
+      ? {
+          ...valores,
+          matricula: "",
+          marca: "",
+          modelo: "",
+          anio: "",
+          placa: "",
+          valor: "",
+          detalle: "",
+          eslora: "",
+          material_construccion: "",
+          potencia_motor: "",
+          cilindrada: "",
+          procedencia: "",
+          tipo_casco: "",
+          tipo_vehiculo: "",
+        }
+      : valores;
+
+    const valoresParaValidar =
+      claseBien === "MUEBLE"
+        ? {
+            ...valoresMuebleFinal,
+            detalle: esMuebleOtros
+              ? ""
+              : construirDetalleMueble(valoresMuebleFinal),
+          }
+        : valores;
     const schema =
       claseBien === "INMUEBLE"
         ? inmuebleId
           ? inmuebleSchema
           : nuevoInmuebleSchema
         : muebleSchema;
-    const validacion = validarFormulario(schema, valores);
+    const validacion = validarFormulario(schema, valoresParaValidar);
     if (!validacion.ok) {
       setErrores(validacion.errores);
       setError(validacion.mensaje);
@@ -650,13 +788,16 @@ export function BienTransmisionStep({
         }
       }
     } else if (bienId) {
-      const resultado = await actualizarMuebleActionTR(bienId, valores);
+      const resultado = await actualizarMuebleActionTR(
+        bienId,
+        valoresParaValidar,
+      );
       if (!resultado.ok) {
         errorBien = resultado.mensaje;
         erroresBien = resultado.errores;
       }
     } else {
-      const resultado = await crearMuebleActionTR(valores);
+      const resultado = await crearMuebleActionTR(valoresParaValidar);
       if (!resultado.ok) {
         errorBien = resultado.mensaje;
         erroresBien = resultado.errores;
@@ -685,7 +826,8 @@ export function BienTransmisionStep({
         mueble_id: claseBien === "MUEBLE" ? bienId : null,
         fecha_hecho_generador: fechaHecho,
         fecha_liquidacion: fechaLiquidacion || null,
-        superficie_trans: superficieTransmitida || null,
+        superficie_trans:
+          claseBien === "INMUEBLE" ? superficieTransmitida || null : null,
         base_imponible_doc: baseDocumental.trim(),
         base_imponible_dec: baseDeclarada.trim() || null,
         observaciones: observaciones.trim() || null,
@@ -713,7 +855,12 @@ export function BienTransmisionStep({
     );
   }
 
-  const campos = claseBien === "INMUEBLE" ? INMUEBLE_CAMPOS : MUEBLE_CAMPOS;
+  const camposInmueble = INMUEBLE_CAMPOS;
+  const camposMuebleComunes = MUEBLE_CAMPOS_COMUNES;
+  const tipoBienActual = String(valores.tipo_bien ?? "VEHICULO") as TipoBien;
+  const camposMueblePorTipo =
+    MUEBLE_CAMPOS_POR_TIPO[tipoBienActual] ??
+    MUEBLE_CAMPOS_POR_TIPO.VEHICULO;
   const latitudSeleccionada = String(valores.latitud ?? "").trim()
     ? Number(valores.latitud)
     : null;
@@ -737,7 +884,6 @@ export function BienTransmisionStep({
     );
   }
 
-  /* ─────────── Render ─────────── */
   return (
     <Box
       sx={{
@@ -747,7 +893,6 @@ export function BienTransmisionStep({
       }}
     >
       <Stack spacing={2}>
-        {/* ─────────── Sección 1: Bien ─────────── */}
         <Paper
           variant="outlined"
           sx={{ p: { xs: 1.5, sm: 2, md: 2.5 }, borderRadius: 2 }}
@@ -776,7 +921,6 @@ export function BienTransmisionStep({
             </TextField>
 
             {bienIdActual ? (
-              /* Bien ya asociado */
               <Paper
                 variant="outlined"
                 sx={{
@@ -809,7 +953,7 @@ export function BienTransmisionStep({
                         fontWeight: 800,
                         textTransform: "uppercase",
                         letterSpacing: 0.4,
-                        fontSize: 11,
+                        fontSize: 12,
                       }}
                     >
                       Bien asociado al trámite
@@ -840,7 +984,6 @@ export function BienTransmisionStep({
               </Paper>
             ) : (
               <>
-                {/* Buscador */}
                 <Box>
                   <Typography
                     variant="caption"
@@ -848,7 +991,7 @@ export function BienTransmisionStep({
                       fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: 0.4,
-                      fontSize: 11,
+                      fontSize: 12,
                       color: "text.secondary",
                       display: "block",
                       mb: 1,
@@ -914,7 +1057,6 @@ export function BienTransmisionStep({
                   </Box>
                 </Box>
 
-                {/* Resultado: encontrado */}
                 {bienEncontrado ? (
                   <Paper
                     variant="outlined"
@@ -947,7 +1089,7 @@ export function BienTransmisionStep({
                             fontWeight: 800,
                             textTransform: "uppercase",
                             letterSpacing: 0.4,
-                            fontSize: 11,
+                            fontSize: 12,
                           }}
                         >
                           Coincidencia encontrada
@@ -978,7 +1120,6 @@ export function BienTransmisionStep({
                   </Paper>
                 ) : null}
 
-                {/* Resultado: no encontrado */}
                 {busquedaRealizada && !bienEncontrado ? (
                   <Paper
                     variant="outlined"
@@ -1000,7 +1141,7 @@ export function BienTransmisionStep({
                         fontWeight: 700,
                         textTransform: "uppercase",
                         letterSpacing: 0.4,
-                        fontSize: 11,
+                        fontSize: 12,
                         color: "text.secondary",
                         display: "block",
                         mb: 1.5,
@@ -1017,7 +1158,12 @@ export function BienTransmisionStep({
                         gap: 1.5,
                       }}
                     >
-                      {campos.map((campo) => (
+                      {[
+                        ...(claseBien === "INMUEBLE"
+                          ? camposInmueble
+                          : camposMuebleComunes),
+                        ...(claseBien === "MUEBLE" ? camposMueblePorTipo : []),
+                      ].map((campo) => (
                         <TextField
                           key={campo.name}
                           size="small"
@@ -1099,20 +1245,43 @@ export function BienTransmisionStep({
                                     {municipio.codigo_municipio}
                                   </MenuItem>
                                 ))
-                              : campo.name === "tipo_bien"
-                                ? [
-                                    "VEHICULO",
-                                    "MAQUINARIA",
-                                    "EQUIPO",
-                                    "ELECTRODOMESTICO",
-                                    "MOBILIARIO",
-                                    "OTRO",
-                                  ].map((tipo) => (
+                              : String(campo.name) === "tipo_inmueble"
+                                ? TIPOS_INMUEBLE.map((tipo) => (
                                     <MenuItem key={tipo} value={tipo}>
                                       {tipo}
                                     </MenuItem>
                                   ))
-                                : null}
+                                : campo.name === "ambito"
+                                  ? AMBITOS_INMUEBLE.map((valor) => (
+                                      <MenuItem key={valor} value={valor}>
+                                        {valor}
+                                      </MenuItem>
+                                    ))
+                                  : campo.name === "tipo_bien"
+                                  ? TIPOS_BIEN.map((tipo) => (
+                                      <MenuItem key={tipo} value={tipo}>
+                                        {tipo}
+                                      </MenuItem>
+                                    ))
+                                  : campo.name === "tipo_casco"
+                                    ? TIPOS_CASCO.map((tipo) => (
+                                        <MenuItem key={tipo} value={tipo}>
+                                          {tipo}
+                                        </MenuItem>
+                                      ))
+                                    : campo.name === "tipo_vehiculo"
+                                      ? TIPOS_VEHICULO.map((tipo) => (
+                                          <MenuItem key={tipo} value={tipo}>
+                                            {tipo}
+                                          </MenuItem>
+                                        ))
+                                      : campo.name === "unidad_medida"
+                                        ? UNIDADES_MEDIDA.map((unidad) => (
+                                            <MenuItem key={unidad} value={unidad}>
+                                              {unidad}
+                                            </MenuItem>
+                                          ))
+                                        : null}
                         </TextField>
                       ))}
                     </Box>
@@ -1174,7 +1343,6 @@ export function BienTransmisionStep({
           </Stack>
         </Paper>
 
-        {/* ─────────── Sección 2: Transmisión ─────────── */}
         <Paper
           variant="outlined"
           sx={{ p: { xs: 1.5, sm: 2, md: 2.5 }, borderRadius: 2 }}
@@ -1194,7 +1362,6 @@ export function BienTransmisionStep({
               rowGap: 2.5,
             }}
           >
-            {/* Fechas */}
             <Box>
               <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
                 Fechas
@@ -1224,7 +1391,6 @@ export function BienTransmisionStep({
               </Stack>
             </Box>
 
-            {/* Bases y características */}
             <Box>
               <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
                 Bases y características
@@ -1262,22 +1428,23 @@ export function BienTransmisionStep({
                   slotProps={{ htmlInput: { min: 0, step: "0.01" } }}
                 />
 
-                <TextField
-                  size="small"
-                  label="Superficie transmitida (m²)"
-                  type="number"
-                  value={superficieTransmitida}
-                  onChange={(event) => {
-                    setSuperficieTransmitida(event.target.value);
-                    onGuardadoChange(false);
-                  }}
-                  helperText="Solo si la transmisión es parcial."
-                  slotProps={{ htmlInput: { min: 0, step: "0.01" } }}
-                />
+                {claseBien === "INMUEBLE" ? (
+                  <TextField
+                    size="small"
+                    label="Superficie transmitida (m²)"
+                    type="number"
+                    value={superficieTransmitida}
+                    onChange={(event) => {
+                      setSuperficieTransmitida(event.target.value);
+                      onGuardadoChange(false);
+                    }}
+                    helperText="Solo si la transmisión es parcial."
+                    slotProps={{ htmlInput: { min: 0, step: "0.01" } }}
+                  />
+                ) : null}
               </Stack>
             </Box>
 
-            {/* Observaciones */}
             <TextField
               fullWidth
               multiline

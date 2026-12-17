@@ -1,10 +1,10 @@
-import Link from "next/link";
-import { Alert, Button, Stack } from "@mui/material";
+import { Alert, Stack } from "@mui/material";
+import LinkButton from "@/common/components/LinkButton";
 import { PageHeader } from "@/common/components/PageHeader";
 import { exigirModulo } from "@/features/seguridad/auth/services/guardias";
 import { MODULOS } from "@/features/seguridad/comun/constantes";
 import {
-  listarConceptosLiquidacionVutActionTA,
+  listarArancelesValoresActionTA,
   obtenerAtencionVutActionTA,
   obtenerLiquidacionVutActionTA,
 } from "@/features/tramite-vut/acciones";
@@ -46,12 +46,11 @@ export default async function LiquidacionVutPage({
         />
         <Alert severity="error">{liquidacionResult.mensaje}</Alert>
         <Stack sx={{ mt: 2 }}>
-          <Button
-            component={Link}
+          <LinkButton
             href={`/tramite-aranceles/expedientes/${encodeURIComponent(id)}`}
           >
             Volver a documentos
-          </Button>
+          </LinkButton>
         </Stack>
       </>
     );
@@ -59,10 +58,7 @@ export default async function LiquidacionVutPage({
 
   const conceptosResult = liquidacionResult.liquidacion
     ? { ok: true as const, conceptos: [] }
-    : await listarConceptosLiquidacionVutActionTA(
-        atencion.ingreso_tramite_id,
-        "VALORES",
-      );
+    : await listarArancelesValoresActionTA();
   if (!conceptosResult.ok) {
     return (
       <>

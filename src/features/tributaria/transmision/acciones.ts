@@ -6,9 +6,23 @@ import type {
   ResultadoAccion,
   ResultadoListado,
 } from "@/features/seguridad/comun/tipos";
-import { ejecutarAccion, ejecutarLectura } from "@/features/seguridad/auth/services/accion-protegida";
-import { listarTransmisiones, obtenerTransmision, guardarPasoTransmision, actualizarDatosBienTransmision } from "./services/servicio-transmisiones";
-import type { DatosBienTransmisionDto, Transmision } from "./tipos";
+import {
+  ejecutarAccion,
+  ejecutarAccionConDato,
+  ejecutarLectura,
+} from "@/features/seguridad/auth/services/accion-protegida";
+import {
+  listarTransmisiones,
+  obtenerTransmision,
+  guardarPasoTransmision,
+  actualizarDatosBienTransmision,
+  verificarFormularioTransmision,
+} from "./services/servicio-transmisiones";
+import type {
+  DatosBienTransmisionDto,
+  Transmision,
+  VerificacionFormularioResponse,
+} from "./tipos";
 
 type FiltrosTransmision = ParametrosListado & {
   tipo_tramite_id?: string;
@@ -31,9 +45,12 @@ export async function listarTransmisionesAction(
 
 export async function obtenerTransmisionAction(
   id: string,
-): Promise<{ ok: true; transmision: Transmision } | { ok: false; mensaje: string }> {
-  const resultado = await ejecutarLectura(PERMISOS.transmisionVer, ({ token }) =>
-    obtenerTransmision(token, id),
+): Promise<
+  { ok: true; transmision: Transmision } | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.transmisionVer,
+    ({ token }) => obtenerTransmision(token, id),
   );
   return resultado.ok
     ? { ok: true, transmision: resultado.datos }
@@ -47,8 +64,14 @@ export async function guardarPasoTransmisionAction(
   return ejecutarAccion(
     PERMISOS.tramiteEditar,
     async ({ token }) => {
-      const actualizada = await guardarPasoTransmision(token, id, estadoTramite);
-      return actualizada.estado_tramite ? "Progreso de atención guardado." : "Progreso actualizado.";
+      const actualizada = await guardarPasoTransmision(
+        token,
+        id,
+        estadoTramite,
+      );
+      return actualizada.estado_tramite
+        ? "Progreso de atención guardado."
+        : "Progreso actualizado.";
     },
     ["/tributaria/transmision", "/tributaria/atencion"],
   );
@@ -62,7 +85,9 @@ export async function guardarDatosBienTransmisionAction(
     PERMISOS.tramiteEditar,
     async ({ token }) => {
       const resultado = await actualizarDatosBienTransmision(token, id, datos);
-      return resultado.message || "Datos del bien y de la transmisión guardados.";
+      return (
+        resultado.message || "Datos del bien y de la transmisión guardados."
+      );
     },
     ["/tributaria/transmision", "/tributaria/atencion"],
   );

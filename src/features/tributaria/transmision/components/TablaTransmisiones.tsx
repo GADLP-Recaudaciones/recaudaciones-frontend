@@ -24,6 +24,7 @@ import {
 } from "@mui/material";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import PictureAsPdfOutlinedIcon from "@mui/icons-material/PictureAsPdfOutlined";
+import QrCode2OutlinedIcon from "@mui/icons-material/QrCode2Outlined";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
@@ -49,14 +50,48 @@ import type { Transmision } from "../tipos";
 type ColorEstado = NonNullable<ChipProps["color"]>;
 type TipoBienFiltro = "" | "INMUEBLE" | "MUEBLE";
 
+/** Ruta del botón "Abrir QR". Cambia aquí la ruta real cuando la tengas. */
+function rutaQr(transmisionId: string): string {
+  return `/verificacion/${encodeURIComponent(transmisionId)}`;
+}
+
 function normalizar(valor: string | null | undefined): string {
-  return valor?.trim().toUpperCase().replace(/[\s-]+/g, "_") ?? "";
+  return (
+    valor
+      ?.trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, "_") ?? ""
+  );
 }
 
 function fechaCorta(valor: string | null | undefined): string {
   if (!valor) return "—";
   const [anio, mes, dia] = valor.slice(0, 10).split("-");
   return anio && mes && dia ? `${dia}/${mes}/${anio}` : "—";
+}
+
+function fechaHora(valor: string | null | undefined): string {
+  if (!valor) return "—";
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return "—";
+  return `${fecha.toLocaleDateString("es-BO")} ${fecha.toLocaleTimeString(
+    "es-BO",
+    { hour: "2-digit", minute: "2-digit" },
+  )}`;
+}
+
+function etiquetaEstadoTransmision(
+  valor: string | null | undefined,
+): string {
+  const estado = normalizar(valor);
+  switch (estado) {
+    case "NORMAL":
+      return "Normal";
+    case "EXENCION":
+      return "Exención";
+    default:
+      return valor || "—";
+  }
 }
 
 function colorPaso(valor: string | null | undefined): ColorEstado {
@@ -80,13 +115,24 @@ function colorPaso(valor: string | null | undefined): ColorEstado {
   }
 }
 
-function TextoCelda({ texto, destacado = false }: { texto: string; destacado?: boolean }) {
+function TextoCelda({
+  texto,
+  destacado = false,
+}: {
+  texto: string;
+  destacado?: boolean;
+}) {
   return (
     <Tooltip title={texto} placement="top-start">
       <Typography
         variant="body2"
         noWrap
-        sx={{ width: "100%", minWidth: 0, fontWeight: destacado ? 650 : 400, lineHeight: 1.35 }}
+        sx={{
+          width: "100%",
+          minWidth: 0,
+          fontWeight: destacado ? 650 : 400,
+          lineHeight: 1.35,
+        }}
       >
         {texto}
       </Typography>
@@ -105,12 +151,16 @@ function tipoBienDe(row: Transmision): "INMUEBLE" | "MUEBLE" | null {
 function descripcionBien(row: Transmision): string {
   if (row.inmueble_datos) {
     const d = row.inmueble_datos;
-    return d.direccion || `Inmueble ${d.numero_inmueble}` || "Inmueble registrado";
+    return (
+      d.direccion || `Inmueble ${d.numero_inmueble}` || "Inmueble registrado"
+    );
   }
   if (row.mueble_datos) {
     const d = row.mueble_datos;
     const marcaModelo = [d.marca, d.modelo].filter(Boolean).join(" ");
-    return marcaModelo || d.descripcion || d.tipo_bien || `Mueble ${d.numero_mueble}`;
+    return (
+      marcaModelo || d.descripcion || d.tipo_bien || `Mueble ${d.numero_mueble}`
+    );
   }
   return "Pendiente de registro";
 }
@@ -135,10 +185,25 @@ function identificadorBien(row: Transmision): string {
 export function TablaTransmisiones() {
   const toast = useToast();
   const [cargandoPdfId, setCargandoPdfId] = useState<string | null>(null);
+  const [cargandoPdfDirectoId, setCargandoPdfDirectoId] = useState<
+    string | null
+  >(null);
+  const [pdfAbierto, setPdfAbierto] = useState(false);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfTransmisionId, setPdfTransmisionId] = useState<string | null>(null);
+  const [tipoBienPdf, setTipoBienPdf] = useState<"INMUEBLE" | "MUEBLE" | null>(
+    null,
+  );
   const [formularioAbierto, setFormularioAbierto] = useState(false);
   const [htmlFormulario, setHtmlFormulario] = useState("");
-  const [papelFormulario, setPapelFormulario] = useState<"oficio" | "carta">("oficio");
-  const [tipoBienFormulario, setTipoBienFormulario] = useState<"INMUEBLE" | "MUEBLE" | null>(null);
+  const [papelFormulario, setPapelFormulario] = useState<"oficio" | "carta">(
+    "oficio",
+  );
+  const [tipoBienFormulario, setTipoBienFormulario] = useState<
+    "INMUEBLE" | "MUEBLE" | null
+  >(null);
+  const [transmisionIdFormulario, setTransmisionIdFormulario] =
+    useState<string>("");
   const iframeFormulario = useRef<HTMLIFrameElement>(null);
   const [tipoTramiteId, setTipoTramiteId] = useState("");
   const [subtipoTramiteId, setSubtipoTramiteId] = useState("");
@@ -219,13 +284,15 @@ export function TablaTransmisiones() {
     async (transmisionId: string, tipoBien: "INMUEBLE" | "MUEBLE" | null) => {
       setCargandoPdfId(transmisionId);
       try {
-        const resultado = await obtenerFormularioDeclaracionTributariaActionTR(transmisionId);
+        const resultado =
+          await obtenerFormularioDeclaracionTributariaActionTR(transmisionId);
         if (!resultado.ok) {
           toast.error(resultado.mensaje);
           return;
         }
         setHtmlFormulario(resultado.html);
         setTipoBienFormulario(tipoBien);
+        setTransmisionIdFormulario(transmisionId);
         setPapelFormulario("oficio");
         setFormularioAbierto(true);
       } catch {
@@ -237,6 +304,60 @@ export function TablaTransmisiones() {
     [toast],
   );
 
+  /**
+   * Obtiene el PDF por la ruta de Next (proxy hacia Nest) y lo muestra
+   * dentro de un diálogo.
+   */
+  const abrirPdfDialog = useCallback(
+    async (transmisionId: string, tipo: "INMUEBLE" | "MUEBLE" | null) => {
+      setCargandoPdfDirectoId(transmisionId);
+      try {
+        const respuesta = await fetch(
+          `/api/tributaria/calculo-tributario/${encodeURIComponent(
+            transmisionId,
+          )}/formulario-declaracion`,
+          { cache: "no-store" },
+        );
+
+        if (!respuesta.ok) {
+          let mensaje = "No se pudo generar el PDF.";
+          try {
+            const data = await respuesta.json();
+            const m = data?.message;
+            if (Array.isArray(m)) mensaje = m.join(". ");
+            else if (typeof m === "string" && m) mensaje = m;
+          } catch {
+            // La respuesta no era JSON; se deja el mensaje por defecto.
+          }
+          toast.error(mensaje);
+          return;
+        }
+
+        const blob = await respuesta.blob();
+        setPdfUrl((anterior) => {
+          if (anterior) URL.revokeObjectURL(anterior);
+          return URL.createObjectURL(blob);
+        });
+        setPdfTransmisionId(transmisionId);
+        setTipoBienPdf(tipo);
+        setPdfAbierto(true);
+      } catch {
+        toast.error("No se pudo generar el PDF. Intente nuevamente.");
+      } finally {
+        setCargandoPdfDirectoId(null);
+      }
+    },
+    [toast],
+  );
+
+  const cerrarPdf = useCallback(() => {
+    setPdfAbierto(false);
+    setPdfUrl((anterior) => {
+      if (anterior) URL.revokeObjectURL(anterior);
+      return null;
+    });
+  }, []);
+
   const columnas = useMemo<GridColDef<Transmision>[]>(
     () => [
       {
@@ -245,7 +366,9 @@ export function TablaTransmisiones() {
         minWidth: 132,
         flex: 0.8,
         valueGetter: (_value, row) => row.nro_tramite || row.tramite_id,
-        renderCell: ({ value }) => <TextoCelda texto={String(value ?? "—")} destacado />,
+        renderCell: ({ value }) => (
+          <TextoCelda texto={String(value ?? "—")} destacado />
+        ),
       },
       {
         field: "persona_nombre",
@@ -253,9 +376,20 @@ export function TablaTransmisiones() {
         minWidth: 180,
         flex: 1.15,
         renderCell: ({ row }) => (
-          <Stack spacing={0.2} sx={{ width: "100%", minWidth: 0, overflow: "hidden" }}>
-            <TextoCelda texto={row.persona_nombre || "Sin solicitante"} destacado />
-            <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.2 }}>
+          <Stack
+            spacing={0.2}
+            sx={{ width: "100%", minWidth: 0, overflow: "hidden" }}
+          >
+            <TextoCelda
+              texto={row.persona_nombre || "Sin solicitante"}
+              destacado
+            />
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              noWrap
+              sx={{ lineHeight: 1.2 }}
+            >
               {row.persona_documento || "Documento no registrado"}
             </Typography>
           </Stack>
@@ -311,9 +445,17 @@ export function TablaTransmisiones() {
         flex: 1.3,
         valueGetter: (_value, row) => descripcionBien(row),
         renderCell: ({ row }) => (
-          <Stack spacing={0.2} sx={{ width: "100%", minWidth: 0, overflow: "hidden" }}>
+          <Stack
+            spacing={0.2}
+            sx={{ width: "100%", minWidth: 0, overflow: "hidden" }}
+          >
             <TextoCelda texto={descripcionBien(row)} destacado />
-            <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.2 }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              noWrap
+              sx={{ lineHeight: 1.2 }}
+            >
               {identificadorBien(row)}
             </Typography>
           </Stack>
@@ -334,7 +476,10 @@ export function TablaTransmisiones() {
         valueGetter: (_value, row) => {
           const paso = normalizar(row.estado_tramite) || "SOLICITUD";
           if (paso === "FINALIZADO") return "Finalizado";
-          return PASOS_ATENCION.find((item) => item.id.toUpperCase() === paso)?.titulo ?? "Solicitud y persona";
+          return (
+            PASOS_ATENCION.find((item) => item.id.toUpperCase() === paso)
+              ?.titulo ?? "Solicitud y persona"
+          );
         },
         renderCell: ({ row, value }) => (
           <Chip
@@ -342,14 +487,78 @@ export function TablaTransmisiones() {
             variant="outlined"
             label={String(value ?? "Solicitud y persona")}
             color={colorPaso(row.estado_tramite)}
-            sx={{ fontWeight: 600, maxWidth: "100%", bgcolor: "background.paper", "& .MuiChip-label": { overflow: "hidden", textOverflow: "ellipsis" } }}
+            sx={{
+              fontWeight: 600,
+              maxWidth: "100%",
+              bgcolor: "background.paper",
+              "& .MuiChip-label": {
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              },
+            }}
           />
         ),
       },
       {
+        field: "estado_transmision",
+        headerName: "Estado de transmisión",
+        minWidth: 160,
+        flex: 0.8,
+        sortable: false,
+        renderCell: ({ row }) => (
+          <Chip
+            size="small"
+            variant="outlined"
+            color={
+              normalizar(row.estado_transmision) === "EXENCION"
+                ? "warning"
+                : "primary"
+            }
+            label={etiquetaEstadoTransmision(row.estado_transmision)}
+            sx={{ fontWeight: 600 }}
+          />
+        ),
+      },
+      {
+        field: "responsable_creacion",
+        headerName: "Creado por",
+        minWidth: 145,
+        flex: 0.7,
+        sortable: false,
+        valueGetter: (_value, row) => row.responsable_creacion ?? "—",
+        renderCell: ({ value }) => <TextoCelda texto={String(value ?? "—")} />,
+      },
+      {
+        field: "fecha_creacion",
+        headerName: "Fecha de creación",
+        minWidth: 170,
+        flex: 0.75,
+        sortable: false,
+        valueGetter: (_value, row) => fechaHora(row.fecha_creacion),
+        renderCell: ({ value }) => <TextoCelda texto={String(value ?? "—")} />,
+      },
+      {
+        field: "responsable_actualizacion",
+        headerName: "Modificado por",
+        minWidth: 145,
+        flex: 0.7,
+        sortable: false,
+        valueGetter: (_value, row) => row.responsable_actualizacion ?? "—",
+        renderCell: ({ value }) => <TextoCelda texto={String(value ?? "—")} />,
+      },
+      {
+        field: "fecha_actualizacion",
+        headerName: "Última actualización",
+        minWidth: 180,
+        flex: 0.75,
+        sortable: false,
+        valueGetter: (_value, row) => fechaHora(row.fecha_actualizacion),
+        renderCell: ({ value }) => <TextoCelda texto={String(value ?? "—")} />,
+      },
+      {
         field: "acciones",
         headerName: "Acciones",
-        minWidth: 188,
+        minWidth: 220,
         flex: 1,
         sortable: false,
         filterable: false,
@@ -365,24 +574,49 @@ export function TablaTransmisiones() {
                 <VisibilityOutlinedIcon fontSize="small" />
               </IconButton>
             </Tooltip>
-            {normalizar(row.estado_tramite) === "FINALIZADO" && normalizar(row.estado_pago) === "PAGADO" ? (
-              <Tooltip title="Imprimir / guardar formulario como PDF">
-                <span>
-                  <IconButton
-                    size="small"
-                    aria-label={`Generar formulario PDF del trámite ${row.nro_tramite ?? ""}`}
-                    disabled={cargandoPdfId === row.id}
-                    onClick={() => void abrirFormulario(row.id, tipoBienDe(row))}
-                    color="error"
-                  >
-                    {cargandoPdfId === row.id ? (
-                      <CircularProgress size={17} />
-                    ) : (
-                      <PictureAsPdfOutlinedIcon fontSize="small" />
-                    )}
-                  </IconButton>
-                </span>
-              </Tooltip>
+            {normalizar(row.estado_tramite) === "FINALIZADO" &&
+            (normalizar(row.estado_pago) === "PAGADO" ||
+              normalizar(row.estado_transmision) === "EXENCION") ? (
+              <>
+                <Tooltip title="Abrir formulario (HTML)">
+                  <span>
+                    <IconButton
+                      size="small"
+                      aria-label={`Generar formulario HTML del trámite ${row.nro_tramite ?? ""}`}
+                      disabled={cargandoPdfId === row.id}
+                      onClick={() =>
+                        void abrirFormulario(row.id, tipoBienDe(row))
+                      }
+                      color="error"
+                    >
+                      {cargandoPdfId === row.id ? (
+                        <CircularProgress size={17} />
+                      ) : (
+                        <PictureAsPdfOutlinedIcon fontSize="small" />
+                      )}
+                    </IconButton>
+                  </span>
+                </Tooltip>
+                <Tooltip title="Ver PDF del formulario">
+                  <span>
+                    <IconButton
+                      size="small"
+                      aria-label={`Descargar PDF del trámite ${row.nro_tramite ?? ""}`}
+                      disabled={cargandoPdfDirectoId === row.id}
+                      onClick={() =>
+                        void abrirPdfDialog(row.id, tipoBienDe(row))
+                      }
+                      color="primary"
+                    >
+                      {cargandoPdfDirectoId === row.id ? (
+                        <CircularProgress size={17} />
+                      ) : (
+                        <PictureAsPdfOutlinedIcon fontSize="small" />
+                      )}
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              </>
             ) : null}
             {normalizar(row.estado_tramite) !== "FINALIZADO" ? (
               <Button
@@ -399,20 +633,49 @@ export function TablaTransmisiones() {
         ),
       },
     ],
-    [abrirFormulario, cargandoPdfId],
+    [abrirFormulario, cargandoPdfId, abrirPdfDialog, cargandoPdfDirectoId],
   );
 
   return (
     <>
-      {listado.error ? <Alert severity="error" sx={{ mb: 2 }}>{listado.error}</Alert> : null}
-      {errorCatalogos ? <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setErrorCatalogos(null)}>{errorCatalogos}</Alert> : null}
-      <Paper variant="outlined" sx={{ p: { xs: 1.5, md: 2 }, mb: 2, borderRadius: 2 }}>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ alignItems: { sm: "center" }, mb: 1.5 }}>
+      {listado.error ? (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {listado.error}
+        </Alert>
+      ) : null}
+      {errorCatalogos ? (
+        <Alert
+          severity="warning"
+          sx={{ mb: 2 }}
+          onClose={() => setErrorCatalogos(null)}
+        >
+          {errorCatalogos}
+        </Alert>
+      ) : null}
+      <Paper
+        variant="outlined"
+        sx={{ p: { xs: 1.5, md: 2 }, mb: 2, borderRadius: 2 }}
+      >
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          spacing={1.5}
+          sx={{ alignItems: { sm: "center" }, mb: 1.5 }}
+        >
           <Box sx={{ flex: 1 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Filtros de trámite</Typography>
-            <Typography variant="body2" color="text.secondary">Seleccione un tipo para filtrar y, si lo necesita, precise el subtipo o el tipo de bien.</Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+              Filtros de trámite
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Seleccione un tipo para filtrar y, si lo necesita, precise el
+              subtipo o el tipo de bien.
+            </Typography>
           </Box>
-          {cargandoTipos ? <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}><CircularProgress size={18} /><Typography variant="body2">Cargando catálogos…</Typography></Stack> : null}
+          {cargandoTipos ? (
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+              <CircularProgress size={18} />
+              <Typography variant="body2">Cargando catálogos…</Typography>
+            </Stack>
+          ) : null}
           <Tooltip title="Restablecer filtros y búsqueda">
             <span>
               <IconButton
@@ -424,7 +687,13 @@ export function TablaTransmisiones() {
                   setTipoBien("");
                   listado.limpiarFiltrosYRecargar();
                 }}
-                disabled={!tipoTramiteId && !subtipoTramiteId && !tipoBien && !listado.busqueda.trim() && listado.parametros.page === 1}
+                disabled={
+                  !tipoTramiteId &&
+                  !subtipoTramiteId &&
+                  !tipoBien &&
+                  !listado.busqueda.trim() &&
+                  listado.parametros.page === 1
+                }
                 sx={{ border: 1, borderColor: "divider" }}
               >
                 <RestartAltIcon />
@@ -455,7 +724,9 @@ export function TablaTransmisiones() {
           >
             <MenuItem value="">Todos los tipos</MenuItem>
             {tipos.map((tipo) => (
-              <MenuItem key={tipo.id} value={tipo.id}>{tipo.nombre}</MenuItem>
+              <MenuItem key={tipo.id} value={tipo.id}>
+                {tipo.nombre}
+              </MenuItem>
             ))}
           </TextField>
           <TextField
@@ -472,7 +743,9 @@ export function TablaTransmisiones() {
           >
             <MenuItem value="">Todos los subtipos</MenuItem>
             {subtipos.map((subtipo) => (
-              <MenuItem key={subtipo.id} value={subtipo.id}>{subtipo.nombre}</MenuItem>
+              <MenuItem key={subtipo.id} value={subtipo.id}>
+                {subtipo.nombre}
+              </MenuItem>
             ))}
           </TextField>
           <TextField
@@ -501,7 +774,12 @@ export function TablaTransmisiones() {
         onSearchChange={listado.setBusqueda}
         searchPlaceholder="Buscar por trámite, persona, documento o bien…"
         onPaginationChange={listado.cambiarPagina}
-        onSortChange={(m) => listado.cambiarOrden(m[0]?.field, m[0]?.sort === "asc" ? "ASC" : "DESC")}
+        onSortChange={(m) =>
+          listado.cambiarOrden(
+            m[0]?.field,
+            m[0]?.sort === "asc" ? "ASC" : "DESC",
+          )
+        }
         minHeight={350}
         density="standard"
       />
@@ -511,17 +789,30 @@ export function TablaTransmisiones() {
         fullWidth
         maxWidth="xl"
       >
-        <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <DialogTitle
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
           {tipoBienFormulario === "INMUEBLE"
             ? "Formulario 01 · Declaración jurada"
             : tipoBienFormulario === "MUEBLE"
               ? "Formulario 02 · Declaración jurada"
               : "Formulario de declaración jurada"}
-          <IconButton aria-label="Cerrar formulario" onClick={() => setFormularioAbierto(false)} size="small">
+          <IconButton
+            aria-label="Cerrar formulario"
+            onClick={() => setFormularioAbierto(false)}
+            size="small"
+          >
             <CloseOutlinedIcon />
           </IconButton>
         </DialogTitle>
-        <DialogContent dividers sx={{ p: 0, height: { xs: "68vh", md: "78vh" } }}>
+        <DialogContent
+          dividers
+          sx={{ p: 0, height: { xs: "68vh", md: "78vh" } }}
+        >
           <iframe
             ref={iframeFormulario}
             title="Formulario tributario"
@@ -534,30 +825,51 @@ export function TablaTransmisiones() {
             control={
               <Switch
                 checked={papelFormulario === "carta"}
-onChange={(_, checked) => {
-  const nuevo = checked ? "carta" : "oficio";
-  setPapelFormulario(nuevo);
-  const doc = iframeFormulario.current?.contentDocument;
-  if (doc) {
-    const style = doc.getElementById("page-size") as HTMLStyleElement | null;
-    if (style) {
-      const size = nuevo === "carta" ? "279.4mm 215.9mm" : "330mm 216mm";
-      style.textContent = `@page{size:${size};margin:0}`;
-    }
-  }
-}}
+                onChange={(_, checked) => {
+                  const nuevo = checked ? "carta" : "oficio";
+                  setPapelFormulario(nuevo);
+                  const doc = iframeFormulario.current?.contentDocument;
+                  if (doc) {
+                    const style = doc.getElementById(
+                      "page-size",
+                    ) as HTMLStyleElement | null;
+                    if (style) {
+                      style.textContent = `@page{size:${nuevo === "carta" ? "letter" : "legal"} landscape;margin:0}`;
+                    }
+                  }
+                }}
                 color="primary"
               />
             }
             label={
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                {papelFormulario === "carta" ? "Carta horizontal" : "Oficio horizontal"}
+                {papelFormulario === "carta"
+                  ? "Carta horizontal"
+                  : "Oficio horizontal"}
               </Typography>
             }
             sx={{ mr: 2 }}
           />
           <Box sx={{ flex: 1 }} />
-          <Button onClick={() => setFormularioAbierto(false)} startIcon={<CloseOutlinedIcon />} sx={{ textTransform: "none" }}>
+          <Button
+            variant="outlined"
+            onClick={() => {
+              if (transmisionIdFormulario) {
+                const url = `${window.location.origin}/verificacion/${encodeURIComponent(transmisionIdFormulario)}`;
+                window.open(url, "_blank", "noopener,noreferrer");
+              }
+            }}
+            disabled={!transmisionIdFormulario}
+            startIcon={<QrCode2OutlinedIcon />}
+            sx={{ textTransform: "none" }}
+          >
+            Abrir QR
+          </Button>
+          <Button
+            onClick={() => setFormularioAbierto(false)}
+            startIcon={<CloseOutlinedIcon />}
+            sx={{ textTransform: "none" }}
+          >
             Cerrar
           </Button>
           <Button
@@ -571,6 +883,58 @@ onChange={(_, checked) => {
               : tipoBienFormulario === "MUEBLE"
                 ? "Imprimir Formulario 02"
                 : "Imprimir / Guardar PDF"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={pdfAbierto} onClose={cerrarPdf} fullWidth maxWidth="xl">
+        <DialogTitle
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          {tipoBienPdf === "INMUEBLE"
+            ? "Formulario 01 · PDF"
+            : tipoBienPdf === "MUEBLE"
+              ? "Formulario 02 · PDF"
+              : "Formulario · PDF"}
+          <IconButton aria-label="Cerrar PDF" onClick={cerrarPdf} size="small">
+            <CloseOutlinedIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent
+          dividers
+          sx={{ p: 0, height: { xs: "68vh", md: "78vh" } }}
+        >
+          {pdfUrl ? (
+            <iframe
+              title="Formulario PDF"
+              src={pdfUrl}
+              style={{ width: "100%", height: "100%", border: 0 }}
+            />
+          ) : null}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 1.5, gap: 1 }}>
+          <Box sx={{ flex: 1 }} />
+          <Button
+            onClick={cerrarPdf}
+            startIcon={<CloseOutlinedIcon />}
+            sx={{ textTransform: "none" }}
+          >
+            Cerrar
+          </Button>
+          <Button
+            component="a"
+            href={pdfTransmisionId ? rutaQr(pdfTransmisionId) : "#"}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="contained"
+            startIcon={<QrCode2OutlinedIcon />}
+            disabled={!pdfTransmisionId}
+            sx={{ textTransform: "none", fontWeight: 700 }}
+          >
+            Abrir QR
           </Button>
         </DialogActions>
       </Dialog>

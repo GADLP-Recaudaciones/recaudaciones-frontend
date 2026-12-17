@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Box,
@@ -46,10 +46,14 @@ function Numero({
   label,
   value,
   onChange,
+  destacado = false,
+  step = "0.01",
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  destacado?: boolean;
+  step?: string;
 }) {
   return (
     <TextField
@@ -58,7 +62,14 @@ function Numero({
       type="number"
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      slotProps={{ htmlInput: { min: 0, step: "0.01", inputMode: "decimal" } }}
+      slotProps={{
+        htmlInput: {
+          min: 0,
+          step,
+          inputMode: step === "1" ? "numeric" : "decimal",
+        },
+      }}
+      sx={destacado ? { "& .MuiOutlinedInput-root": { bgcolor: "#fff8cc" } } : undefined}
     />
   );
 }
@@ -71,6 +82,7 @@ export function CalculadoraTributaria() {
   const [alicuotaId, setAlicuotaId] = useState("");
   const [fechaHecho, setFechaHecho] = useState(hoyLocal);
   const [fechaLiquidacion, setFechaLiquidacion] = useState(hoyLocal);
+  const [plazoDias, setPlazoDias] = useState("90");
   const [baseDeclarada, setBaseDeclarada] = useState("");
   const [baseDocumental, setBaseDocumental] = useState("");
   const [tipoTransmision, setTipoTransmision] = useState<
@@ -79,8 +91,6 @@ export function CalculadoraTributaria() {
   const [tipoContribuyente, setTipoContribuyente] = useState<
     "NATURAL" | "JURIDICA"
   >("NATURAL");
-  const [pagoACuenta, setPagoACuenta] = useState("0");
-  const [sancionConducta, setSancionConducta] = useState("0");
   const [simulacion, setSimulacion] =
     useState<SimulacionCalculoTributario | null>(null);
   const [cargandoTipos, setCargandoTipos] = useState(true);
@@ -142,16 +152,6 @@ export function CalculadoraTributaria() {
     };
   }, [tipoId]);
 
-  const alicuotasVigentes = useMemo(
-    () =>
-      alicuotas.filter(
-        (item) =>
-          item.vigente_desde <= fechaHecho &&
-          (!item.vigente_hasta || item.vigente_hasta >= fechaHecho),
-      ),
-    [alicuotas, fechaHecho],
-  );
-
   function cambiarFechaHecho(value: string) {
     setFechaHecho(value);
     setSimulacion(null);
@@ -167,10 +167,13 @@ export function CalculadoraTributaria() {
       !alicuotaId ||
       !fechaHecho ||
       !fechaLiquidacion ||
+      !plazoDias.trim() ||
+      !Number.isInteger(Number(plazoDias)) ||
+      Number(plazoDias) < 0 ||
       Math.max(declarada, documental) <= 0
     ) {
       const mensaje =
-        "Seleccione trámite y alícuota, indique las fechas y registre al menos una base imponible mayor que cero.";
+        "Seleccione trámite y alícuota, indique las fechas y un plazo entero válido, y registre al menos una base imponible mayor que cero.";
       setError(mensaje);
       toast.error("Complete los datos de la simulación", mensaje);
       return;
@@ -182,16 +185,23 @@ export function CalculadoraTributaria() {
         alicuota_id: alicuotaId,
         fecha_hecho_generador: fechaHecho,
         fecha_liquidacion: fechaLiquidacion,
+        plazo_dias: Number(plazoDias),
         base_imponible_declarada: declarada,
         base_imponible_documental: documental,
         tipo_transmision: tipoTransmision,
         tipo_contribuyente: tipoContribuyente,
-        pago_a_cuenta: Number(pagoACuenta || 0),
-        sancion_conducta: Number(sancionConducta || 0),
       });
       if (!resultado.ok) {
-        setError(resultado.mensaje);
-        toast.error("No se pudo calcular", resultado.mensaje);
+        const faltaUfv = /\bUFV\b/i.test(resultado.mensaje);
+        if (faltaUfv) {
+          // Para fechas sin valor UFV, el backend devuelve qué fecha falta
+          // y el último valor disponible. Se informa como toast accionable.
+          setError("");
+          toast.error("Falta registrar la UFV", resultado.mensaje);
+        } else {
+          setError(resultado.mensaje);
+          toast.error("No se pudo calcular", resultado.mensaje);
+        }
         return;
       }
       setSimulacion(resultado.simulacion);
@@ -220,12 +230,11 @@ export function CalculadoraTributaria() {
     setAlicuotaId("");
     setFechaHecho(hoyLocal());
     setFechaLiquidacion(hoyLocal());
+    setPlazoDias("90");
     setBaseDeclarada("");
     setBaseDocumental("");
     setTipoTransmision("SUCESION");
     setTipoContribuyente("NATURAL");
-    setPagoACuenta("0");
-    setSancionConducta("0");
     setSimulacion(null);
     setError("");
   }
@@ -236,38 +245,60 @@ export function CalculadoraTributaria() {
   const filasResultado: Array<[string, string]> = simulacion
     ? [
         [
-          "Fecha del hecho generador",
+          "Fecha de documento",
           fechaCorta(leerParametro("fecha_hecho_generador")),
         ],
+        ["Plazo (días calendario)", leerParametro("plazo_dias")],
+        ["Fecha de vencimiento", fechaCorta(simulacion.fecha_limite_pago)],
         [
-          "Fecha estimada de liquidación",
-          fechaCorta(leerParametro("fecha_liquidacion")),
-        ],
-        [
-          "Base imponible declarada",
-          `Bs ${formatoBs(leerParametro("base_declarada"))}`,
-        ],
-        [
-          "Base imponible documental",
-          `Bs ${formatoBs(leerParametro("base_documental"))}`,
-        ],
-        [
-          "Base de referencia (mayor valor)",
-          `Bs ${formatoBs(leerParametro("base_referencia"))}`,
-        ],
-        [
-          "UFV a fecha de vencimiento",
+          "U.F.V. (Fecha de vencimiento)",
           `${leerParametro("ufv_valor_vencimiento")} · ${fechaCorta(leerParametro("ufv_fecha_vencimiento"))}`,
         ],
         [
-          "UFV a fecha de liquidación",
+          "U.F.V. (Fecha de Pago)",
           `${leerParametro("ufv_valor_liquidacion")} · ${fechaCorta(leerParametro("ufv_fecha_liquidacion"))}`,
         ],
         [
-          "Base imponible actualizada",
+          "Factor de actualización UFV (pago ÷ vencimiento)",
+          Number(leerParametro("factor_actualizacion_ufv")).toFixed(6),
+        ],
+        ["Días de mora total", String(simulacion.dias_mora)],
+        [
+          "N.º días al 4 %",
+          leerParametro("dias_interes_4"),
+        ],
+        [
+          "Fecha de corte 4 %",
+          fechaCorta(leerParametro("fecha_corte_4")),
+        ],
+        [
+          "N.º días al 6 %",
+          leerParametro("dias_interes_6"),
+        ],
+        [
+          "Fecha de corte 7.º año",
+          fechaCorta(leerParametro("fecha_corte_7")),
+        ],
+        [
+          "N.º días al 10 %",
+          leerParametro("dias_interes_10"),
+        ],
+        [
+          "Fecha de corte 10 % / pago",
+          fechaCorta(leerParametro("fecha_corte_10")),
+        ],
+        [
+          "Base imponible de referencia",
           `Bs ${formatoBs(leerParametro("base_actualizada"))}`,
         ],
-        ["Tributo omitido", `Bs ${formatoBs(simulacion.tributo_omitido)}`],
+        [
+          "Alícuota aplicable",
+          `${Number(simulacion.alicuota_aplicada).toFixed(4)} %`,
+        ],
+        [
+          "Tributo omitido (base × alícuota)",
+          `Bs ${formatoBs(simulacion.tributo_omitido)}`,
+        ],
         [
           "Mantenimiento de valor",
           `Bs ${formatoBs(simulacion.mantenimiento_valor)}`,
@@ -276,45 +307,19 @@ export function CalculadoraTributaria() {
           "Tributo actualizado",
           `Bs ${formatoBs(simulacion.tributo_actualizado)}`,
         ],
-        [
-          "Plazo para el vencimiento",
-          tipoTransmision === "SUCESION"
-            ? "90 días calendario"
-            : "5 días hábiles",
-        ],
-        [
-          "Alícuota aplicable",
-          `${Number(simulacion.alicuota_aplicada).toFixed(4)} %`,
-        ],
-        [
-          "Parentesco aplicado",
-          leerParametro("alicuota_parentesco").replaceAll("_", " "),
-        ],
-        ["Fecha límite de pago", fechaCorta(simulacion.fecha_limite_pago)],
-        ["Días de mora", String(simulacion.dias_mora)],
-        [
-          "Días al 4 % / 6 % / 10 %",
-          `${leerParametro("dias_interes_4")} / ${leerParametro("dias_interes_6")} / ${leerParametro("dias_interes_10")}`,
-        ],
         ["Interés al 4 %", `Bs ${formatoBs(simulacion.intereses_4)}`],
         ["Interés al 6 %", `Bs ${formatoBs(simulacion.intereses_6)}`],
         ["Interés al 10 %", `Bs ${formatoBs(simulacion.intereses_10)}`],
         ["Intereses", `Bs ${formatoBs(simulacion.intereses)}`],
         [
+          "Total deuda tributaria",
+          `Bs ${formatoBs(simulacion.deuda_tributaria)}`,
+        ],
+        [
           "Multa de incumplimiento",
           `${formatoBs(simulacion.multa_ufv)} UFV · Bs ${formatoBs(simulacion.multa)}`,
         ],
-        [
-          "Sanción por conducta neta",
-          `Bs ${formatoBs(simulacion.sancion_conducta)}`,
-        ],
-        ["Incentivo aplicado", `Bs ${formatoBs(simulacion.exencion)}`],
-        [
-          "Total antes de pagos a cuenta",
-          `Bs ${formatoBs(simulacion.total_bruto)}`,
-        ],
-        ["Pagos a cuenta", `Bs ${formatoBs(simulacion.pago_a_cuenta)}`],
-        ["Deuda tributaria", `Bs ${formatoBs(simulacion.deuda_tributaria)}`],
+        ["Total a pagar", `Bs ${formatoBs(simulacion.total_pagar)}`],
       ]
     : [];
 
@@ -339,7 +344,7 @@ export function CalculadoraTributaria() {
         </Stack>
         <Alert severity="info" sx={{ mb: 2 }}>
           La simulación aplica actualización por UFV, intereses escalonados al 4
-          %, 6 % y 10 %, multa según tipo de contribuyente y pagos a cuenta. No
+          %, 6 % y 10 % y multa según tipo de contribuyente. No
           registra transmisiones, liquidaciones ni pagos.
         </Alert>
 
@@ -372,23 +377,33 @@ export function CalculadoraTributaria() {
             fullWidth
             label="Parentesco y alícuota"
             value={alicuotaId}
-            disabled={!tipoId || cargandoAlicuotas || !alicuotasVigentes.length}
+            disabled={!tipoId || cargandoAlicuotas || !alicuotas.length}
             onChange={(event) => {
               setAlicuotaId(event.target.value);
               setSimulacion(null);
             }}
           >
-            {alicuotasVigentes.map((item) => (
+            {alicuotas.map((item) => (
               <MenuItem key={item.id} value={item.id}>
                 {item.parentesco} · {Number(item.porcentaje).toFixed(4)} %
               </MenuItem>
             ))}
           </TextField>
           <DateField
-            label="Fecha del hecho generador"
+            label="Fecha de documento"
             value={fechaHecho}
             onChange={cambiarFechaHecho}
             required
+            sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#fff8cc" } }}
+          />
+          <Numero
+            label="Plazo (días calendario)"
+            value={plazoDias}
+            step="1"
+            onChange={(value) => {
+              setPlazoDias(value);
+              setSimulacion(null);
+            }}
           />
           <DateField
             label="Fecha estimada de liquidación"
@@ -398,10 +413,12 @@ export function CalculadoraTributaria() {
               setSimulacion(null);
             }}
             required
+            sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#fff8cc" } }}
           />
           <Numero
             label="Base imponible declarada (Bs.)"
             value={baseDeclarada}
+            destacado
             onChange={(value) => {
               setBaseDeclarada(value);
               setSimulacion(null);
@@ -410,6 +427,7 @@ export function CalculadoraTributaria() {
           <Numero
             label="Base imponible documental (Bs.)"
             value={baseDocumental}
+            destacado
             onChange={(value) => {
               setBaseDocumental(value);
               setSimulacion(null);
@@ -423,6 +441,9 @@ export function CalculadoraTributaria() {
             onChange={(event) => {
               setTipoTransmision(
                 event.target.value as "SUCESION" | "ENTRE_VIVOS",
+              );
+              setPlazoDias(
+                event.target.value === "SUCESION" ? "90" : "5",
               );
               setSimulacion(null);
             }}
@@ -445,41 +466,20 @@ export function CalculadoraTributaria() {
             <MenuItem value="NATURAL">Natural / empresa unipersonal</MenuItem>
             <MenuItem value="JURIDICA">Jurídica</MenuItem>
           </TextField>
-          <Numero
-            label="Pagos a cuenta (Bs.)"
-            value={pagoACuenta}
-            onChange={(value) => {
-              setPagoACuenta(value);
-              setSimulacion(null);
-            }}
-          />
-          <Numero
-            label="Sanción por conducta (Bs.), si corresponde"
-            value={sancionConducta}
-            onChange={(value) => {
-              setSancionConducta(value);
-              setSimulacion(null);
-            }}
-          />
           <Typography
             variant="caption"
             color="text.secondary"
             sx={{ alignSelf: "center" }}
           >
-            Se toma como base de cálculo el mayor valor entre la base declarada
-            y la documental.
+            El plazo se ingresa en días calendario y se suma a la fecha del
+            documento. El tributo omitido toma el valor numérico de la alícuota
+            seleccionada (1, 10 o 20).
           </Typography>
         </Box>
         {tipoId && !cargandoAlicuotas && !alicuotas.length && (
           <Alert severity="warning" sx={{ mt: 2 }}>
             Este tipo de trámite todavía no tiene alícuotas activas
             configuradas.
-          </Alert>
-        )}
-        {alicuotas.length > 0 && !alicuotasVigentes.length && (
-          <Alert severity="warning" sx={{ mt: 2 }}>
-            No hay alícuotas vigentes para la fecha del hecho generador
-            seleccionada.
           </Alert>
         )}
         {error && (
@@ -509,7 +509,7 @@ export function CalculadoraTributaria() {
               calculando ||
               cargandoTipos ||
               cargandoAlicuotas ||
-              !alicuotasVigentes.length
+              !alicuotas.length
             }
           >
             {calculando ? "Calculando…" : "Calcular simulación"}

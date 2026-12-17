@@ -7,7 +7,11 @@ import { datosConexionDesde } from "@/lib/http/conexion";
 import { validarFormulario } from "@/features/shared/schemas/zod";
 import { MENSAJES, RUTAS } from "../comun/constantes";
 import type { ResultadoLogin } from "./tipos";
-import { loginSchema } from "./schemas/login.schema";
+import {
+  loginSchema,
+  loginSoloUsuarioSchema,
+  permitirLoginDesarrolloSoloUsuario,
+} from "./schemas/login.schema";
 import { mensajeSeguro } from "./services/errores";
 import {
   cerrarSesionEnBackend,
@@ -63,8 +67,18 @@ export async function iniciarSesionAction(
   username: string,
   password: string,
   destino?: string,
+  soloUsuarioDesarrollo = false,
 ): Promise<ResultadoLogin> {
-  const validacion = validarFormulario(loginSchema, { username, password });
+  if (soloUsuarioDesarrollo && !permitirLoginDesarrolloSoloUsuario) {
+    return {
+      ok: false,
+      mensaje: "El acceso temporal solo por usuario está deshabilitado.",
+    };
+  }
+
+  const validacion = soloUsuarioDesarrollo
+    ? validarFormulario(loginSoloUsuarioSchema, { username })
+    : validarFormulario(loginSchema, { username, password });
   if (!validacion.ok) {
     return {
       ok: false,
@@ -79,6 +93,7 @@ export async function iniciarSesionAction(
     const sesionBackend = await iniciarSesionEnBackend(
       usuarioNormalizado,
       password,
+      soloUsuarioDesarrollo,
     );
     if (!sesionBackend) {
       return { ok: false, mensaje: MENSAJES.credenciales };
@@ -114,6 +129,30 @@ export async function iniciarSesionAction(
     }
     return { ok: false, mensaje: mensajeSeguro(error) };
   }
+}
+
+/**
+ * Respaldo progresivo del formulario: si el navegador aún no hidrató React,
+ * procesa el envío POST en el servidor. Las credenciales nunca van en query.
+ */
+export async function iniciarSesionFormularioAction(
+  formulario: FormData,
+): Promise<void> {
+  const username = String(formulario.get("username") ?? "");
+  const password = String(formulario.get("current-password") ?? "");
+  const destino = String(formulario.get("destino") ?? "") || undefined;
+  const soloUsuarioDesarrollo =
+    formulario.get("soloUsuarioDesarrollo") === "true";
+
+  const resultado = await iniciarSesionAction(
+    username,
+    password,
+    destino,
+    soloUsuarioDesarrollo,
+  );
+
+  if (!resultado.ok) redirect(`${RUTAS.login}?error=1`);
+  redirect(resultado.redireccion);
 }
 
 /** Cambia el rol activo de la sesión y recalcula sus permisos efectivos. */

@@ -1,5 +1,5 @@
-import { Alert, Button, Stack } from "@mui/material";
-import Link from "next/link";
+import { Alert, Stack } from "@mui/material";
+import LinkButton from "@/common/components/LinkButton";
 import { PageHeader } from "@/common/components/PageHeader";
 import { exigirModulo } from "@/features/seguridad/auth/services/guardias";
 import { MODULOS } from "@/features/seguridad/comun/constantes";
@@ -40,9 +40,9 @@ export default async function NuevaLiquidacionVutPage({
           El trámite está finalizado y no admite nuevas liquidaciones.
         </Alert>
         <Stack sx={{ mt: 2 }}>
-          <Button component={Link} href="/tramite-aranceles/expedientes">
+          <LinkButton href="/tramite-aranceles/expedientes">
             Volver a trámites
-          </Button>
+          </LinkButton>
         </Stack>
       </>
     );
@@ -58,9 +58,9 @@ export default async function NuevaLiquidacionVutPage({
           otra liquidación.
         </Alert>
         <Stack sx={{ mt: 2 }}>
-          <Button component={Link} href="/tramite-aranceles/expedientes">
+          <LinkButton href="/tramite-aranceles/expedientes">
             Volver a trámites
-          </Button>
+          </LinkButton>
         </Stack>
       </>
     );
@@ -96,6 +96,7 @@ export default async function NuevaLiquidacionVutPage({
           (item, index, all) =>
             all.findIndex((otra) => otra.id === item.id) === index,
         );
+  const hayDisponibles = opciones.some((item) => item.disponible);
 
   return (
     <>
@@ -105,6 +106,18 @@ export default async function NuevaLiquidacionVutPage({
       />
       {error ? (
         <Alert severity="error">{error}</Alert>
+      ) : !opciones.length || !hayDisponibles ? (
+        <>
+          <Alert severity="info">
+            Este trámite no tiene aranceles secundarios u opcionales pendientes
+            de liquidar. No es posible iniciar una nueva liquidación.
+          </Alert>
+          <Stack sx={{ mt: 2 }}>
+            <LinkButton href="/tramite-aranceles/expedientes">
+              Volver a trámites
+            </LinkButton>
+          </Stack>
+        </>
       ) : (
         <NuevaLiquidacionVut tramiteId={id} opciones={opciones} />
       )}

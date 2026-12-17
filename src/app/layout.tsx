@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import { AppProviders } from "@/theme/providers";
 
 export const metadata: Metadata = {
-  title: "Sistema de Recaudaciones | Gobierno Autónomo Departamental de La Paz",
+  title: {
+    default:
+      "SIGAF-GADLP | Sistema Integral de Gestión Administrativa y Financiera",
+    template: "%s · SIGAF-GADLP",
+  },
   description:
-    "Plataforma institucional para la gestión y seguimiento de las recaudaciones del Gobierno Autónomo Departamental de La Paz.",
+    "Sistema Integral de Gestión Administrativa y Financiera del Gobierno Autónomo Departamental de La Paz.",
 };
 
 /**

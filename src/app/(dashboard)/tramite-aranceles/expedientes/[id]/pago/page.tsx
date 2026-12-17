@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { Alert, Button, Stack } from "@mui/material";
+import { Alert, Stack } from "@mui/material";
+import LinkButton from "@/common/components/LinkButton";
 import { PageHeader } from "@/common/components/PageHeader";
 import { exigirModulo } from "@/features/seguridad/auth/services/guardias";
 import { MODULOS } from "@/features/seguridad/comun/constantes";
@@ -8,7 +8,6 @@ import {
   obtenerLiquidacionVutActionTA,
   obtenerPagoVutActionTA,
   listarCuentasBancariasActionTA,
-  listarTiposTramitePorUnidadActionTA, // Añadimos esta
 } from "@/features/tramite-vut/acciones";
 import { PagoAtencionVut } from "@/features/tramite-vut/components/PagoAtencionVut";
 
@@ -52,12 +51,11 @@ export default async function PagoVutPage({
         />
         <Alert severity="warning">{mensaje}</Alert>
         <Stack sx={{ mt: 2 }}>
-          <Button
-            component={Link}
+          <LinkButton
             href={`/tramite-aranceles/expedientes/${encodeURIComponent(id)}/liquidacion`}
           >
             Ir a liquidación
-          </Button>
+          </LinkButton>
         </Stack>
       </>
     );

@@ -18,6 +18,7 @@ export interface CalculoTributario {
   dias_mora: number;
   fecha_limite_pago: string;
   fecha_calculo: string;
+  estado_transmision: "NORMAL" | "EXENCION";
   vigente: boolean;
   estado: string;
   puede_pagar?: boolean;

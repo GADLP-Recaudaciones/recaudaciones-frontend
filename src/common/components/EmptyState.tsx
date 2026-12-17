@@ -16,24 +16,34 @@ export function EmptyState({
   description,
   actionLabel,
   onAction,
-  icon = <InboxOutlined color="primary" sx={{ fontSize: 56 }} />,
+  icon = <InboxOutlined color="primary" sx={{ fontSize: 48 }} />,
   minHeight = 320,
 }: Props) {
   return (
     <Paper
       variant="outlined"
-      sx={{ minHeight, display: "grid", placeItems: "center", p: 4 }}
+      component="section"
+      sx={{
+        minHeight,
+        display: "grid",
+        placeItems: "center",
+        p: { xs: 2.5, sm: 4 },
+        borderRadius: 2,
+        bgcolor: "background.paper",
+      }}
     >
       <Stack
-        spacing={1.5}
+        spacing={1.25}
         sx={{ alignItems: "center", maxWidth: 520, textAlign: "center" }}
       >
         <Box>{icon}</Box>
-        <Typography component="h1" variant="h4">
+        <Typography component="h2" variant="h6" sx={{ fontWeight: 750 }}>
           {title}
         </Typography>
         {description ? (
-          <Typography color="text.secondary">{description}</Typography>
+          <Typography color="text.secondary" sx={{ lineHeight: 1.55 }}>
+            {description}
+          </Typography>
         ) : null}
         {actionLabel && onAction ? (
           <Button variant="contained" onClick={onAction}>

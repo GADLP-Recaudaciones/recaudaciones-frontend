@@ -11,7 +11,7 @@ export default async function PagosTramitesPage() {
     <>
       <PageHeader
         title="Pagos de trámites"
-        subtitle="Consulta de pagos registrados en pago.pago, con el trámite y su tipo (VUT, TRIBUTARIO y futuros)."
+        subtitle="Consulta de pagos registrados en pago.pago, ordenados por fecha más reciente. Use los filtros para acotar por estado o fecha."
       />
       <TablaPagos />
     </>

@@ -225,16 +225,18 @@ export async function solicitar<T>(
   const contenido = normalizarRespuesta(await leerCuerpo(response));
 
   if (!response.ok) {
-    // ── CAMBIO ── log de diagnóstico con el body real del backend.
-    // Míralo en la terminal de `next dev` cuando algo falle.
     const detalle = mensajeDeError(contenido);
-    console.error("[http] respuesta no exitosa", {
+    // Una respuesta 4xx/5xx es un rechazo HTTP manejado, no necesariamente
+    // una excepción sin controlar. Registra datos útiles en una sola línea,
+    // evitando imprimir el body completo o parámetros que puedan ser sensibles.
+    const diagnostico = {
       status: response.status,
+      estado: response.statusText,
       method,
-      url,
-      detalle,
-      contenido,
-    });
+      ruta: new URL(url).pathname,
+      detalle: detalle || "El backend no devolvió un mensaje de error.",
+    };
+    console.warn(`[http] respuesta no exitosa ${JSON.stringify(diagnostico)}`);
 
     // ── CAMBIO ── solo lanzamos ErrorSesionExpirada si el 401 es
     // realmente de sesión/token. Un 401 con detalle de permiso o de

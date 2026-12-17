@@ -31,10 +31,12 @@ import {
   crearNuevaLiquidacionVut,
   crearTramite,
   generarLiquidacionVut,
+  listarArancelesValores,
   listarConceptosLiquidacionVut,
   listarTramitesVut,
   obtenerAtencionVut,
   obtenerAtencionesVut,
+  obtenerDisponiblesNuevaLiquidacion,
   obtenerHijosPorPadreTA,
   obtenerLiquidacionVut,
   obtenerTramiteParaEdicion,
@@ -623,20 +625,24 @@ export async function registrarPersonaJuridicaParaAtencionActionTA(
 }
 
 export async function buscarPersonaNaturalParaAtencionActionTA(criterio: {
-  tipo_documento: string;
-  numero_documento: string;
+  tipo_documento?: string;
+  numero_documento?: string;
   complemento?: string;
   expedido?: string;
+  fecha_nacimiento?: string;
+  nombres?: string;
+  apellido_paterno?: string;
+  apellido_materno?: string;
 }) {
   const resultado = await ejecutarLectura(
     PERMISOS.tramiteArancelPersonaNaturalVer,
     ({ token }) => buscarPersonaNaturalPorDocumento(token, criterio),
   );
+
   return resultado.ok
     ? { ok: true as const, personas: resultado.datos.persona }
     : { ok: false as const, mensaje: resultado.mensaje };
 }
-
 /** Registra desde atención y devuelve el identificador para asociarlo al trámite. */
 export async function registrarPersonaNaturalParaAtencionActionTA(
   datos: PersonaNaturalDto,
@@ -697,7 +703,10 @@ export async function crearTramiteActionTA(data: {
   fecha_ingreso: string;
   observaciones?: string;
   representantes_naturales_ids?: string[];
-  titulares_adicionales_ids?: string[]; // ✅ NUEVO
+  titulares_adicionales?: {
+    id: string;
+    tipo: "NATURAL" | "JURIDICA";
+  }[];
 }): Promise<RespuestaCrearTramite> {
   if (
     !data.tipo_tramite_id ||
@@ -724,7 +733,7 @@ export async function crearTramiteActionTA(data: {
   const r = await ejecutarAccionConDato(
     PERMISOS.tramiteArancelTramiteCrear,
     async ({ token }) => {
-      // ✅ CAMBIO: crearTramite ya NO recibe FKs de persona.
+      // crearTramite ya NO recibe FKs de persona.
       const tramite = await crearTramite(token, {
         tipo_tramite_id: data.tipo_tramite_id,
         arancel_detalle_id: data.arancel_detalle_id,
@@ -737,13 +746,20 @@ export async function crearTramiteActionTA(data: {
         persona_juridica_id: data.persona_juridica_id ?? undefined,
         titular: true,
       });
-      // Titulares adicionales.
-      const titularesAdicionales = [...new Set(data.titulares_adicionales_ids ?? [])];
-      for (const titularId of titularesAdicionales) {
-        await crearPersonaTramite(token, tramite.id, {
-          persona_natural_id: titularId,
-          titular: true, 
-        });
+      // Titulares adicionales: ahora pueden ser naturales o jurídicas.
+      const titularesAdicionales = data.titulares_adicionales ?? [];
+      for (const titular of titularesAdicionales) {
+        if (titular.tipo === "NATURAL") {
+          await crearPersonaTramite(token, tramite.id, {
+            persona_natural_id: titular.id,
+            titular: true,
+          });
+        } else {
+          await crearPersonaTramite(token, tramite.id, {
+            persona_juridica_id: titular.id,
+            titular: true,
+          });
+        }
       }
 
       // Representantes no titulares.
@@ -1063,6 +1079,29 @@ export async function listarCuentasBancariasActionTA(
     : { ok: false, mensaje: resultado.mensaje };
 }
 
+export async function obtenerDisponiblesNuevaLiquidacionActionTA(
+  tramiteId: string,
+): Promise<
+  | {
+      ok: true;
+      disponibles: number;
+      puedeNuevaLiquidacion: boolean;
+    }
+  | { ok: false; mensaje: string }
+> {
+  const r = await ejecutarLectura(
+    PERMISOS.tramiteArancelTramiteVer,
+    ({ token }) => obtenerDisponiblesNuevaLiquidacion(token, tramiteId),
+  );
+  return r.ok
+    ? {
+        ok: true,
+        disponibles: r.datos.disponibles,
+        puedeNuevaLiquidacion: r.datos.puede_nueva_liquidacion,
+      }
+    : { ok: false, mensaje: r.mensaje };
+}
+
 export async function crearNuevaLiquidacionVutActionTA(
   tramiteId: string,
   arancelDetalleId: string,
@@ -1153,8 +1192,11 @@ export async function actualizarTramiteCompletoActionTA(data: {
   observaciones?: string;
   persona_natural_id?: string;
   persona_juridica_id?: string;
-representantes_naturales_ids?: string[];
-  titulares_adicionales_ids?: string[];
+  representantes_naturales_ids?: string[];
+  titulares_adicionales?: {
+    id: string;
+    tipo: "NATURAL" | "JURIDICA";
+  }[];
 }): Promise<RespuestaCrearTramite> {
   if (
     !data.tramite_id ||
@@ -1192,7 +1234,9 @@ representantes_naturales_ids?: string[];
           persona_juridica_id: data.persona_juridica_id ?? null,
         },
         representantes,
-        titulares_adicionales: data.titulares_adicionales_ids ?? [],
+        titulares_adicionales: (data.titulares_adicionales ?? []).map(
+          (t) => t.id,
+        ),
       });
       return {
         dato: {
@@ -1239,4 +1283,21 @@ export async function inactivarAdjuntoVutActionTA(id: string) {
     },
     [RUTAS.tramiteVutExpedientes],
   );
+}
+export async function listarArancelesValoresActionTA(
+  busqueda?: string,
+): Promise<ResultadoConceptosLiquidacionVut> {
+  const r = await ejecutarLectura(
+    PERMISOS.tramiteArancelArancelDetalleVer,
+    ({ token }) => listarArancelesValores(token, busqueda),
+  );
+
+  if (!r.ok) {
+    return { ok: false, mensaje: r.mensaje };
+  }
+
+  return {
+    ok: true,
+    conceptos: r.datos.detalles,
+  };
 }

@@ -91,6 +91,19 @@ export function TablaCalculosTributarios() {
       valueFormatter: (value) => fechaLegible(value ? String(value) : null),
     },
     {
+      field: "estado_transmision",
+      headerName: "Estado de liquidación",
+      minWidth: 155,
+      renderCell: ({ row }) => (
+        <Chip
+          size="small"
+          variant="outlined"
+          color={row.estado_transmision === "EXENCION" ? "warning" : "primary"}
+          label={row.estado_transmision}
+        />
+      ),
+    },
+    {
       field: "estado",
       headerName: "Estado",
       minWidth: 125,

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Manrope } from "next/font/google";
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
@@ -15,23 +14,24 @@ import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import { useToast } from "@/common/components/ToastProvider";
-import { iniciarSesionAction } from "@/features/seguridad/auth/acciones";
-import { loginSchema } from "@/features/seguridad/auth/schemas/login.schema";
+import {
+  iniciarSesionAction,
+  iniciarSesionFormularioAction,
+} from "@/features/seguridad/auth/acciones";
+import {
+  loginSchema,
+  loginSoloUsuarioSchema,
+  permitirLoginDesarrolloSoloUsuario,
+} from "@/features/seguridad/auth/schemas/login.schema";
 import { validarFormulario } from "@/features/shared/schemas/zod";
 import styles from "./login.module.css";
-
-const fuente = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  display: "swap",
-});
 
 /**
  * Módulo: Seguridad / Autenticación
  * Archivo: login-form.tsx
  *
- * Formulario de acceso de SIGAT (Sistema Integral de Gestión Arancelaria y
- * Tributaria). Delega la autenticación a la Server Action
+ * Formulario de acceso de SIGAF-GADLP (Sistema Integral de Gestión
+ * Administrativa y Financiera del GADLP). Delega la autenticación a la Server Action
  * `iniciarSesionAction`, que guarda la sesión en cookies httpOnly.
  * Ningún token llega al navegador.
  */
@@ -74,7 +74,11 @@ function crearRama() {
   const P0 = [208, 292];
   const C = [154, 286];
   const P1 = [128, 250];
-  const hojas: { cx: number; cy: number; rot: number }[] = [];
+  // Las coordenadas y los ángulos se fijan como texto con una precisión
+  // determinista. Servidor y navegador pueden diferir en el último decimal
+  // del cálculo trigonométrico y eso rompe la hidratación del SVG.
+  const fijar = (valor: number) => valor.toFixed(2);
+  const hojas: { cx: string; cy: string; rot: string }[] = [];
 
   [0.14, 0.32, 0.5, 0.68, 0.85].forEach((t) => {
     const u = 1 - t;
@@ -87,9 +91,9 @@ function crearRama() {
       const rot = ang + d;
       const rad = (rot * Math.PI) / 180;
       hojas.push({
-        cx: x + Math.cos(rad) * 8.5,
-        cy: y + Math.sin(rad) * 8.5,
-        rot,
+        cx: fijar(x + Math.cos(rad) * 8.5),
+        cy: fijar(y + Math.sin(rad) * 8.5),
+        rot: fijar(rot),
       });
     });
   });
@@ -97,9 +101,9 @@ function crearRama() {
   const angFinal = (Math.atan2(P1[1] - C[1], P1[0] - C[0]) * 180) / Math.PI;
   const radFinal = (angFinal * Math.PI) / 180;
   hojas.push({
-    cx: P1[0] + Math.cos(radFinal) * 9,
-    cy: P1[1] + Math.sin(radFinal) * 9,
-    rot: angFinal,
+    cx: fijar(P1[0] + Math.cos(radFinal) * 9),
+    cy: fijar(P1[1] + Math.sin(radFinal) * 9),
+    rot: fijar(angFinal),
   });
 
   return {
@@ -347,9 +351,11 @@ function Moneda() {
 export function LoginForm({
   destino,
   motivo,
+  errorInicial = false,
 }: {
   destino?: string;
   motivo?: string;
+  errorInicial?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -357,10 +363,15 @@ export function LoginForm({
   const passwordRef = useRef<HTMLInputElement>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    errorInicial
+      ? "No se pudo iniciar sesión. Verifica tus datos e inténtalo nuevamente."
+      : "",
+  );
   const [erroresCampo, setErroresCampo] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [soloUsuarioDesarrollo, setSoloUsuarioDesarrollo] = useState(false);
 
   /** Deja el formulario en blanco, incluso si el navegador lo autocompletó. */
   const limpiarFormulario = useCallback(() => {
@@ -369,6 +380,7 @@ export function LoginForm({
     setError("");
     setErroresCampo({});
     setShowPassword(false);
+    setSoloUsuarioDesarrollo(false);
     if (usernameRef.current) usernameRef.current.value = "";
     if (passwordRef.current) passwordRef.current.value = "";
   }, []);
@@ -414,7 +426,9 @@ export function LoginForm({
     evento.preventDefault();
     setError("");
 
-    const validacion = validarFormulario(loginSchema, { username, password });
+    const validacion = soloUsuarioDesarrollo
+      ? validarFormulario(loginSoloUsuarioSchema, { username })
+      : validarFormulario(loginSchema, { username, password });
     if (!validacion.ok) {
       setErroresCampo(validacion.errores);
       setError(validacion.mensaje);
@@ -425,7 +439,12 @@ export function LoginForm({
 
     setLoading(true);
     try {
-      const resultado = await iniciarSesionAction(username, password, destino);
+      const resultado = await iniciarSesionAction(
+        username,
+        password,
+        destino,
+        soloUsuarioDesarrollo,
+      );
       if (!resultado.ok) {
         setError(resultado.mensaje);
         setErroresCampo(resultado.errores ?? {});
@@ -444,7 +463,7 @@ export function LoginForm({
   };
 
   return (
-    <main className={`${styles.page} ${fuente.className}`}>
+    <main className={styles.page}>
       {/* ───────── Panel institucional ───────── */}
       <section
         className={styles.brandPanel}
@@ -466,14 +485,17 @@ export function LoginForm({
         </header>
 
         <div className={styles.brandMain}>
-          <h1 className={styles.wordmark}>SIGAT</h1>
+          <div className={styles.brandIdentity}>
+            <h1 className={styles.wordmark}>SIGAF</h1>
+            <span className={styles.brandSuffix}>GADLP</span>
+          </div>
           <span className={styles.rule} aria-hidden="true" />
           <p className={styles.fullName}>
-            Sistema Integral de Gestión Arancelaria y Tributaria
+            Sistema Integral de Gestión Administrativa y Financiera del GADLP
           </p>
           <p className={styles.lead}>
-            Plataforma institucional para gestionar y consultar las
-            recaudaciones del Gobierno Autónomo Departamental de La Paz.
+            Plataforma institucional para administrar los servicios y recursos
+            financieros del Gobierno Autónomo Departamental de La Paz.
           </p>
 
           <ul className={styles.benefits}>
@@ -507,8 +529,13 @@ export function LoginForm({
       <section className={styles.formPanel}>
         <div className={styles.formWrap}>
           <div className={styles.formHeader}>
+            <span className={styles.formEyebrow}>
+              Acceso institucional · SIGAF-GADLP
+            </span>
             <h2>Inicia sesión</h2>
-            <p>Ingresa con tu usuario institucional para acceder a SIGAT.</p>
+            <p>
+              Ingresa con tu usuario institucional para continuar al sistema.
+            </p>
           </div>
 
           {aviso ? (
@@ -519,11 +546,13 @@ export function LoginForm({
           ) : null}
 
           <form
+            action={iniciarSesionFormularioAction}
             onSubmit={handleSubmit}
             className={styles.form}
             noValidate
             autoComplete="off"
           >
+            <input type="hidden" name="destino" value={destino ?? ""} />
             <div className={styles.field}>
               <label htmlFor="username">Usuario</label>
               <div
@@ -533,7 +562,7 @@ export function LoginForm({
                 <input
                   ref={usernameRef}
                   id="username"
-                  name="sigat-usuario"
+                  name="username"
                   type="text"
                   value={username}
                   onChange={(evento) => {
@@ -541,7 +570,7 @@ export function LoginForm({
                     limpiarError("username");
                   }}
                   placeholder="Ingresa tu nombre de usuario"
-                  autoComplete="off"
+                  autoComplete="username"
                   autoCapitalize="none"
                   spellCheck={false}
                   aria-invalid={Boolean(erroresCampo.username)}
@@ -557,50 +586,75 @@ export function LoginForm({
               ) : null}
             </div>
 
-            <div className={styles.field}>
-              <label htmlFor="password">Contraseña</label>
-              <div
-                className={`${styles.inputWrap} ${erroresCampo.password ? styles.inputError : ""}`}
-              >
-                <LockOutlinedIcon />
+            {permitirLoginDesarrolloSoloUsuario ? (
+              <label className={styles.devFallback}>
                 <input
-                  ref={passwordRef}
-                  id="password"
-                  name="sigat-clave"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
+                  type="checkbox"
+                  name="soloUsuarioDesarrollo"
+                  value="true"
+                  checked={soloUsuarioDesarrollo}
                   onChange={(evento) => {
-                    setPassword(evento.target.value);
+                    setSoloUsuarioDesarrollo(evento.target.checked);
+                    setPassword("");
                     limpiarError("password");
                   }}
-                  placeholder="Ingresa tu contraseña"
-                  autoComplete="new-password"
-                  aria-invalid={Boolean(erroresCampo.password)}
-                  aria-describedby={
-                    erroresCampo.password ? "password-error" : undefined
-                  }
                 />
-                <button
-                  type="button"
-                  className={styles.passwordToggle}
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={
-                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                  }
-                >
-                  {showPassword ? (
-                    <VisibilityOutlinedIcon />
-                  ) : (
-                    <VisibilityOffOutlinedIcon />
-                  )}
-                </button>
-              </div>
-              {erroresCampo.password ? (
-                <span id="password-error" className={styles.fieldError}>
-                  {erroresCampo.password}
+                <span>
+                  <strong>Acceso temporal de desarrollo</strong>
+                  <small>
+                    Si LDAP no responde, verificar solo que el usuario esté
+                    activo en el sistema.
+                  </small>
                 </span>
-              ) : null}
-            </div>
+              </label>
+            ) : null}
+
+            {!soloUsuarioDesarrollo ? (
+              <div className={styles.field}>
+                <label htmlFor="password">Contraseña</label>
+                <div
+                  className={`${styles.inputWrap} ${erroresCampo.password ? styles.inputError : ""}`}
+                >
+                  <LockOutlinedIcon />
+                  <input
+                    ref={passwordRef}
+                    id="password"
+                    name="current-password"
+                    type={showPassword ? "text" : "password"}
+                    value={password}
+                    onChange={(evento) => {
+                      setPassword(evento.target.value);
+                      limpiarError("password");
+                    }}
+                    placeholder="Ingresa tu contraseña"
+                    autoComplete="current-password"
+                    aria-invalid={Boolean(erroresCampo.password)}
+                    aria-describedby={
+                      erroresCampo.password ? "password-error" : undefined
+                    }
+                  />
+                  <button
+                    type="button"
+                    className={styles.passwordToggle}
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                  >
+                    {showPassword ? (
+                      <VisibilityOutlinedIcon />
+                    ) : (
+                      <VisibilityOffOutlinedIcon />
+                    )}
+                  </button>
+                </div>
+                {erroresCampo.password ? (
+                  <span id="password-error" className={styles.fieldError}>
+                    {erroresCampo.password}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
 
             {error && !erroresCampo.username && !erroresCampo.password ? (
               <p className={styles.formError} role="alert">

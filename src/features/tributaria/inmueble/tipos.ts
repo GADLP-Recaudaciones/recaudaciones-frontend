@@ -17,6 +17,7 @@ export interface Inmueble {
   tipo_inmueble: string | null;
   valor_catastral: string | null;
   unidad_medida: string | null;
+  ambito: string | null;
   gestion_catastro: number;
   estado: string;
   responsable_creacion: string | null;
@@ -38,5 +39,6 @@ export interface InmuebleDto {
   tipo_inmueble?: string | null;
   valor_catastral?: string | null;
   unidad_medida?: string | null;
+  ambito?: string | null;
   gestion_catastro: number;
 }

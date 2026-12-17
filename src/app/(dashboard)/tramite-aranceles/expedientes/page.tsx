@@ -11,7 +11,7 @@ export default async function TramitesVutPage() {
     <>
       <PageHeader
         title="Atenciones de trámites de aranceles"
-        subtitle="Gestione las atenciones, consulte los trámites registrados y realice el seguimiento de cada solicitud hasta su finalización."
+        subtitle="Gestione las atenciones y consulte los trámites registrados. La lista se ordena por fecha de ingreso más reciente y se puede acotar por etapa o fecha."
       />
       <TablaTramites />
     </>

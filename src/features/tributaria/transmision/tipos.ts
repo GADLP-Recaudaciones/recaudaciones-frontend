@@ -19,6 +19,8 @@ export interface Transmision {
   estado: string;
   responsable_creacion: string | null;
   responsable_actualizacion: string | null;
+  fecha_creacion?: string | null;
+  fecha_actualizacion?: string | null;
   tipo_tramite_id?: string | null;
   nro_tramite?: string | null;
   fecha_ingreso?: string | null;
@@ -89,3 +91,15 @@ export interface PaginaTransmisiones {
     hasPreviousPage: boolean;
   };
 }
+
+export interface VerificacionFormularioResponse {
+  mensaje: "VERIFICADO";
+  tipoFormulario: "FORMULARIO 01" | "FORMULARIO 02";
+  titulo: string;
+  fechaLiquidacion: string | null;
+  numeroTramite: string;
+  beneficiario: string;
+  ci: string;
+  telefono: string;
+}
+

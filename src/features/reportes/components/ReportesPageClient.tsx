@@ -27,6 +27,11 @@ import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import PictureAsPdfOutlinedIcon from "@mui/icons-material/PictureAsPdfOutlined";
 import TableViewOutlinedIcon from "@mui/icons-material/TableViewOutlined";
 import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
+import ExpandLessOutlinedIcon from "@mui/icons-material/ExpandLessOutlined";
+import ExpandMoreOutlinedIcon from "@mui/icons-material/ExpandMoreOutlined";
+import { ActiveFilters, type FiltroActivo } from "@/common/components/ActiveFilters";
+import { EmptyState } from "@/common/components/EmptyState";
+import { SectionCard } from "@/common/components/SectionCard";
 import { useToast } from "@/common/components/ToastProvider";
 import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
 import {
@@ -52,6 +57,8 @@ import type {
   TipoTramiteReporte,
   UsuarioFiltroReporte,
 } from "../tipos";
+import dayjs from "dayjs";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 
 const FILTROS_VACIOS: FiltrosReporte = {
   buscar: "",
@@ -97,17 +104,11 @@ const COLUMNAS = {
 
 const ESTADOS_TRAMITE = [
   "TODOS",
-  "SOLICITUD",
   "REGISTRADO",
-  "DOCUMENTOS",
-  "PARTICIPANTES",
-  "BIEN_SERVICIOS",
   "LIQUIDACION",
-  "PAGO",
   "FINALIZACION",
-  "EN_PROCESO",
+  "CONCLUIDO",
   "FINALIZADO",
-  "ANULADO",
 ];
 
 function texto(valor: FilaReporte[string] | undefined) {
@@ -154,6 +155,9 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
   const [cargando, setCargando] = useState(false);
   const [exportando, setExportando] = useState<FormatoReporte | null>(null);
   const [error, setError] = useState("");
+  const [mostrarMasFiltros, setMostrarMasFiltros] = useState(false);
+  const [filtrosAplicados, setFiltrosAplicados] =
+    useState<FiltrosReporte | null>(null);
   const [cuentasBancarias, setCuentasBancarias] = useState<
     CuentaBancariaReporte[]
   >([]);
@@ -166,9 +170,6 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
   >([]);
   const [usuarios, setUsuarios] = useState<UsuarioFiltroReporte[]>([]);
   const toast = useToast();
-  const titulo = esTributaria
-    ? "Reporte tributario"
-    : "Reporte de trámites aranceles";
   const columnas = COLUMNAS[modulo] as readonly (readonly [string, string])[];
   const totalEstimado = useMemo(
     () =>
@@ -181,10 +182,213 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
     [filas, esTributaria],
   );
 
+  const esVistaParcial = total > filas.length;
+  const filtrosSucios = Boolean(
+    buscado &&
+      filtrosAplicados &&
+      JSON.stringify(filtros) !== JSON.stringify(filtrosAplicados),
+  );
+  const filtrosAvanzadosActivos = [
+    filtros.fecha_liquidacion_desde,
+    filtros.fecha_liquidacion_hasta,
+    filtros.tipo_tramite_id,
+    filtros.subtipo_tramite_id,
+    filtros.tipo_bien !== "TODOS" ? filtros.tipo_bien : "",
+    filtros.arancel_detalle_ids.length > 0 ? "arancel" : "",
+    filtros.cuenta_bancaria_id,
+    filtros.usuario_id,
+  ].filter(Boolean).length;
+
+  function nombreTipo(id: string) {
+    return tiposTramite.find((tipo) => tipo.id === id)?.nombre ?? id;
+  }
+
+  function nombreSubtipo(id: string) {
+    return subtiposTramite.find((subtipo) => subtipo.id === id)?.nombre ?? id;
+  }
+
+  function nombreCuenta(id: string) {
+    const cuenta = cuentasBancarias.find((item) => item.id === id);
+    return cuenta
+      ? `${cuenta.banco} · ${cuenta.nro_cuenta} · ${cuenta.nombre_cuenta}`
+      : id;
+  }
+
+  function nombreUsuario(id: string) {
+    const usuario = usuarios.find((item) => item.id === id);
+    return usuario ? `${usuario.nombre} · ${usuario.username}` : id;
+  }
+
+  const filtrosActivos: FiltroActivo[] = [
+    ...(filtros.buscar.trim()
+      ? [
+          {
+            key: "buscar",
+            label:
+              filtros.buscar.trim().length > 32
+                ? `Búsqueda: “${filtros.buscar.trim().slice(0, 32)}…”`
+                : `Búsqueda: “${filtros.buscar.trim()}”`,
+            onRemove: () =>
+              setFiltros((actual) => ({ ...actual, buscar: "" })),
+          },
+        ]
+      : []),
+    ...(filtros.fecha_desde
+      ? [
+          {
+            key: "fecha_desde",
+            label: `Ingreso desde: ${texto(filtros.fecha_desde)}`,
+            onRemove: () =>
+              setFiltros((actual) => ({ ...actual, fecha_desde: "" })),
+          },
+        ]
+      : []),
+    ...(filtros.fecha_hasta
+      ? [
+          {
+            key: "fecha_hasta",
+            label: `Ingreso hasta: ${texto(filtros.fecha_hasta)}`,
+            onRemove: () =>
+              setFiltros((actual) => ({ ...actual, fecha_hasta: "" })),
+          },
+        ]
+      : []),
+    ...(filtros.estado_tramite !== "TODOS"
+      ? [
+          {
+            key: "estado_tramite",
+            label: `Estado: ${filtros.estado_tramite.replaceAll("_", " ")}`,
+            onRemove: () =>
+              setFiltros((actual) => ({
+                ...actual,
+                estado_tramite: "TODOS",
+              })),
+          },
+        ]
+      : []),
+    ...(filtros.fecha_liquidacion_desde
+      ? [
+          {
+            key: "fecha_liquidacion_desde",
+            label: `Liquidación desde: ${texto(filtros.fecha_liquidacion_desde)}`,
+            onRemove: () =>
+              setFiltros((actual) => ({
+                ...actual,
+                fecha_liquidacion_desde: "",
+              })),
+          },
+        ]
+      : []),
+    ...(filtros.fecha_liquidacion_hasta
+      ? [
+          {
+            key: "fecha_liquidacion_hasta",
+            label: `Liquidación hasta: ${texto(filtros.fecha_liquidacion_hasta)}`,
+            onRemove: () =>
+              setFiltros((actual) => ({
+                ...actual,
+                fecha_liquidacion_hasta: "",
+              })),
+          },
+        ]
+      : []),
+    ...(filtros.tipo_tramite_id
+      ? [
+          {
+            key: "tipo_tramite_id",
+            label: `Tipo: ${nombreTipo(filtros.tipo_tramite_id)}`,
+            onRemove: () =>
+              setFiltros((actual) => ({
+                ...actual,
+                tipo_tramite_id: "",
+                subtipo_tramite_id: "",
+              })),
+          },
+        ]
+      : []),
+    ...(filtros.subtipo_tramite_id
+      ? [
+          {
+            key: "subtipo_tramite_id",
+            label: `Subtipo: ${nombreSubtipo(filtros.subtipo_tramite_id)}`,
+            onRemove: () =>
+              setFiltros((actual) => ({
+                ...actual,
+                subtipo_tramite_id: "",
+              })),
+          },
+        ]
+      : []),
+    ...(filtros.tipo_bien !== "TODOS"
+      ? [
+          {
+            key: "tipo_bien",
+            label: `Bien: ${
+              filtros.tipo_bien === "INMUEBLE" ? "Inmueble" : "Mueble"
+            }`,
+            onRemove: () =>
+              setFiltros((actual) => ({ ...actual, tipo_bien: "TODOS" })),
+          },
+        ]
+      : []),
+    ...(filtros.arancel_detalle_ids.length > 0
+      ? [
+          {
+            key: "arancel_detalle_ids",
+            label: `Aranceles: ${filtros.arancel_detalle_ids.length} seleccionado${
+              filtros.arancel_detalle_ids.length === 1 ? "" : "s"
+            }`,
+            onRemove: () =>
+              setFiltros((actual) => ({
+                ...actual,
+                arancel_detalle_ids: [],
+              })),
+          },
+        ]
+      : []),
+    ...(filtros.cuenta_bancaria_id
+      ? [
+          {
+            key: "cuenta_bancaria_id",
+            label: `Cuenta: ${nombreCuenta(filtros.cuenta_bancaria_id)}`,
+            onRemove: () =>
+              setFiltros((actual) => ({
+                ...actual,
+                cuenta_bancaria_id: "",
+              })),
+          },
+        ]
+      : []),
+    ...(filtros.usuario_id
+      ? [
+          {
+            key: "usuario_id",
+            label: `Usuario: ${nombreUsuario(filtros.usuario_id)}`,
+            onRemove: () =>
+              setFiltros((actual) => ({ ...actual, usuario_id: "" })),
+          },
+        ]
+      : []),
+  ];
+
+  const textoAlcanceExportacion = filtrosSucios
+    ? "Los filtros cambiaron desde la última búsqueda. La exportación usará los filtros actuales."
+    : buscado
+      ? `Se exportarán ${total.toLocaleString("es-BO")} registros que coinciden con los filtros.`
+      : "Se exportarán los registros que coincidan con los filtros actuales.";
+
+  function aplicarPeriodoIngreso(desde: string, hasta: string) {
+    setFiltros((actual) => ({
+      ...actual,
+      fecha_desde: desde,
+      fecha_hasta: hasta,
+    }));
+  }
+
   useEffect(() => {
     let activo = true;
     void Promise.all([
-      listarCuentasBancariasReporteAction(modulo),
+      listarCuentasBancariasReporteAction(modulo, sesion.rolActivo?.codigo),
       modulo === "tramite-aranceles"
         ? listarArancelesDetalleReporteAction(modulo)
         : Promise.resolve(null),
@@ -229,11 +433,20 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
   }, [esTributaria, filtros.tipo_tramite_id]);
 
   async function buscar() {
+    const filtrosConsultados = {
+      ...filtros,
+      arancel_detalle_ids: [...filtros.arancel_detalle_ids],
+    };
     setCargando(true);
     setError("");
-    const resultado = await listarReporteAction(modulo, filtros);
+    const resultado = await listarReporteAction(
+      modulo,
+      filtrosConsultados,
+      sesion.rolActivo?.codigo ?? undefined,
+    );
     setCargando(false);
     setBuscado(true);
+    setFiltrosAplicados(filtrosConsultados);
     if (!resultado.ok) {
       setError(resultado.mensaje);
       setFilas([]);
@@ -249,13 +462,19 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
     setFilas([]);
     setTotal(0);
     setBuscado(false);
+    setFiltrosAplicados(null);
     setError("");
   }
 
   async function exportar(formato: FormatoReporte) {
     setExportando(formato);
     setError("");
-    const resultado = await exportarReporteAction(modulo, formato, filtros);
+    const resultado = await exportarReporteAction(
+      modulo,
+      formato,
+      filtros,
+      sesion.rolActivo?.codigo ?? undefined,
+    );
     setExportando(null);
     if (!resultado.ok) {
       setError(resultado.mensaje);
@@ -273,23 +492,25 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
 
   return (
     <Stack spacing={2.5}>
-      <Card variant="outlined" sx={{ borderRadius: 3 }}>
-        <CardContent sx={{ p: { xs: 2, md: 3 } }}>
-          <Stack spacing={2.25}>
-            <Box>
-              <Typography variant="h6" sx={{ fontWeight: 750 }}>
-                Encuentre y exporte información
-              </Typography>
-              <Typography
-                variant="body2"
-                color="text.secondary"
-                sx={{ mt: 0.4 }}
-              >
-                Filtre por fecha de ingreso, fecha de liquidación, arancel o
-                estado. Los archivos respetan estos filtros.
-              </Typography>
-            </Box>
-            <Grid container spacing={1.5}>
+      <SectionCard
+        titulo="Encuentre y exporte información"
+        descripcion="Filtre por periodo de ingreso, trámite, pago o estado. Los archivos respetan estos filtros."
+        sx={{ borderRadius: 2 }}
+      >
+        <Stack spacing={2.25}>
+            <Grid
+              container
+              spacing={1.5}
+              sx={
+                mostrarMasFiltros
+                  ? undefined
+                  : {
+                      "& .reporte-filtro-avanzado": {
+                        display: "none",
+                      },
+                    }
+              }
+            >
               <Grid size={{ xs: 12, md: 4 }}>
                 <TextField
                   fullWidth
@@ -305,71 +526,259 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 2 }}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="date"
-                  label="Ingreso del trámite desde"
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  value={filtros.fecha_desde}
-                  onChange={(e) =>
+                <DatePicker
+                  label="Ingreso desde"
+                  format="DD/MM/YYYY"
+                  maxDate={
+                    filtros.fecha_hasta ? dayjs(filtros.fecha_hasta) : undefined
+                  }
+                  value={
+                    filtros.fecha_desde ? dayjs(filtros.fecha_desde) : null
+                  }
+                  onChange={(fecha) =>
                     setFiltros((actual) => ({
                       ...actual,
-                      fecha_desde: e.target.value,
+                      fecha_desde: fecha?.isValid()
+                        ? fecha.format("YYYY-MM-DD")
+                        : "",
                     }))
                   }
+                  slotProps={{
+                    textField: { fullWidth: true, size: "small" },
+                    field: { clearable: true },
+                  }}
                 />
               </Grid>
+
+              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                <DatePicker
+                  label="Ingreso hasta"
+                  format="DD/MM/YYYY"
+                  minDate={
+                    filtros.fecha_desde ? dayjs(filtros.fecha_desde) : undefined
+                  }
+                  value={
+                    filtros.fecha_hasta ? dayjs(filtros.fecha_hasta) : null
+                  }
+                  onChange={(fecha) =>
+                    setFiltros((actual) => ({
+                      ...actual,
+                      fecha_hasta: fecha?.isValid()
+                        ? fecha.format("YYYY-MM-DD")
+                        : "",
+                    }))
+                  }
+                  slotProps={{
+                    textField: { fullWidth: true, size: "small" },
+                    field: { clearable: true },
+                  }}
+                />
+              </Grid>
+
               <Grid size={{ xs: 12, sm: 6, md: 2 }}>
                 <TextField
                   fullWidth
+                  select
                   size="small"
-                  type="date"
-                  label="Ingreso del trámite hasta"
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  value={filtros.fecha_hasta}
+                  label="Estado del trámite"
+                  value={filtros.estado_tramite}
                   onChange={(e) =>
                     setFiltros((actual) => ({
                       ...actual,
-                      fecha_hasta: e.target.value,
+                      estado_tramite: e.target.value,
                     }))
                   }
+                >
+                  {ESTADOS_TRAMITE.map((estado) => (
+                    <MenuItem key={estado} value={estado}>
+                      {estado === "TODOS"
+                        ? "Todos los estados"
+                        : estado.replaceAll("_", " ")}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Grid>
+
+              <Grid size={{ xs: 12 }}>
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={1}
+                  sx={{
+                    alignItems: { xs: "stretch", sm: "center" },
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    useFlexGap
+                    sx={{ alignItems: "center", flexWrap: "wrap" }}
+                  >
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ mr: 0.5 }}
+                    >
+                      Atajos de ingreso:
+                    </Typography>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() => {
+                        const hoy = dayjs().format("YYYY-MM-DD");
+                        aplicarPeriodoIngreso(hoy, hoy);
+                      }}
+                    >
+                      Hoy
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() => {
+                        const ayer = dayjs()
+                          .subtract(1, "day")
+                          .format("YYYY-MM-DD");
+                        aplicarPeriodoIngreso(ayer, ayer);
+                      }}
+                    >
+                      Ayer
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() =>
+                        aplicarPeriodoIngreso(
+                          dayjs().subtract(6, "day").format("YYYY-MM-DD"),
+                          dayjs().format("YYYY-MM-DD"),
+                        )
+                      }
+                    >
+                      Últimos 7 días
+                    </Button>
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      onClick={() =>
+                        aplicarPeriodoIngreso(
+                          dayjs().startOf("month").format("YYYY-MM-DD"),
+                          dayjs().format("YYYY-MM-DD"),
+                        )
+                      }
+                    >
+                      Mes actual
+                    </Button>
+                  </Stack>
+                  <Button
+                    variant="text"
+                    size="small"
+                    onClick={() => setMostrarMasFiltros((valor) => !valor)}
+                    aria-expanded={mostrarMasFiltros}
+                    endIcon={
+                      mostrarMasFiltros ? (
+                        <ExpandLessOutlinedIcon />
+                      ) : (
+                        <ExpandMoreOutlinedIcon />
+                      )
+                    }
+                    sx={{
+                      textTransform: "none",
+                      fontWeight: 700,
+                      alignSelf: { xs: "flex-start", sm: "center" },
+                    }}
+                  >
+                    Más filtros
+                    {filtrosAvanzadosActivos > 0
+                      ? ` (${filtrosAvanzadosActivos})`
+                      : ""}
+                  </Button>
+                </Stack>
+              </Grid>
+
+              <Grid
+                size={{ xs: 12 }}
+                className="reporte-filtro-avanzado"
+              >
+                <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+                  Periodo de liquidación
+                </Typography>
+              </Grid>
+
+              <Grid
+                size={{ xs: 12, sm: 6, md: 2 }}
+                className="reporte-filtro-avanzado"
+              >
+                <DatePicker
+                  label="Liquidación desde"
+                  format="DD/MM/YYYY"
+                  maxDate={
+                    filtros.fecha_liquidacion_hasta
+                      ? dayjs(filtros.fecha_liquidacion_hasta)
+                      : undefined
+                  }
+                  value={
+                    filtros.fecha_liquidacion_desde
+                      ? dayjs(filtros.fecha_liquidacion_desde)
+                      : null
+                  }
+                  onChange={(fecha) =>
+                    setFiltros((actual) => ({
+                      ...actual,
+                      fecha_liquidacion_desde: fecha?.isValid()
+                        ? fecha.format("YYYY-MM-DD")
+                        : "",
+                    }))
+                  }
+                  slotProps={{
+                    textField: { fullWidth: true, size: "small" },
+                    field: { clearable: true },
+                  }}
                 />
               </Grid>
-              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="date"
-                  label="Fecha de liquidación desde"
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  value={filtros.fecha_liquidacion_desde}
-                  onChange={(e) =>
+
+              <Grid
+                size={{ xs: 12, sm: 6, md: 2 }}
+                className="reporte-filtro-avanzado"
+              >
+                <DatePicker
+                  label="Liquidación hasta"
+                  format="DD/MM/YYYY"
+                  minDate={
+                    filtros.fecha_liquidacion_desde
+                      ? dayjs(filtros.fecha_liquidacion_desde)
+                      : undefined
+                  }
+                  value={
+                    filtros.fecha_liquidacion_hasta
+                      ? dayjs(filtros.fecha_liquidacion_hasta)
+                      : null
+                  }
+                  onChange={(fecha) =>
                     setFiltros((actual) => ({
                       ...actual,
-                      fecha_liquidacion_desde: e.target.value,
+                      fecha_liquidacion_hasta: fecha?.isValid()
+                        ? fecha.format("YYYY-MM-DD")
+                        : "",
                     }))
                   }
+                  slotProps={{
+                    textField: { fullWidth: true, size: "small" },
+                    field: { clearable: true },
+                  }}
                 />
               </Grid>
-              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  type="date"
-                  label="Fecha de liquidación hasta"
-                  slotProps={{ inputLabel: { shrink: true } }}
-                  value={filtros.fecha_liquidacion_hasta}
-                  onChange={(e) =>
-                    setFiltros((actual) => ({
-                      ...actual,
-                      fecha_liquidacion_hasta: e.target.value,
-                    }))
-                  }
-                />
+              <Grid
+                size={{ xs: 12 }}
+                className="reporte-filtro-avanzado"
+              >
+                <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+                  Trámite
+                </Typography>
               </Grid>
               {esTributaria ? (
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <Grid
+                  size={{ xs: 12, sm: 6, md: 3 }}
+                  className="reporte-filtro-avanzado"
+                >
                   <TextField
                     fullWidth
                     select
@@ -394,7 +803,10 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                 </Grid>
               ) : null}
               {esTributaria ? (
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+                <Grid
+                  size={{ xs: 12, sm: 6, md: 3 }}
+                  className="reporte-filtro-avanzado"
+                >
                   <TextField
                     fullWidth
                     select
@@ -419,7 +831,10 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                 </Grid>
               ) : null}
               {esTributaria ? (
-                <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+                <Grid
+                  size={{ xs: 12, sm: 6, md: 2 }}
+                  className="reporte-filtro-avanzado"
+                >
                   <TextField
                     fullWidth
                     select
@@ -439,34 +854,14 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                   </TextField>
                 </Grid>
               ) : null}
-              {esAdministrador ? (
-                <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-                  <TextField
-                    fullWidth
-                    select
-                    size="small"
-                    label="Usuario"
-                    value={filtros.usuario_id}
-                    onChange={(e) =>
-                      setFiltros((actual) => ({
-                        ...actual,
-                        usuario_id: e.target.value,
-                      }))
-                    }
-                  >
-                    <MenuItem value="">Todos los usuarios</MenuItem>
-                    {usuarios.map((usuario) => (
-                      <MenuItem key={usuario.id} value={usuario.id}>
-                        {usuario.nombre} · {usuario.username}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </Grid>
-              ) : null}
               {!esTributaria ? (
-                <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                <Grid
+                  size={{ xs: 12, sm: 6, md: 4 }}
+                  className="reporte-filtro-avanzado"
+                >
                   <Autocomplete
                     multiple
+                    size="small"
                     options={arancelesDetalle}
                     value={arancelesDetalle.filter((detalle) =>
                       filtros.arancel_detalle_ids.includes(detalle.id),
@@ -504,12 +899,24 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                         size="small"
                         label="Arancel detallado"
                         placeholder="Buscar y seleccionar uno o varios"
+                        helperText="Seleccione uno o varios. Use la X de cada etiqueta para quitar."
                       />
                     )}
                   />
                 </Grid>
               ) : null}
-              <Grid size={{ xs: 12, sm: 6, md: esTributaria ? 2 : 4 }}>
+              <Grid
+                size={{ xs: 12 }}
+                className="reporte-filtro-avanzado"
+              >
+                <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
+                  Pago
+                </Typography>
+              </Grid>
+              <Grid
+                size={{ xs: 12, sm: 6, md: esTributaria ? 2 : 4 }}
+                className="reporte-filtro-avanzado"
+              >
                 <TextField
                   fullWidth
                   select
@@ -532,36 +939,41 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                   ))}
                 </TextField>
               </Grid>
-              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
-                <TextField
-                  fullWidth
-                  select
-                  size="small"
-                  label="Estado del trámite"
-                  value={filtros.estado_tramite}
-                  onChange={(e) =>
-                    setFiltros((actual) => ({
-                      ...actual,
-                      estado_tramite: e.target.value,
-                    }))
-                  }
+              {esAdministrador ? (
+                <Grid
+                  size={{ xs: 12, sm: 6, md: 3 }}
+                  className="reporte-filtro-avanzado"
                 >
-                  {ESTADOS_TRAMITE.map((estado) => (
-                    <MenuItem key={estado} value={estado}>
-                      {estado === "TODOS"
-                        ? "Todos los estados"
-                        : estado.replaceAll("_", " ")}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Grid>
+                  <TextField
+                    fullWidth
+                    select
+                    size="small"
+                    label="Usuario"
+                    value={filtros.usuario_id}
+                    onChange={(e) =>
+                      setFiltros((actual) => ({
+                        ...actual,
+                        usuario_id: e.target.value,
+                      }))
+                    }
+                  >
+                    <MenuItem value="">Todos los usuarios</MenuItem>
+                    {usuarios.map((usuario) => (
+                      <MenuItem key={usuario.id} value={usuario.id}>
+                        {usuario.nombre} · {usuario.username}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </Grid>
+              ) : null}
             </Grid>
+            <ActiveFilters filters={filtrosActivos} />
             <Stack
               direction={{ xs: "column", sm: "row" }}
               spacing={1}
               sx={{
                 justifyContent: "space-between",
-                alignItems: { xs: "stretch", sm: "center" },
+                alignItems: { xs: "stretch", sm: "flex-end" },
               }}
             >
               <Button
@@ -572,54 +984,65 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
               >
                 Limpiar filtros
               </Button>
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-                <Button
-                  variant="outlined"
-                  startIcon={
-                    exportando === "pdf" ? (
-                      <CircularProgress size={16} />
-                    ) : (
-                      <PictureAsPdfOutlinedIcon />
-                    )
-                  }
-                  disabled={Boolean(exportando)}
-                  onClick={() => void exportar("pdf")}
+              <Stack
+                spacing={0.75}
+                sx={{ alignItems: { xs: "stretch", sm: "flex-end" } }}
+              >
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+                  <Button
+                    variant="outlined"
+                    startIcon={
+                      exportando === "pdf" ? (
+                        <CircularProgress size={16} />
+                      ) : (
+                        <PictureAsPdfOutlinedIcon />
+                      )
+                    }
+                    disabled={Boolean(exportando)}
+                    onClick={() => void exportar("pdf")}
+                  >
+                    Exportar PDF
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    startIcon={
+                      exportando === "excel" ? (
+                        <CircularProgress size={16} />
+                      ) : (
+                        <TableViewOutlinedIcon />
+                      )
+                    }
+                    disabled={Boolean(exportando)}
+                    onClick={() => void exportar("excel")}
+                  >
+                    Exportar Excel
+                  </Button>
+                  <Button
+                    variant="contained"
+                    startIcon={
+                      cargando ? (
+                        <CircularProgress size={16} color="inherit" />
+                      ) : (
+                        <SearchOutlinedIcon />
+                      )
+                    }
+                    disabled={cargando}
+                    onClick={() => void buscar()}
+                  >
+                    {cargando ? "Buscando..." : "Buscar"}
+                  </Button>
+                </Stack>
+                <Typography
+                  variant="caption"
+                  color={filtrosSucios ? "warning.main" : "text.secondary"}
+                  sx={{ textAlign: { xs: "left", sm: "right" } }}
                 >
-                  Exportar PDF
-                </Button>
-                <Button
-                  variant="outlined"
-                  startIcon={
-                    exportando === "excel" ? (
-                      <CircularProgress size={16} />
-                    ) : (
-                      <TableViewOutlinedIcon />
-                    )
-                  }
-                  disabled={Boolean(exportando)}
-                  onClick={() => void exportar("excel")}
-                >
-                  Exportar Excel
-                </Button>
-                <Button
-                  variant="contained"
-                  startIcon={
-                    cargando ? (
-                      <CircularProgress size={16} color="inherit" />
-                    ) : (
-                      <SearchOutlinedIcon />
-                    )
-                  }
-                  disabled={cargando}
-                  onClick={() => void buscar()}
-                >
-                  {cargando ? "Buscando..." : "Buscar"}
-                </Button>
+                  {textoAlcanceExportacion}
+                </Typography>
               </Stack>
             </Stack>
           </Stack>
-        </CardContent>
-      </Card>
+      </SectionCard>
 
       {error ? (
         <Alert severity="error" onClose={() => setError("")}>
@@ -627,45 +1050,63 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
         </Alert>
       ) : null}
 
+      {filtrosSucios ? (
+        <Alert severity="warning">
+          Los filtros cambiaron desde la última búsqueda. Vuelva a buscar para
+          actualizar la vista previa; la exportación usará los filtros actuales.
+        </Alert>
+      ) : null}
+
       {buscado ? (
         <>
           <Grid container spacing={1.5}>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Card variant="outlined" sx={{ borderRadius: 2.5 }}>
+              <Card variant="outlined" sx={{ borderRadius: 2 }}>
                 <CardContent>
                   <Typography variant="overline" color="text.secondary">
-                    Registros encontrados
+                    Registros que coinciden
                   </Typography>
                   <Typography variant="h5" sx={{ fontWeight: 750 }}>
                     {total.toLocaleString("es-BO")}
                   </Typography>
-                  {total > filas.length ? (
+                  <Typography variant="caption" color="text.secondary">
+                    {esVistaParcial
+                      ? `La vista previa muestra los primeros ${filas.length} de ${total.toLocaleString("es-BO")} registros.`
+                      : total === 0
+                        ? "La búsqueda no devolvió registros."
+                        : "Se muestran todos los registros encontrados."}
+                  </Typography>
+                </CardContent>
+              </Card>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Card variant="outlined" sx={{ borderRadius: 2 }}>
+                <CardContent>
+                  <Typography variant="overline" color="text.secondary">
+                    {filas.length === 0
+                      ? "Sin registros en la vista previa"
+                      : esVistaParcial
+                        ? `Suma de los primeros ${filas.length} registros`
+                        : "Total de los registros mostrados"}
+                  </Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 750 }}>
+                    {monto(totalEstimado)}
+                  </Typography>
+                  {esVistaParcial ? (
                     <Typography variant="caption" color="text.secondary">
-                      Vista previa de los primeros {filas.length} registros
+                      La suma no incluye los registros fuera de la vista previa.
                     </Typography>
                   ) : null}
                 </CardContent>
               </Card>
             </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Card variant="outlined" sx={{ borderRadius: 2.5 }}>
-                <CardContent>
-                  <Typography variant="overline" color="text.secondary">
-                    Total en vista previa
-                  </Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 750 }}>
-                    {monto(totalEstimado)}
-                  </Typography>
-                </CardContent>
-              </Card>
-            </Grid>
           </Grid>
-          <Card variant="outlined" sx={{ borderRadius: 3, overflow: "hidden" }}>
+          <Card variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
             <CardContent sx={{ pb: 1 }}>
               <Stack
-                direction="row"
+                direction={{ xs: "column", sm: "row" }}
                 sx={{
-                  alignItems: "center",
+                  alignItems: { xs: "flex-start", sm: "center" },
                   justifyContent: "space-between",
                   gap: 1,
                 }}
@@ -682,42 +1123,68 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                   size="small"
                   color="primary"
                   variant="outlined"
-                  label={`${total} registros`}
+                  label={
+                    esVistaParcial
+                      ? `Vista previa de ${filas.length} de ${total.toLocaleString("es-BO")}`
+                      : `${total.toLocaleString("es-BO")} registros`
+                  }
                 />
               </Stack>
             </CardContent>
             <TableContainer sx={{ maxHeight: 560 }}>
-              <Table stickyHeader size="small">
+              <Table
+                stickyHeader
+                size="small"
+                aria-label="Vista previa del reporte"
+              >
                 <TableHead>
                   <TableRow>
-                    {columnas.map(([clave, etiqueta]) => (
-                      <TableCell
-                        key={clave}
-                        sx={{
-                          fontWeight: 700,
-                          whiteSpace: "nowrap",
-                          bgcolor: "background.default",
-                        }}
-                      >
-                        {etiqueta}
-                      </TableCell>
-                    ))}
+                    {columnas.map(([clave, etiqueta]) => {
+                      const esColumnaMonto =
+                        clave === "total_pagar" || clave === "monto_total";
+                      return (
+                        <TableCell
+                          key={clave}
+                          align={esColumnaMonto ? "right" : "left"}
+                          sx={{
+                            fontWeight: 700,
+                            whiteSpace: "nowrap",
+                            bgcolor: "grey.50",
+                            borderBottom: "1px solid",
+                            borderColor: "divider",
+                          }}
+                        >
+                          {etiqueta}
+                        </TableCell>
+                      );
+                    })}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filas.length ? (
                     filas.map((fila, indice) => (
                       <TableRow hover key={`${fila.nro_tramite}-${indice}`}>
-                        {columnas.map(([clave]) => (
-                          <TableCell
-                            key={clave}
-                            sx={{ minWidth: clave === "titular" ? 180 : 120 }}
-                          >
-                            {clave === "total_pagar" || clave === "monto_total"
-                              ? monto(fila[clave])
-                              : texto(fila[clave])}
-                          </TableCell>
-                        ))}
+                        {columnas.map(([clave]) => {
+                          const esColumnaMonto =
+                            clave === "total_pagar" ||
+                            clave === "monto_total";
+                          return (
+                            <TableCell
+                              key={clave}
+                              align={esColumnaMonto ? "right" : "left"}
+                              sx={{
+                                minWidth: clave === "titular" ? 180 : 120,
+                                fontVariantNumeric: esColumnaMonto
+                                  ? "tabular-nums"
+                                  : undefined,
+                              }}
+                            >
+                              {esColumnaMonto
+                                ? monto(fila[clave])
+                                : texto(fila[clave])}
+                            </TableCell>
+                          );
+                        })}
                       </TableRow>
                     ))
                   ) : (
@@ -737,11 +1204,14 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
           </Card>
         </>
       ) : (
-        <Alert severity="info" variant="outlined">
-          Configure los filtros y seleccione <strong>Buscar</strong> para
-          revisar los resultados. Puede exportar todos los registros que
-          coincidan con sus filtros.
-        </Alert>
+        <EmptyState
+          title="Aún no hay resultados"
+          description="Configure los filtros y seleccione Buscar para revisar la vista previa. También puede exportar los registros que coincidan con los filtros actuales."
+          icon={
+            <SearchOutlinedIcon color="primary" sx={{ fontSize: 48 }} />
+          }
+          minHeight={260}
+        />
       )}
     </Stack>
   );

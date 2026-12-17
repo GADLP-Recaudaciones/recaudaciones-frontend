@@ -536,8 +536,8 @@ export function SolicitudPersonaStep({
                     color="success"
                     label="Titular"
                     sx={{
-                      height: 18,
-                      fontSize: 10,
+                      height: 20,
+                      fontSize: 12,
                       fontWeight: 800,
                       textTransform: "uppercase",
                       letterSpacing: 0.4,

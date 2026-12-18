@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Alert, MenuItem, TextField } from "@mui/material";
+import { Alert, Autocomplete, Box, MenuItem, TextField, Typography } from "@mui/material";
 import type { GridColDef, GridActionsCellItemProps } from "@mui/x-data-grid";
 import { GridActionsCellItem } from "@mui/x-data-grid";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
@@ -273,27 +273,82 @@ export function TablaMunicipios({
         createLabel="Nuevo municipio"
         extraToolbar={
           <>
-            <TextField
-              select
+            <Autocomplete
               size="small"
-              label="Provincia"
-              value={String(parametros.provincia_id ?? "TODAS")}
-              onChange={(e) =>
+              options={provincias}
+              value={
+                provincias.find(
+                  (p) => p.id === parametros.provincia_id,
+                ) ?? null
+              }
+              getOptionLabel={(p) =>
+                `${p.codigo_provincia} · ${p.nombre} · ${p.departamento_nombre}`
+              }
+              isOptionEqualToValue={(a, b) => a.id === b.id}
+              onChange={(_, provincia) =>
                 setParametros((p) => ({
                   ...p,
                   page: 1,
-                  provincia_id: e.target.value === "TODAS" ? undefined : e.target.value,
+                  provincia_id: provincia?.id,
                 }))
               }
-              sx={{ minWidth: 210 }}
-            >
-              <MenuItem value="TODAS">Todas las provincias</MenuItem>
-              {provincias.map((p) => (
-                <MenuItem key={p.id} value={p.id}>
-                  {p.codigo_provincia} · {p.nombre} · {p.departamento_nombre}
-                </MenuItem>
-              ))}
-            </TextField>
+              renderOption={(props, provincia) => {
+                const { key, ...opcionProps } = props;
+                return (
+                  <Box
+                    component="li"
+                    key={key}
+                    {...opcionProps}
+                    sx={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "flex-start",
+                      justifyContent: "flex-start",
+                      textAlign: "left",
+                      width: "100%",
+                      gap: 0.25,
+                      py: 1,
+                      px: 1.5,
+                      "& .MuiTypography-root": { textAlign: "left" },
+                    }}
+                  >
+                    <Typography
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: 16,
+                        color: "primary.main",
+                        lineHeight: 1.3,
+                        textAlign: "left",
+                        width: "100%",
+                      }}
+                    >
+                      {provincia.codigo_provincia}
+                    </Typography>
+                    <Typography
+                      color="text.primary"
+                      sx={{
+                        fontSize: 15,
+                        lineHeight: 1.35,
+                        textAlign: "left",
+                        width: "100%",
+                      }}
+                    >
+                      {provincia.nombre}
+                    </Typography>
+                  </Box>
+                );
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  size="small"
+                  label="Provincia"
+                  placeholder="Buscar provincia…"
+                />
+              )}
+              noOptionsText="No se encontraron provincias"
+              sx={{ minWidth: 240 }}
+            />
             <SelectorEstado
               valor={String(parametros.status ?? "TODOS")}
               onChange={(v) =>

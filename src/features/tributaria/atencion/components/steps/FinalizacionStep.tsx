@@ -21,6 +21,7 @@ import {
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
+import QrCode2OutlinedIcon from "@mui/icons-material/QrCode2Outlined";
 import { useToast } from "@/common/components/ToastProvider";
 import {
   guardarPasoTransmisionActionTR,
@@ -369,6 +370,19 @@ export function FinalizacionStep({
             sx={{ mr: 2 }}
           />
           <Box sx={{ flex: 1 }} />
+          <Button
+            variant="outlined"
+            onClick={() => {
+              if (!transmisionId) return;
+              const url = `${window.location.origin}/verificacion/${encodeURIComponent(transmisionId)}`;
+              window.open(url, "_blank", "noopener,noreferrer");
+            }}
+            disabled={!transmisionId}
+            startIcon={<QrCode2OutlinedIcon />}
+            sx={{ textTransform: "none" }}
+          >
+            Abrir QR
+          </Button>
           <Button
             onClick={() => setFormularioAbierto(false)}
             sx={{ textTransform: "none" }}

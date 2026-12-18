@@ -46,7 +46,15 @@ export async function listarUnidadesOrganizacionales(
 /** Opciones activas para formularios que necesitan asociar una unidad. */
 export async function opcionesUnidadesOrganizacionales(
   token: string,
-): Promise<{ valor: string; etiqueta: string }[]> {
+): Promise<
+  {
+    valor: string;
+    etiqueta: string;
+    nro_arancel?: string;
+    descripcion?: string;
+    grupo?: string;
+  }[]
+> {
   try {
     const pagina = await listarUnidadesOrganizacionales(token, {
       page: 1,
@@ -59,6 +67,8 @@ export async function opcionesUnidadesOrganizacionales(
     return pagina.items.map((unidad) => ({
       valor: unidad.id,
       etiqueta: `${unidad.codigo} · ${unidad.nombre}`,
+      nro_arancel: unidad.codigo,
+      descripcion: unidad.nombre,
     }));
   } catch {
     return [];

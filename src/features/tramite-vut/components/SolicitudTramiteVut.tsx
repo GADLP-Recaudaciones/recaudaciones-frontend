@@ -865,7 +865,9 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
                   onChange={(_, arancel) => {
                     void seleccionarArancelGeneral(arancel);
                   }}
-                  getOptionLabel={(arancel) => arancel.nombre}
+                  getOptionLabel={(arancel) =>
+                    `${arancel.codigo} · ${arancel.nombre}`
+                  }
                   isOptionEqualToValue={(opcion, valor) =>
                     opcion.id === valor.id
                   }
@@ -878,6 +880,65 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
                         ? "Cargando aranceles…"
                         : "No hay aranceles generales para esta unidad."
                   }
+                  renderOption={(props, arancel) => {
+                    const { key, ...opcionProps } = props;
+                    return (
+                      <Box
+                        component="li"
+                        key={key}
+                        {...opcionProps}
+                        sx={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "flex-start",
+                          justifyContent: "flex-start",
+                          textAlign: "left",
+                          width: "100%",
+                          gap: 0.25,
+                          py: 1,
+                          px: 1.5,
+                          "& .MuiTypography-root": { textAlign: "left" },
+                        }}
+                      >
+                        <Typography
+                          sx={{
+                            fontWeight: 800,
+                            fontSize: 14,
+                            color: "primary.main",
+                            lineHeight: 1.3,
+                            textAlign: "left",
+                            width: "100%",
+                          }}
+                        >
+                          {arancel.codigo}
+                        </Typography>
+                        <Typography
+                          variant="body2"
+                          color="text.primary"
+                          sx={{
+                            lineHeight: 1.35,
+                            textAlign: "left",
+                            width: "100%",
+                          }}
+                        >
+                          {arancel.nombre}
+                        </Typography>
+                        {arancel.unidad_ejecutora?.nombre ? (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{
+                              lineHeight: 1.2,
+                              textAlign: "left",
+                              width: "100%",
+                            }}
+                          >
+                            {arancel.unidad_ejecutora.nombre}
+                          </Typography>
+                        ) : null}
+                      </Box>
+                    );
+                  }}
                   renderInput={(params) => (
                     <TextField
                       {...params}
@@ -916,7 +977,6 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
                   isOptionEqualToValue={(opcion, valor) =>
                     opcion.id === valor.id
                   }
-                  groupBy={(detalle) => detalle.grupo}
                   disabled={!arancelGeneralId}
                   loading={cargandoDetalles}
                   noOptionsText={
@@ -924,6 +984,57 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
                       ? "No hay detalles del grupo REQUISITOS para este arancel."
                       : "Primero seleccione el arancel general."
                   }
+                  renderOption={(props, detalle) => {
+                    const { key, ...opcionProps } = props;
+                    return (
+                      <Box
+                        component="li"
+                        key={key}
+                        {...opcionProps}
+                        sx={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "flex-start",
+                          justifyContent: "flex-start",
+                          textAlign: "left",
+                          width: "100%",
+                          gap: 0.25,
+                          py: 1,
+                          px: 1.5,
+                          "& .MuiTypography-root": { textAlign: "left" },
+                        }}
+                      >
+                        <Typography
+                          sx={{
+                            fontWeight: 800,
+                            fontSize: 14,
+                            color: "primary.main",
+                            lineHeight: 1.3,
+                            textAlign: "left",
+                            width: "100%",
+                          }}
+                        >
+                          {detalle.nro_arancel}
+                        </Typography>
+                        <Typography
+                          variant="body2"
+                          color="text.primary"
+                          sx={{ lineHeight: 1.35, textAlign: "left", width: "100%" }}
+                        >
+                          {detalle.descripcion}
+                        </Typography>
+                        {detalle.grupo ? (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ lineHeight: 1.2, textAlign: "left", width: "100%" }}
+                          >
+                            {detalle.grupo}
+                          </Typography>
+                        ) : null}
+                      </Box>
+                    );
+                  }}
                   renderInput={(params) => (
                     <TextField
                       {...params}

@@ -177,6 +177,12 @@ export function TablaUnidadesEjecutoras() {
           resultado.pagina.items.map((unidad: UnidadOrganizacional) => ({
             valor: unidad.id,
             etiqueta: `${unidad.codigo} - ${unidad.nombre}`,
+            nro_arancel: unidad.codigo,
+            descripcion: unidad.nombre,
+          } as OpcionSelect & {
+            nro_arancel?: string;
+            descripcion?: string;
+            grupo?: string;
           })),
         );
       } catch {

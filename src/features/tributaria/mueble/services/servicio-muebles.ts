@@ -59,6 +59,13 @@ export function actualizarMueble(
   );
 }
 
+export function obtenerSiguienteCodigoOtros(token: string) {
+  return solicitar<{ codigo: string }>(
+    "/tributaria/mueble/siguiente-codigo-otros",
+    { token },
+  );
+}
+
 export function cambiarEstadoMueble(token: string, id: string) {
   return solicitar<{ message: string }>(
     `/tributaria/mueble/${encodeURIComponent(id)}/estado`,

@@ -584,6 +584,21 @@ function construirDtoM(valores: Record<string, ValorFormulario>): MuebleDto {
   };
 }
 
+export async function obtenerSiguienteCodigoMuebleOtrosActionTR(): Promise<
+  { ok: true; codigo: string } | { ok: false; mensaje: string }
+> {
+  const { obtenerSiguienteCodigoOtros } = await import(
+    "../mueble/services/servicio-muebles"
+  );
+  const resultado = await ejecutarLectura(
+    PERMISOS.tributariaMuebleVer,
+    ({ token }) => obtenerSiguienteCodigoOtros(token),
+  );
+  return resultado.ok
+    ? { ok: true, codigo: resultado.datos.codigo }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
 export async function buscarMueblePorNumeroActionTR(numeroMueble: string) {
   const r = await ejecutarLectura(PERMISOS.tributariaMuebleVer, ({ token }) =>
     listarMuebles(token, {

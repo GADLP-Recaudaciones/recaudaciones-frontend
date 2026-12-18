@@ -306,6 +306,7 @@ export function AtencionTributariaWizard({
   }, [idSolicitado, irA, pasos]);
 
   async function navegarA(indiceDestino: number) {
+    setErrorProgreso("");
     if (
       indiceDestino < 0 ||
       indiceDestino >= pasos.length ||
@@ -423,9 +424,11 @@ export function AtencionTributariaWizard({
       }
     }
     if (indice === 5 && indiceDestino > indice && !pagoConfirmado) {
-      setErrorProgreso(
-        "Registre y confirme el pago antes de continuar a la finalización.",
-      );
+      setTimeout(() => {
+        setErrorProgreso(
+          "Registre y confirme el pago antes de continuar a la finalización.",
+        );
+      }, 0);
       return;
     }
     // Solo guardamos el progreso en el backend si estamos AVANZANDO.

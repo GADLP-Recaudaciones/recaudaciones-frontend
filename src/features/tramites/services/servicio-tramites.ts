@@ -290,3 +290,83 @@ export function listarTiposTramitePorUnidad(
     { token },
   );
 }
+export function listarTramites(
+  token: string,
+  params: ParametrosListado & { grupo?: string },
+) {
+  return solicitar<Pagina<Tramite>>("/tramites", {
+    token,
+    query: {
+      page: params.page ?? 1,
+      limit: params.limit ?? 10,
+      search: params.search,
+      status: params.status ?? "TODOS",
+      sortBy: params.sortBy ?? "fecha_ingreso",
+      sortOrder: params.sortOrder ?? "DESC",
+      grupo: params.grupo,
+      usuario_id: params.usuario_id,
+      tipo_tramite_id: params.tipo_tramite_id,
+      estado_tramite: params.estado_tramite,
+      startDate: params.startDate,
+      endDate: params.endDate,
+    },
+  });
+}
+
+export function obtenerTramite(token: string, id: string) {
+  return solicitar<Tramite>(`/tramites/${encodeURIComponent(id)}`, { token });
+}
+
+export function listarTiposTramite(
+  token: string,
+  filtros: { grupo?: string; status?: string; search?: string } = {},
+) {
+  return solicitar<TipoTramite[]>("/tipos-tramite", {
+    token,
+    query: {
+      grupo: filtros.grupo,
+      status: filtros.status,
+      search: filtros.search,
+    },
+  });
+}
+
+export function crearTipoTramite(
+  token: string,
+  data: {
+    nombre: string;
+    grupo: TipoTramite["grupo"];
+    descripcion?: string | null;
+    unidad_organizacional_id?: string | null;
+  },
+) {
+  return solicitar<TipoTramite>("/tipos-tramite", {
+    method: "POST",
+    token,
+    body: data,
+  });
+}
+
+export function actualizarTipoTramite(
+  token: string,
+  id: string,
+  data: {
+    nombre: string;
+    grupo: TipoTramite["grupo"];
+    descripcion?: string | null;
+    unidad_organizacional_id?: string | null;
+  },
+) {
+  return solicitar<TipoTramite>(`/tipos-tramite/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    token,
+    body: data,
+  });
+}
+
+export function cambiarEstadoTipoTramite(token: string, id: string) {
+  return solicitar<{ message?: string }>(
+    `/tipos-tramite/${encodeURIComponent(id)}/estado`,
+    { method: "PATCH", token },
+  );
+}

@@ -86,6 +86,7 @@ export function ParticipantesStep({
 
   /* ─────────── cargar ─────────── */
   const cargar = useCallback(async () => {
+    setError("");
     if (!transmisionId) {
       setCargando(false);
       return;
@@ -213,15 +214,16 @@ export function ParticipantesStep({
   }
 
   async function agregarPendientes() {
+    setError("");
     if (!rolActual || pendientes.length === 0) return;
     const porcentajes = pendientes.map((item) => Number(item.participacion));
     if (
       porcentajes.some(
-        (porcentaje) => !Number.isFinite(porcentaje) || porcentaje <= 0,
+        (porcentaje) => !Number.isFinite(porcentaje) || porcentaje < 0,
       )
     ) {
       setError(
-        "Ingrese una participación mayor a 0 % para cada persona seleccionada.",
+        "Ingrese una participación mayor o igual a 0 % para cada persona seleccionada.",
       );
       return;
     }
@@ -300,10 +302,11 @@ export function ParticipantesStep({
   }
 
   async function guardarEdicion() {
+    setError("");
     if (!edicion) return;
     const nuevoPorcentaje = Number(edicion.participacion);
-    if (!Number.isFinite(nuevoPorcentaje) || nuevoPorcentaje <= 0) {
-      setError("Ingrese una participación mayor a 0 %.");
+    if (!Number.isFinite(nuevoPorcentaje) || nuevoPorcentaje < 0) {
+      setError("Ingrese una participación mayor o igual a 0 %.");
       return;
     }
     const sumaActual = sumaPorRol[edicion.rol];
@@ -824,7 +827,7 @@ export function ParticipantesStep({
                           })
                         }
                         slotProps={{
-                          htmlInput: { min: 0.01, max: 100, step: 0.01 },
+                          htmlInput: { min: 0, max: 100, step: 0.01 },
                         }}
                       />
                     </Box>
@@ -916,7 +919,7 @@ export function ParticipantesStep({
                 )
               }
               slotProps={{
-                htmlInput: { min: 0.01, max: 100, step: 0.01 },
+                htmlInput: { min: 0, max: 100, step: 0.01 },
               }}
               helperText={
                 edicion

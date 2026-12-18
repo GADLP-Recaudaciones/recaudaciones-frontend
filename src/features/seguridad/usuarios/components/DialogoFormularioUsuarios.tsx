@@ -14,6 +14,7 @@ import {
   Grid,
   MenuItem,
   TextField,
+  Typography,
 } from "@mui/material";
 import { FormModal } from "@/common/components/FormModal";
 import { LoadingButton } from "@/common/components/LoadingButton";
@@ -670,17 +671,66 @@ export function DialogoFormularioUsuarios({
                       }
                       renderOption={(props, opcion, { selected }) => {
                         const { key, ...optionProps } = props;
+                        const datos = opcion as OpcionSelect & {
+                          nro_arancel?: string;
+                          descripcion?: string;
+                        };
                         return (
-                          <li key={key} {...optionProps}>
+                          <Box
+                            component="li"
+                            key={key}
+                            {...optionProps}
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              textAlign: "left",
+                              width: "100%",
+                              gap: 1,
+                              py: 0.75,
+                              px: 1,
+                            }}
+                          >
                             <Checkbox
                               size="small"
                               checked={selected}
                               tabIndex={-1}
                               disableRipple
-                              sx={{ mr: 1, p: 0.5 }}
+                              sx={{ p: 0.5, flexShrink: 0 }}
                             />
-                            {opcion.etiqueta}
-                          </li>
+                            {datos.nro_arancel ? (
+                              <Typography
+                                sx={{
+                                  fontWeight: 800,
+                                  fontSize: 14,
+                                  color: "primary.main",
+                                  flexShrink: 0,
+                                  lineHeight: 1.3,
+                                }}
+                              >
+                                {datos.nro_arancel}
+                              </Typography>
+                            ) : null}
+                            {datos.nro_arancel && datos.descripcion ? (
+                              <Typography
+                                color="text.secondary"
+                                sx={{ flexShrink: 0, lineHeight: 1.3 }}
+                              >
+                                ·
+                              </Typography>
+                            ) : null}
+                            <Typography
+                              variant="body2"
+                              color="text.primary"
+                              sx={{
+                                lineHeight: 1.35,
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {datos.descripcion ?? opcion.etiqueta}
+                            </Typography>
+                          </Box>
                         );
                       }}
                       onChange={(_, nuevasOpciones) => {

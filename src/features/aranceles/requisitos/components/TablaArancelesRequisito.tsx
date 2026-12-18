@@ -109,6 +109,13 @@ export function TablaArancelesRequisito() {
           resultado.pagina.items.map((d: ArancelDetalle) => ({
             valor: d.id,
             etiqueta: `${d.nro_arancel} - ${d.descripcion}`,
+            nro_arancel: d.nro_arancel,
+            descripcion: d.descripcion,
+            grupo: d.grupo ?? undefined,
+          } as OpcionSelect & {
+            nro_arancel?: string;
+            descripcion?: string;
+            grupo?: string;
           })),
         );
       } catch {

@@ -184,12 +184,12 @@ export function ValoracionStep({
 
   /* ─────────── Handlers ─────────── */
   async function calcularVistaPrevia() {
+    setError("");
     if (!alicuotaId) {
       setError("Seleccione la alícuota aplicable según el parentesco.");
       return;
     }
     setCalculando(true);
-    setError("");
     try {
       const resultado = await previsualizarTributariaActionTR({
         transmision_id: transmisionId,
@@ -211,6 +211,7 @@ export function ValoracionStep({
   }
 
   async function confirmarLiquidacion() {
+    setError("");
     if (!previsualizacion) {
       setConfirmacionAbierta(false);
       setError(
@@ -220,7 +221,6 @@ export function ValoracionStep({
     }
     setConfirmacionAbierta(false);
     setCalculando(true);
-    setError("");
     try {
       const resultado = await calcularTributariaActionTR({
         transmision_id: transmisionId,

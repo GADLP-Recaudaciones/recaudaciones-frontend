@@ -95,6 +95,7 @@ export function PagoStep({
   /* ─────────── Carga inicial ─────────── */
   useEffect(() => {
     let vigente = true;
+    setError("");
     setCargando(true);
     void (async () => {
       const resultadoTransmision =

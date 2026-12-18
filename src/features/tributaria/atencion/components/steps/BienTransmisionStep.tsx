@@ -6,8 +6,10 @@ import {
   Avatar,
   Box,
   Button,
+  Checkbox,
   CircularProgress,
   Divider,
+  FormControlLabel,
   MenuItem,
   Paper,
   Stack,
@@ -37,6 +39,7 @@ import {
   obtenerTransmisionActionTR,
   listarMunicipiosInmuebleActionTR,
   listarProvinciasInmuebleActionTR,
+  obtenerSiguienteCodigoMuebleOtrosActionTR,
 } from "../../acciones-tributaria";
 
 import {
@@ -339,6 +342,8 @@ export function BienTransmisionStep({
   const [municipios, setMunicipios] = useState<MunicipioCatalogo[]>([]);
   const [cargandoProvincias, setCargandoProvincias] = useState(false);
   const [cargandoMunicipios, setCargandoMunicipios] = useState(false);
+  const [modoOtros, setModoOtros] = useState(false);
+  const [generandoCodigoOtros, setGenerandoCodigoOtros] = useState(false);
   useToastError(error);
 
   useEffect(() => {
@@ -420,7 +425,67 @@ export function BienTransmisionStep({
   const valores = valoresPorClase[claseBien];
   const bienIdActual = claseBien === "INMUEBLE" ? inmuebleId : muebleId;
 
-  function cambiarValor(nombre: string, valor: string) {
+  async function cambiarValor(nombre: string, valor: string) {
+    if (
+      claseBien === "MUEBLE" &&
+      nombre === "tipo_bien" &&
+      valor === "OTROS" &&
+      !muebleId
+    ) {
+      setGenerandoCodigoOtros(true);
+      setError("");
+      const resultado = await obtenerSiguienteCodigoMuebleOtrosActionTR();
+      setGenerandoCodigoOtros(false);
+      if (!resultado.ok) {
+        setError(resultado.mensaje);
+        return;
+      }
+      setModoOtros(true);
+      setNumeroBusqueda(resultado.codigo);
+      setValoresPorClase((actuales) => ({
+        ...actuales,
+        MUEBLE: {
+          ...actuales.MUEBLE,
+          tipo_bien: "OTROS",
+          numero_mueble: resultado.codigo,
+        },
+      }));
+      setErrores((actuales) => {
+        const siguientes = { ...actuales };
+        delete siguientes.tipo_bien;
+        delete siguientes.numero_mueble;
+        return siguientes;
+      });
+      onGuardadoChange(false);
+      return;
+    }
+
+    if (
+      claseBien === "MUEBLE" &&
+      nombre === "tipo_bien" &&
+      valor !== "OTROS" &&
+      modoOtros
+    ) {
+      setModoOtros(false);
+      setNumeroBusqueda("");
+      setValoresPorClase((actuales) => ({
+        ...actuales,
+        MUEBLE: {
+          ...actuales.MUEBLE,
+          tipo_bien: valor,
+          numero_mueble: "",
+        },
+      }));
+      setErrores((actuales) => {
+        const siguientes = { ...actuales };
+        delete siguientes.tipo_bien;
+        delete siguientes.numero_mueble;
+        return siguientes;
+      });
+      onGuardadoChange(false);
+      return;
+    }
+
     setValoresPorClase((actuales) => ({
       ...actuales,
       [claseBien]: { ...actuales[claseBien], [nombre]: valor },
@@ -435,6 +500,7 @@ export function BienTransmisionStep({
   }
 
   async function seleccionarProvinciaInmueble(provinciaId: string) {
+    setError("");
     cambiarValor("provincia_id", provinciaId);
     cambiarValor("municipio_id", "");
     cambiarValor("latitud", "");
@@ -470,6 +536,51 @@ export function BienTransmisionStep({
     onGuardadoChange(false);
   }
 
+  async function activarModoOtros(activar: boolean) {
+    if (!activar) {
+      setModoOtros(false);
+      setValoresPorClase((actuales) => ({
+        ...actuales,
+        MUEBLE: {
+          ...valoresMueble({} as Transmision),
+          tipo_bien: "OTROS",
+        },
+      }));
+      setNumeroBusqueda("");
+      setBusquedaRealizada(true);
+      setBienEncontrado(null);
+      setErrores({});
+      setError("");
+      onGuardadoChange(false);
+      return;
+    }
+
+    setGenerandoCodigoOtros(true);
+    setError("");
+    const resultado = await obtenerSiguienteCodigoMuebleOtrosActionTR();
+    setGenerandoCodigoOtros(false);
+    if (!resultado.ok) {
+      setError(resultado.mensaje);
+      return;
+    }
+    setModoOtros(true);
+    setClaseBien("MUEBLE");
+    setMuebleId(null);
+    setNumeroBusqueda(resultado.codigo);
+    setValoresPorClase((actuales) => ({
+      ...actuales,
+      MUEBLE: {
+        ...valoresMueble({} as Transmision),
+        numero_mueble: resultado.codigo,
+        tipo_bien: "OTROS",
+      },
+    }));
+    setBusquedaRealizada(true);
+    setBienEncontrado(null);
+    setErrores({});
+    onGuardadoChange(false);
+  }
+
   function cambiarClaseBien(valor: ClaseBien) {
     setClaseBien(valor);
     const valoresActuales = valoresPorClase[valor];
@@ -480,6 +591,7 @@ export function BienTransmisionStep({
         ] ?? "",
       ),
     );
+    setModoOtros(false);
     setBusquedaRealizada(false);
     setBienEncontrado(null);
     setErrores({});
@@ -499,6 +611,7 @@ export function BienTransmisionStep({
       }));
     } else {
       setMuebleId(null);
+      setModoOtros(false);
       setValoresPorClase((actuales) => ({
         ...actuales,
         MUEBLE: valoresMueble({} as Transmision),
@@ -905,22 +1018,98 @@ export function BienTransmisionStep({
           />
 
           <Stack spacing={2}>
-            <TextField
-              select
-              size="small"
-              label="Clase de bien"
-              required
-              value={claseBien}
-              onChange={(event) =>
-                cambiarClaseBien(event.target.value as ClaseBien)
-              }
-              sx={{ maxWidth: { sm: 420 } }}
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1.5}
+              sx={{ alignItems: { sm: "center" } }}
             >
-              <MenuItem value="INMUEBLE">Inmueble</MenuItem>
-              <MenuItem value="MUEBLE">Mueble u otro bien</MenuItem>
-            </TextField>
+              <TextField
+                select
+                size="small"
+                label="Clase de bien"
+                required
+                value={claseBien}
+                onChange={(event) =>
+                  cambiarClaseBien(event.target.value as ClaseBien)
+                }
+                sx={{ minWidth: { sm: 420 } }}
+              >
+                <MenuItem value="INMUEBLE">Inmueble</MenuItem>
+                <MenuItem value="MUEBLE">Mueble u otro bien</MenuItem>
+              </TextField>
+              {claseBien === "MUEBLE" ? (
+                <FormControlLabel
+                  control={
+                    <Checkbox
+                      checked={modoOtros}
+                      disabled={generandoCodigoOtros || Boolean(bienIdActual)}
+                      onChange={(event) =>
+                        void activarModoOtros(event.target.checked)
+                      }
+                    />
+                  }
+                  label={
+                    generandoCodigoOtros
+                      ? "Generando código…"
+                      : "Otros"
+                  }
+                />
+              ) : null}
+            </Stack>
 
-            {bienIdActual ? (
+            {modoOtros && !bienIdActual ? (
+              <Paper
+                variant="outlined"
+                sx={{
+                  p: { xs: 1.5, sm: 2 },
+                  borderRadius: 2,
+                  borderColor: "primary.main",
+                  borderWidth: 1.5,
+                }}
+              >
+                <Alert severity="info" sx={{ mb: 2 }}>
+                  Se generó el código <strong>{numeroBusqueda}</strong>. Complete
+                  la descripción del bien para registrarlo.
+                </Alert>
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                    gap: 1.5,
+                  }}
+                >
+                  <TextField
+                    size="small"
+                    label="Número de mueble"
+                    value={numeroBusqueda}
+                    slotProps={{ htmlInput: { readOnly: true } }}
+                  />
+                  <TextField
+                    size="small"
+                    label="Tipo de bien"
+                    value="OTROS"
+                    slotProps={{ htmlInput: { readOnly: true } }}
+                  />
+                  <TextField
+                    size="small"
+                    label="Descripción del bien"
+                    required
+                    multiline
+                    minRows={2}
+                    value={String(valores.descripcion ?? "")}
+                    onChange={(event) =>
+                      cambiarValor("descripcion", event.target.value)
+                    }
+                    error={Boolean(errores.descripcion)}
+                    helperText={
+                      errores.descripcion ?? "Máx. 250 caracteres"
+                    }
+                    slotProps={{ htmlInput: { maxLength: 250 } }}
+                    sx={{ gridColumn: { sm: "1 / -1" } }}
+                  />
+                </Box>
+              </Paper>
+            ) : bienIdActual ? (
               <Paper
                 variant="outlined"
                 sx={{
@@ -982,7 +1171,7 @@ export function BienTransmisionStep({
                   </Button>
                 </Stack>
               </Paper>
-            ) : (
+            ) : modoOtros ? null : (
               <>
                 <Box>
                   <Typography
@@ -1179,8 +1368,21 @@ export function BienTransmisionStep({
                             } else if (campo.name === "municipio_id") {
                               seleccionarMunicipioInmueble(valor);
                             } else {
-                              cambiarValor(campo.name, valor);
+                              void cambiarValor(campo.name, valor);
                             }
+                          }}
+                          slotProps={{
+                            htmlInput: {
+                              ...("max" in campo
+                                ? { maxLength: campo.max }
+                                : {}),
+                              ...(campo.name === "anio"
+                                ? { min: 1900, max: 2100 }
+                                : {}),
+                              ...(campo.name === "numero_mueble" && modoOtros
+                                ? { readOnly: true }
+                                : {}),
+                            },
                           }}
                           error={Boolean(errores[campo.name])}
                           helperText={
@@ -1212,16 +1414,6 @@ export function BienTransmisionStep({
                                 "full" in campo && campo.full
                                   ? "1 / -1"
                                   : "auto",
-                            },
-                          }}
-                          slotProps={{
-                            htmlInput: {
-                              ...("max" in campo
-                                ? { maxLength: campo.max }
-                                : {}),
-                              ...(campo.name === "anio"
-                                ? { min: 1900, max: 2100 }
-                                : {}),
                             },
                           }}
                         >

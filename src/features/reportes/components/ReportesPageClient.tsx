@@ -883,14 +883,55 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                     renderOption={(props, detalle, { selected }) => {
                       const { key, ...optionProps } = props;
                       return (
-                        <li key={key} {...optionProps}>
+                        <Box
+                          component="li"
+                          key={key}
+                          {...optionProps}
+                          sx={{
+                            display: "flex",
+                            alignItems: "center",
+                            textAlign: "left",
+                            width: "100%",
+                            gap: 1,
+                            py: 0.75,
+                            px: 1,
+                          }}
+                        >
                           <Checkbox
                             checked={selected}
                             size="small"
-                            sx={{ mr: 1 }}
+                            sx={{ p: 0.5, flexShrink: 0 }}
                           />
-                          {detalle.nro_arancel} · {detalle.descripcion}
-                        </li>
+                          <Typography
+                            sx={{
+                              fontWeight: 800,
+                              fontSize: 14,
+                              color: "primary.main",
+                              flexShrink: 0,
+                              lineHeight: 1.3,
+                            }}
+                          >
+                            {detalle.nro_arancel}
+                          </Typography>
+                          <Typography
+                            color="text.secondary"
+                            sx={{ flexShrink: 0, lineHeight: 1.3 }}
+                          >
+                            ·
+                          </Typography>
+                          <Typography
+                            variant="body2"
+                            color="text.primary"
+                            sx={{
+                              lineHeight: 1.35,
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {detalle.descripcion}
+                          </Typography>
+                        </Box>
                       );
                     }}
                     renderInput={(params) => (
@@ -917,27 +958,83 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                 size={{ xs: 12, sm: 6, md: esTributaria ? 2 : 4 }}
                 className="reporte-filtro-avanzado"
               >
-                <TextField
+                <Autocomplete
                   fullWidth
-                  select
                   size="small"
-                  label="Cuenta bancaria"
-                  value={filtros.cuenta_bancaria_id}
-                  onChange={(e) =>
+                  options={cuentasBancarias}
+                  value={
+                    cuentasBancarias.find(
+                      (cuenta) => cuenta.id === filtros.cuenta_bancaria_id,
+                    ) ?? null
+                  }
+                  getOptionLabel={(cuenta) =>
+                    `${cuenta.banco} · ${cuenta.nro_cuenta} · ${cuenta.nombre_cuenta}`
+                  }
+                  isOptionEqualToValue={(opcion, valor) =>
+                    opcion.id === valor.id
+                  }
+                  onChange={(_evento, cuenta) =>
                     setFiltros((actual) => ({
                       ...actual,
-                      cuenta_bancaria_id: e.target.value,
+                      cuenta_bancaria_id: cuenta?.id ?? "",
                     }))
                   }
-                >
-                  <MenuItem value="">Todas las cuentas</MenuItem>
-                  {cuentasBancarias.map((cuenta) => (
-                    <MenuItem key={cuenta.id} value={cuenta.id}>
-                      {cuenta.banco} · {cuenta.nro_cuenta} ·{" "}
-                      {cuenta.nombre_cuenta}
-                    </MenuItem>
-                  ))}
-                </TextField>
+                  renderOption={(props, cuenta) => {
+                    const { key, ...opcionProps } = props;
+                    return (
+                      <Box
+                        component="li"
+                        key={key}
+                        {...opcionProps}
+                        sx={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "flex-start",
+                          justifyContent: "flex-start",
+                          textAlign: "left",
+                          width: "100%",
+                          gap: 0.25,
+                          py: 1,
+                          px: 1.5,
+                          "& .MuiTypography-root": { textAlign: "left" },
+                        }}
+                      >
+                        <Typography
+                          sx={{
+                            fontWeight: 800,
+                            fontSize: 14,
+                            color: "primary.main",
+                            lineHeight: 1.3,
+                            textAlign: "left",
+                            width: "100%",
+                          }}
+                        >
+                          {cuenta.banco}
+                        </Typography>
+                        <Typography
+                          variant="body2"
+                          color="text.primary"
+                          sx={{
+                            lineHeight: 1.35,
+                            textAlign: "left",
+                            width: "100%",
+                          }}
+                        >
+                          {cuenta.nro_cuenta} · {cuenta.nombre_cuenta}
+                        </Typography>
+                      </Box>
+                    );
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      size="small"
+                      label="Cuenta bancaria"
+                      placeholder="Buscar cuenta…"
+                    />
+                  )}
+                  noOptionsText="No se encontraron cuentas"
+                />
               </Grid>
               {esAdministrador ? (
                 <Grid

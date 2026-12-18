@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useToast } from "@/common/components/ToastProvider";
-import { useToastError } from "../hooks/useToastError";
 import { DateField } from "@/common/components/DateField";
 import {
   Box,
@@ -100,7 +99,6 @@ export function PersonaCatalogoPicker({
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
-  useToastError(error);
   const [nombre, setNombre] = useState("");
   const [apellidoPaterno, setApellidoPaterno] = useState("");
   const [apellidoMaterno, setApellidoMaterno] = useState("");
@@ -167,6 +165,7 @@ export function PersonaCatalogoPicker({
   const acciones = accionesPersona[origen];
 
   async function buscar() {
+    setError("");
     const usaDocumento = Boolean(documento.trim());
 
     const tieneCriteriosBusqueda =
@@ -183,7 +182,9 @@ export function PersonaCatalogoPicker({
         : Boolean(documento.trim());
 
     if (!tieneCriteriosBusqueda) {
-      setError("Ingrese al menos un criterio para realizar la búsqueda.");
+      const mensaje = "Ingrese al menos un criterio para realizar la búsqueda.";
+      setError(mensaje);
+      toast.error(mensaje);
       return;
     }
 
@@ -236,15 +237,17 @@ export function PersonaCatalogoPicker({
 
       setBusquedaRealizada(true);
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "No se pudo buscar la persona.",
-      );
+      const mensaje =
+        e instanceof Error ? e.message : "No se pudo buscar la persona.";
+      setError(mensaje);
+      toast.error(mensaje);
     } finally {
       setCargando(false);
     }
   }
 
   async function registrar() {
+    setError("");
     const datosNaturales = {
       tipo_documento: tipoDocumento.trim(),
       numero_documento: documento.trim(),
@@ -330,9 +333,10 @@ export function PersonaCatalogoPicker({
         });
       }
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "No se pudo registrar la persona.",
-      );
+      const mensaje =
+        e instanceof Error ? e.message : "No se pudo registrar la persona.";
+      setError(mensaje);
+      toast.error(mensaje);
     } finally {
       setGuardando(false);
     }

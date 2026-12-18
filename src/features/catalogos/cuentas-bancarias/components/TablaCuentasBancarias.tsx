@@ -9,7 +9,7 @@ import { cuentaBancariaSchema } from "../schemas/cuenta-bancaria.schema";
  */
 
 import { useMemo } from "react";
-import { Autocomplete, TextField } from "@mui/material";
+import { Autocomplete, Box, TextField, Typography } from "@mui/material";
 import type { GridColDef } from "@mui/x-data-grid";
 import { TablaRecurso } from "@/features/shared/crud/TablaRecurso";
 import type { CampoFormulario } from "@/features/shared/crud/tipos";
@@ -182,6 +182,59 @@ export function TablaCuentasBancarias() {
                 unidad?.valor || undefined,
               )
             }
+            renderOption={(props, opcion) => {
+              const { key, ...opcionProps } = props;
+              const datos = opcion as OpcionSelect & {
+                nro_arancel?: string;
+                descripcion?: string;
+                grupo?: string;
+              };
+              return (
+                <Box
+                  component="li"
+                  key={key}
+                  {...opcionProps}
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    justifyContent: "flex-start",
+                    textAlign: "left",
+                    width: "100%",
+                    gap: 0.25,
+                    py: 1,
+                    px: 1.5,
+                    "& .MuiTypography-root": { textAlign: "left" },
+                  }}
+                >
+                  {datos.nro_arancel ? (
+                    <Typography
+                      sx={{
+                        fontWeight: 800,
+                        fontSize: 14,
+                        color: "primary.main",
+                        lineHeight: 1.3,
+                        textAlign: "left",
+                        width: "100%",
+                      }}
+                    >
+                      {datos.nro_arancel}
+                    </Typography>
+                  ) : null}
+                  <Typography
+                    variant="body2"
+                    color="text.primary"
+                    sx={{
+                      lineHeight: 1.35,
+                      textAlign: "left",
+                      width: "100%",
+                    }}
+                  >
+                    {datos.descripcion ?? opcion.etiqueta}
+                  </Typography>
+                </Box>
+              );
+            }}
             renderInput={(params) => (
               <TextField
                 {...params}

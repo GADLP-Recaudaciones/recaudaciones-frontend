@@ -101,6 +101,12 @@ export function GestionTiposTramite() {
         resultado.pagina.items.map((unidad) => ({
           valor: unidad.id,
           etiqueta: `${unidad.codigo} - ${unidad.nombre}`,
+          nro_arancel: unidad.codigo,
+          descripcion: unidad.nombre,
+        } as OpcionSelect & {
+          nro_arancel?: string;
+          descripcion?: string;
+          grupo?: string;
         })),
       );
     } finally {

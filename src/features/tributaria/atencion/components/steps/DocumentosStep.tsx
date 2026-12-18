@@ -104,6 +104,7 @@ export function DocumentosStep({ transmisionId }: { transmisionId: string }) {
 
   /* ─────────── cargar (intacto) ─────────── */
   const cargar = useCallback(async () => {
+    setError("");
     if (!transmisionId) {
       setError("Primero registre la solicitud para cargar sus requisitos.");
       setCargando(false);

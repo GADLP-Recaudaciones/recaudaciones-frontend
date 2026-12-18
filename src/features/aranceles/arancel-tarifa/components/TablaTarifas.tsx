@@ -98,6 +98,13 @@ export function TablaTarifas() {
           (detalle: ArancelDetalle) => ({
             valor: detalle.id,
             etiqueta: `${detalle.nro_arancel} - ${detalle.descripcion}`,
+            nro_arancel: detalle.nro_arancel,
+            descripcion: detalle.descripcion,
+            grupo: detalle.grupo ?? undefined,
+          } as OpcionSelect & {
+            nro_arancel?: string;
+            descripcion?: string;
+            grupo?: string;
           }),
         );
 

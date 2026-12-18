@@ -191,6 +191,52 @@ export function DialogoMunicipio({
           getOptionLabel={(p) => `${p.codigo_provincia} · ${p.nombre} · ${p.departamento_nombre}`}
           isOptionEqualToValue={(a, b) => a.id === b.id}
           onChange={(_, nueva) => void cambiarProvincia(nueva?.id ?? "")}
+          renderOption={(props, provincia) => {
+            const { key, ...opcionProps } = props;
+            return (
+              <Box
+                component="li"
+                key={key}
+                {...opcionProps}
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  justifyContent: "flex-start",
+                  textAlign: "left",
+                  width: "100%",
+                  gap: 0.25,
+                  py: 1,
+                  px: 1.5,
+                  "& .MuiTypography-root": { textAlign: "left" },
+                }}
+              >
+                <Typography
+                  sx={{
+                    fontWeight: 800,
+                    fontSize: 16,
+                    color: "primary.main",
+                    lineHeight: 1.3,
+                    textAlign: "left",
+                    width: "100%",
+                  }}
+                >
+                  {provincia.codigo_provincia}
+                </Typography>
+                <Typography
+                  color="text.primary"
+                  sx={{
+                    fontSize: 15,
+                    lineHeight: 1.35,
+                    textAlign: "left",
+                    width: "100%",
+                  }}
+                >
+                  {provincia.nombre}
+                </Typography>
+              </Box>
+            );
+          }}
           renderInput={(params) => (
             <TextField 
               {...params} 

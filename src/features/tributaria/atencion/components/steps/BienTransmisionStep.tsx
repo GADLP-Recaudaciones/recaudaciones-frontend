@@ -234,9 +234,18 @@ const MUEBLE_CAMPOS_POR_TIPO: Record<
   }>
 > = {
   MOTONAVE: [
-    { name: "tipo_casco", label: "Tipo de casco", required: true, select: true },
+    {
+      name: "tipo_casco",
+      label: "Tipo de casco",
+      required: true,
+      select: true,
+    },
     { name: "eslora", label: "Eslora", type: "number" },
-    { name: "material_construccion", label: "Material de construcción", max: 120 },
+    {
+      name: "material_construccion",
+      label: "Material de construcción",
+      max: 120,
+    },
     { name: "potencia_motor", label: "Potencia del motor", type: "number" },
     { name: "matricula", label: "Matrícula", max: 50 },
     { name: "procedencia", label: "Procedencia", max: 120 },
@@ -250,7 +259,12 @@ const MUEBLE_CAMPOS_POR_TIPO: Record<
     { name: "placa", label: "Número de placa", max: 20 },
   ],
   VEHICULO: [
-    { name: "tipo_vehiculo", label: "Tipo de vehículo", required: true, select: true },
+    {
+      name: "tipo_vehiculo",
+      label: "Tipo de vehículo",
+      required: true,
+      select: true,
+    },
     { name: "marca", label: "Marca", max: 80 },
     { name: "modelo", label: "Modelo", max: 80 },
     { name: "cilindrada", label: "Cilindrada", type: "number" },
@@ -831,9 +845,6 @@ export function BienTransmisionStep({
       return;
     }
 
-    // Para OTROS solo se guardan numero_mueble, tipo_bien y descripcion.
-    // El resto de campos específicos se envían vacíos para no arrastrar
-    // valores de un tipo anterior si el usuario cambió de tipo.
     const esMuebleOtros =
       claseBien === "MUEBLE" && String(valores.tipo_bien ?? "") === "OTROS";
     const valoresMuebleFinal = esMuebleOtros
@@ -938,7 +949,7 @@ export function BienTransmisionStep({
         inmueble_id: claseBien === "INMUEBLE" ? bienId : null,
         mueble_id: claseBien === "MUEBLE" ? bienId : null,
         fecha_hecho_generador: fechaHecho,
-        fecha_liquidacion: fechaLiquidacion || null,
+        fecha_liquidacion: fechaHoyLocal(),
         superficie_trans:
           claseBien === "INMUEBLE" ? superficieTransmitida || null : null,
         base_imponible_doc: baseDocumental.trim(),
@@ -972,8 +983,7 @@ export function BienTransmisionStep({
   const camposMuebleComunes = MUEBLE_CAMPOS_COMUNES;
   const tipoBienActual = String(valores.tipo_bien ?? "VEHICULO") as TipoBien;
   const camposMueblePorTipo =
-    MUEBLE_CAMPOS_POR_TIPO[tipoBienActual] ??
-    MUEBLE_CAMPOS_POR_TIPO.VEHICULO;
+    MUEBLE_CAMPOS_POR_TIPO[tipoBienActual] ?? MUEBLE_CAMPOS_POR_TIPO.VEHICULO;
   const latitudSeleccionada = String(valores.latitud ?? "").trim()
     ? Number(valores.latitud)
     : null;
@@ -1048,11 +1058,7 @@ export function BienTransmisionStep({
                       }
                     />
                   }
-                  label={
-                    generandoCodigoOtros
-                      ? "Generando código…"
-                      : "Otros"
-                  }
+                  label={generandoCodigoOtros ? "Generando código…" : "Otros"}
                 />
               ) : null}
             </Stack>
@@ -1068,8 +1074,8 @@ export function BienTransmisionStep({
                 }}
               >
                 <Alert severity="info" sx={{ mb: 2 }}>
-                  Se generó el código <strong>{numeroBusqueda}</strong>. Complete
-                  la descripción del bien para registrarlo.
+                  Se generó el código <strong>{numeroBusqueda}</strong>.
+                  Complete la descripción del bien para registrarlo.
                 </Alert>
                 <Box
                   sx={{
@@ -1101,9 +1107,7 @@ export function BienTransmisionStep({
                       cambiarValor("descripcion", event.target.value)
                     }
                     error={Boolean(errores.descripcion)}
-                    helperText={
-                      errores.descripcion ?? "Máx. 250 caracteres"
-                    }
+                    helperText={errores.descripcion ?? "Máx. 250 caracteres"}
                     slotProps={{ htmlInput: { maxLength: 250 } }}
                     sx={{ gridColumn: { sm: "1 / -1" } }}
                   />
@@ -1450,30 +1454,33 @@ export function BienTransmisionStep({
                                       </MenuItem>
                                     ))
                                   : campo.name === "tipo_bien"
-                                  ? TIPOS_BIEN.map((tipo) => (
-                                      <MenuItem key={tipo} value={tipo}>
-                                        {tipo}
-                                      </MenuItem>
-                                    ))
-                                  : campo.name === "tipo_casco"
-                                    ? TIPOS_CASCO.map((tipo) => (
+                                    ? TIPOS_BIEN.map((tipo) => (
                                         <MenuItem key={tipo} value={tipo}>
                                           {tipo}
                                         </MenuItem>
                                       ))
-                                    : campo.name === "tipo_vehiculo"
-                                      ? TIPOS_VEHICULO.map((tipo) => (
+                                    : campo.name === "tipo_casco"
+                                      ? TIPOS_CASCO.map((tipo) => (
                                           <MenuItem key={tipo} value={tipo}>
                                             {tipo}
                                           </MenuItem>
                                         ))
-                                      : campo.name === "unidad_medida"
-                                        ? UNIDADES_MEDIDA.map((unidad) => (
-                                            <MenuItem key={unidad} value={unidad}>
-                                              {unidad}
+                                      : campo.name === "tipo_vehiculo"
+                                        ? TIPOS_VEHICULO.map((tipo) => (
+                                            <MenuItem key={tipo} value={tipo}>
+                                              {tipo}
                                             </MenuItem>
                                           ))
-                                        : null}
+                                        : campo.name === "unidad_medida"
+                                          ? UNIDADES_MEDIDA.map((unidad) => (
+                                              <MenuItem
+                                                key={unidad}
+                                                value={unidad}
+                                              >
+                                                {unidad}
+                                              </MenuItem>
+                                            ))
+                                          : null}
                         </TextField>
                       ))}
                     </Box>
@@ -1572,14 +1579,34 @@ export function BienTransmisionStep({
                   helperText={errores.fecha_hecho_generador}
                 />
 
-                <DateField
-                  label="Fecha de liquidación"
-                  value={fechaLiquidacion}
-                  onChange={(valor) => {
-                    setFechaLiquidacion(valor);
-                    onGuardadoChange(false);
+                <Box
+                  sx={{
+                    p: 1.25,
+                    borderRadius: 1.5,
+                    border: "1px solid",
+                    borderColor: "success.main",
+                    bgcolor: "rgba(46, 125, 50, 0.06)",
                   }}
-                />
+                >
+                  <TextField
+                    size="small"
+                    fullWidth
+                    label="Fecha de liquidación"
+                    type="date"
+                    value={fechaLiquidacion}
+                    disabled
+                    helperText="Se asigna automáticamente al generar la liquidación."
+                    slotProps={{
+                      htmlInput: { readOnly: true },
+                      inputLabel: { shrink: true },
+                    }}
+                    sx={{
+                      "& .MuiInputBase-input": {
+                        color: "text.primary",
+                      },
+                    }}
+                  />
+                </Box>
               </Stack>
             </Box>
 

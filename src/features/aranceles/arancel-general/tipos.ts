@@ -21,10 +21,13 @@ export interface ArancelGeneral {
   _user_delete: string | null;
 }
 
+/**
+ * DTO para crear/actualizar arancel general.
+ * ⚠️ `codigo` NO se envía: el backend lo genera automáticamente.
+ */
 export interface ArancelGeneralDto {
   unidad_ejecutora_id: string;
   nombre: string;
-  codigo: string;
   descripcion?: string | null;
 }
 
@@ -39,21 +42,32 @@ export interface UnidadEjecutoraResponse {
   };
 }
 
+/** Respuesta del endpoint de preview de código. */
+export interface PreviewCodigoResponse {
+  codigo: string;
+}
+
+export interface ArancelTarifaResponse {
+  id: string;
+  vigente_desde: string;
+  vigente_hasta: string | null;
+  monto: string;
+  tipo: string;
+  descripcion: string | null;
+  tipo_moneda: string;
+  estado: string;
+}
+
 export interface ArancelGeneralDetalleResponse {
   id: string;
   arancel_general_id: string;
   nro_arancel: string;
   grupo: string;
-  descripcion: string;
+  descripcion: string | null;
+  codigo_anterior: string | null;
   estado: string;
 
-  tarifas: {
-    id: string;
-    vigente_desde: string;
-    vigente_hasta: string | null;
-    monto: number;
-    estado: string;
-  }[];
+  tarifas: ArancelTarifaResponse[];
 
   requisitos: ArancelRequisitoResponse[];
 
@@ -93,14 +107,9 @@ export interface ArancelDetalleRelacionResponse {
     nro_arancel: string;
     descripcion: string;
     grupo: string;
+    codigo_anterior: string | null;
     estado: string;
-    tarifas: {
-      id: string;
-      vigente_desde: string;
-      vigente_hasta: string | null;
-      monto: string;
-      estado: string;
-    }[];
+    tarifas: ArancelTarifaResponse[];
   };
 }
 

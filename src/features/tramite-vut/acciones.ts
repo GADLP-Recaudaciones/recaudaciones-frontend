@@ -94,6 +94,9 @@ import {
 } from "../aranceles/arancel-calculo/tipos";
 import {
   calcularArancel,
+  calcularSwitchArancel,
+  CalcularSwitchInput,
+  CalcularSwitchResponse,
   tieneConfiguracionArancel,
 } from "../aranceles/arancel-calculo/services/servicio-aranceles-calculo";
 import { listarCuentasBancarias } from "../catalogos/cuentas-bancarias/services/servicio-cuentas-bancarias";
@@ -1300,4 +1303,21 @@ export async function listarArancelesValoresActionTA(
     ok: true,
     conceptos: r.datos.detalles,
   };
+}
+
+export async function calcularSwitchArancelActionTA(params: {
+  arancel_detalle_id: string;
+  input: CalcularSwitchInput;
+}): Promise<
+  { ok: true; datos: CalcularSwitchResponse } | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.tramiteArancelArancelCalculoVer,
+    ({ token }) =>
+      calcularSwitchArancel(token, params.arancel_detalle_id, params.input),
+  );
+
+  return resultado.ok
+    ? { ok: true, datos: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
 }

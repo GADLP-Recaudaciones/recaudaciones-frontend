@@ -24,6 +24,7 @@ import {
   cambiarEstadoArancelGeneralAction,
   crearArancelGeneralAction,
   listarArancelesGeneralesAction,
+  previewCodigoArancelGeneralAction,
 } from "../acciones";
 
 import { listarUnidadesEjecutorasAction } from "../../unidad-ejecutora/acciones";
@@ -40,9 +41,6 @@ export function TablaArancelGeneral() {
   const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
   const [cargandoUnidades, setCargandoUnidades] = useState(false);
 
-  /**
-   * Carga unidades ejecutoras activas.
-   */
   const cargarUnidades = useCallback(
     async (search = "") => {
       setCargandoUnidades(true);
@@ -75,9 +73,6 @@ export function TablaArancelGeneral() {
     [toast],
   );
 
-  /**
-   * Carga inicial de unidades ejecutoras.
-   */
   useEffect(() => {
     const ejecutarCargaInicial = async () => {
       await Promise.all([cargarUnidades()]);
@@ -88,15 +83,24 @@ export function TablaArancelGeneral() {
 
   /**
    * Campos del formulario.
+   * - `codigo` es solo lectura y se calcula con `previewAsync` al cambiar
+   *   la unidad ejecutora.
    */
   const campos = useMemo<CampoFormulario[]>(
     () => [
       {
         nombre: "codigo",
         etiqueta: "Código",
-        requerido: true,
-        maxLength: 150,
-        soloNumeros: true,
+        soloLectura: true,
+        ayuda: "Se genera automáticamente al guardar.",
+        previewAsync: {
+          campoOrigen: "unidad_ejecutora_id",
+          calcular: async (unidadEjecutoraId: string): Promise<string> => {
+            const resultado =
+              await previewCodigoArancelGeneralAction(unidadEjecutoraId);
+            return resultado.ok ? resultado.datos.codigo : "";
+          },
+        },
       },
       {
         nombre: "nombre",
@@ -123,9 +127,6 @@ export function TablaArancelGeneral() {
     [],
   );
 
-  /**
-   * Columnas de la tabla.
-   */
   const columnas = useMemo<GridColDef<ArancelGeneral>[]>(
     () => [
       {

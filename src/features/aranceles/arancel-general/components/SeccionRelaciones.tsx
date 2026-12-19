@@ -99,18 +99,39 @@ function ListaTarifas({
                 >
                   Hasta: {fin}
                 </Typography>
+                {t.descripcion && (
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ display: "block", mt: 0.25, fontStyle: "italic" }}
+                  >
+                    {t.descripcion}
+                  </Typography>
+                )}
               </Box>
             </Stack>
 
-            {/* Monto y estado */}
+            {/* Monto, tipo y estado */}
             <Stack
               sx={{
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 1.5,
                 alignSelf: { xs: "flex-end", sm: "center" },
+                flexWrap: "wrap",
               }}
             >
+              <Chip
+                label={t.tipo}
+                size="small"
+                variant="outlined"
+                sx={{
+                  height: 22,
+                  fontSize: "0.68rem",
+                  fontWeight: 600,
+                  textTransform: "uppercase",
+                }}
+              />
               <Chip
                 label={t.estado}
                 size="small"
@@ -131,7 +152,7 @@ function ListaTarifas({
                   color: tActiva ? "primary.main" : "text.secondary",
                 }}
               >
-                Bs. {t.monto}
+                {t.tipo_moneda}. {t.monto}
               </Typography>
             </Stack>
           </Box>
@@ -291,6 +312,17 @@ export function SeccionRelaciones({
                       >
                         {relacion.tipo_relacion}
                       </Box>
+                      {detalle.codigo_anterior && (
+                        <>
+                          {" · "}Código anterior:{" "}
+                          <Box
+                            component="span"
+                            sx={{ color: "text.primary", fontWeight: 500 }}
+                          >
+                            {detalle.codigo_anterior}
+                          </Box>
+                        </>
+                      )}
                     </Typography>
                   </Box>
 

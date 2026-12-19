@@ -16,11 +16,12 @@ import {
 } from "@/features/seguridad/auth/services/accion-protegida";
 
 import type { ValorFormulario } from "@/features/shared/crud/tipos";
-import { texto } from "@/features/shared/schemas/campos";
+import { opcional, texto } from "@/features/shared/schemas/campos";
 import type {
   ArancelDetalle,
   ArancelDetalleRelacionDto,
   ArancelDetalleRelacionItem,
+  PreviewNroArancelResponse,
   TipoRelacionArancel,
 } from "./tipos";
 
@@ -35,6 +36,7 @@ import {
   cambiarEstadoRelacionArancelDetalle,
   obtenerHijosPorPadre,
   obtenerPadresPorHijo,
+  previewNroArancelDetalle,
 } from "./services/servicio-detalles";
 import { ArancelDetalleRelacionesResponse } from "./arancel-detalle-relaciones.interface";
 
@@ -97,18 +99,33 @@ export async function crearArancelDetalleAction(
     };
   }
 
+  // ⚠️ `nro_arancel` NO se envía: lo genera el backend.
+  // ✅ `codigo_anterior` sí se envía si viene.
   const datos = {
     arancel_general_id: texto(valores.arancel_general_id),
-    nro_arancel: texto(valores.nro_arancel),
     grupo: texto(valores.grupo),
     descripcion: texto(valores.descripcion),
+    codigo_anterior: opcional(valores.codigo_anterior) ?? null,
   };
 
-  if (!datos.arancel_general_id || !datos.nro_arancel) {
+  if (!datos.arancel_general_id) {
     return {
       ok: false,
-      mensaje:
-        "Arancel general, unidad ejecutora y número de arancel son obligatorios.",
+      mensaje: "El arancel general es obligatorio.",
+    };
+  }
+
+  if (!datos.grupo) {
+    return {
+      ok: false,
+      mensaje: "El grupo es obligatorio.",
+    };
+  }
+
+  if (!datos.descripcion) {
+    return {
+      ok: false,
+      mensaje: "La descripción es obligatoria.",
     };
   }
 
@@ -143,9 +160,10 @@ export async function actualizarArancelDetalleAction(
     };
   }
 
+  // ⚠️ `nro_arancel` NO se envía: no se puede cambiar.
+  // ⚠️ `codigo_anterior` NO se envía: nunca se actualiza.
   const datos = {
     arancel_general_id: texto(valores.arancel_general_id),
-    nro_arancel: texto(valores.nro_arancel),
     grupo: texto(valores.grupo),
     descripcion: texto(valores.descripcion),
   };
@@ -282,6 +300,22 @@ export async function obtenerPadresPorHijoAction(
   const resultado = await ejecutarLectura(
     PERMISOS.arancelDetalleVer,
     ({ token }) => obtenerPadresPorHijo(token, hijoId, tipoRelacion),
+  );
+
+  return resultado.ok
+    ? { ok: true, datos: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
+export async function previewNroArancelDetalleAction(arancelGeneralId: string) {
+
+  if (!arancelGeneralId) {
+    return { ok: false, mensaje: "Debe seleccionar un arancel general." };
+  }
+
+  const resultado = await ejecutarLectura(
+    PERMISOS.arancelDetalleVer,
+    ({ token }) => previewNroArancelDetalle(token, arancelGeneralId),
   );
 
   return resultado.ok

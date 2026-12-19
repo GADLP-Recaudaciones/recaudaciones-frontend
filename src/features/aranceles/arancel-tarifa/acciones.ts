@@ -55,6 +55,9 @@ export async function crearArancelTarifaAction(
     vigente_desde: fecha(valores.vigente_desde),
     vigente_hasta: fechaOpcional(valores.vigente_hasta),
     monto: valores.monto,
+    tipo: valores.tipo ?? "",
+    descripcion: valores.descripcion ?? null,
+    tipo_moneda: valores.tipo_moneda ?? "",
   };
 
   const validacion = validarFormulario(arancelTarifaSchema, datos);
@@ -75,6 +78,9 @@ export async function crearArancelTarifaAction(
         vigente_desde: datos.vigente_desde,
         vigente_hasta: datos.vigente_hasta || null,
         monto: datos.monto,
+        tipo: datos.tipo,
+        descripcion: datos.descripcion,
+        tipo_moneda: datos.tipo_moneda,
       });
 
       return respuesta.message || "Tarifa de arancel registrada correctamente.";
@@ -96,6 +102,9 @@ export async function actualizarArancelTarifaAction(
     vigente_desde: fecha(valores.vigente_desde),
     vigente_hasta: fechaOpcional(valores.vigente_hasta),
     monto: valores.monto,
+    tipo: valores.tipo ?? "",
+    descripcion: valores.descripcion ?? null,
+    tipo_moneda: valores.tipo_moneda ?? "",
   };
 
   const validacion = validarFormulario(arancelTarifaSchema, datos);
@@ -116,6 +125,9 @@ export async function actualizarArancelTarifaAction(
         vigente_desde: datos.vigente_desde,
         vigente_hasta: datos.vigente_hasta || null,
         monto: datos.monto,
+        tipo: valores.tipo ?? "",
+        descripcion: valores.descripcion ?? null,
+        tipo_moneda: valores.tipo_moneda ?? "",
       });
 
       return (

@@ -9,10 +9,16 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  MenuItem,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
+import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import dayjs from "dayjs";
+import "dayjs/locale/es";
 
 import { SaveOutlined } from "@mui/icons-material";
 
@@ -27,13 +33,15 @@ import {
 
 /**
  * Tipo de la tarifa que el diálogo necesita para editar.
- * Solo los campos que realmente usa el formulario.
  */
 export type TarifaFormulario = {
   id: string;
   vigente_desde: string;
   vigente_hasta: string | null;
   monto: number;
+  tipo: string;
+  descripcion: string | null;
+  tipo_moneda: string;
 };
 
 interface Props {
@@ -48,13 +56,39 @@ interface FormularioTarifa {
   vigente_desde: string;
   vigente_hasta: string;
   monto: string;
+  tipo: string;
+  descripcion: string;
+  tipo_moneda: string;
+}
+
+/** Devuelve la fecha de hoy en formato YYYY-MM-DD (zona horaria local). */
+function fechaHoy(): string {
+  const ahora = new Date();
+  const y = ahora.getFullYear();
+  const m = String(ahora.getMonth() + 1).padStart(2, "0");
+  const d = String(ahora.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 const FORMULARIO_INICIAL: FormularioTarifa = {
   vigente_desde: "",
   vigente_hasta: "",
   monto: "",
+  tipo: "FIJO",
+  descripcion: "",
+  tipo_moneda: "Bs",
 };
+
+const TIPOS_TARIFA = [
+  { valor: "FIJO", etiqueta: "Fijo" },
+  { valor: "PORCENTAJE", etiqueta: "Porcentaje" },
+  { valor: "CALCULABLE", etiqueta: "Calculable" },
+];
+
+const TIPOS_MONEDA = [
+  { valor: "Bs", etiqueta: "Bs" },
+  { valor: "$us", etiqueta: "$us" },
+];
 
 export function DialogoGestionarArancelTarifa({
   abierto,
@@ -68,18 +102,42 @@ export function DialogoGestionarArancelTarifa({
   const [guardando, setGuardando] = useState(false);
 
   const [formulario, setFormulario] = useState<FormularioTarifa>(() => ({
-    vigente_desde: tarifa?.vigente_desde?.slice(0, 10) ?? "",
+    // 👇 En creación, fecha de hoy. En edición, la del registro.
+    vigente_desde: tarifa?.vigente_desde?.slice(0, 10) ?? fechaHoy(),
     vigente_hasta: tarifa?.vigente_hasta?.slice(0, 10) ?? "",
     monto: tarifa?.monto != null ? String(tarifa.monto) : "",
+    tipo: tarifa?.tipo ?? "FIJO",
+    descripcion: tarifa?.descripcion ?? "",
+    tipo_moneda:
+      tarifa?.tipo === "CALCULABLE"
+        ? "0"
+        : tarifa?.tipo === "PORCENTAJE"
+          ? ""
+          : (tarifa?.tipo_moneda ?? "Bs"),
   }));
 
   const esEdicion = Boolean(tarifa);
 
+  const esPorcentaje = formulario.tipo === "PORCENTAJE";
+  const esCalculable = formulario.tipo === "CALCULABLE";
+  const sinMoneda = esPorcentaje; // solo PORCENTAJE oculta el select
+
   const cambiarCampo = (campo: keyof FormularioTarifa, valor: string) => {
-    setFormulario((previo) => ({
-      ...previo,
-      [campo]: valor,
-    }));
+    setFormulario((previo) => {
+      const siguiente = { ...previo, [campo]: valor };
+
+      if (campo === "tipo") {
+        if (valor === "PORCENTAJE") {
+          siguiente.tipo_moneda = ""; // no aplica
+        } else if (valor === "CALCULABLE") {
+          siguiente.tipo_moneda = "0"; // se envía "0"
+        } else if (valor === "FIJO" && !previo.tipo_moneda) {
+          siguiente.tipo_moneda = "Bs";
+        }
+      }
+
+      return siguiente;
+    });
   };
 
   const cerrarDialogo = () => {
@@ -99,7 +157,7 @@ export function DialogoGestionarArancelTarifa({
 
     const monto = Number(formulario.monto);
 
-    if (!Number.isFinite(monto) || monto <= 0) {
+    if (!Number.isFinite(monto) || monto < 0) {
       toast.error("El monto debe ser un número mayor a cero.");
       return;
     }
@@ -122,6 +180,15 @@ export function DialogoGestionarArancelTarifa({
         vigente_desde: formulario.vigente_desde,
         vigente_hasta: formulario.vigente_hasta || null,
         monto,
+        tipo: formulario.tipo || "FIJO",
+        descripcion: formulario.descripcion || null,
+        // Solo FIJO lleva moneda; CALCULABLE manda "0"; PORCENTAJE no manda
+        tipo_moneda:
+          formulario.tipo === "PORCENTAJE"
+            ? undefined
+            : formulario.tipo === "CALCULABLE"
+              ? "0"
+              : formulario.tipo_moneda || "Bs",
       };
 
       const resultado = esEdicion
@@ -149,6 +216,16 @@ export function DialogoGestionarArancelTarifa({
     }
   };
 
+  const fechaDesde =
+    formulario.vigente_desde && dayjs(formulario.vigente_desde).isValid()
+      ? dayjs(formulario.vigente_desde)
+      : null;
+
+  const fechaHasta =
+    formulario.vigente_hasta && dayjs(formulario.vigente_hasta).isValid()
+      ? dayjs(formulario.vigente_hasta)
+      : null;
+
   return (
     <Dialog
       open={abierto}
@@ -161,63 +238,132 @@ export function DialogoGestionarArancelTarifa({
       </DialogTitle>
 
       <DialogContent dividers>
-        <Stack spacing={2.5}>
-          <Typography variant="body2" color="text.secondary">
-            {esEdicion
-              ? "Modifica la información de la tarifa seleccionada."
-              : "Completa los datos para registrar una nueva tarifa de arancel."}
-          </Typography>
+        <LocalizationProvider dateAdapter={AdapterDayjs} adapterLocale="es">
+          <Stack spacing={2.5}>
+            <Typography variant="body2" color="text.secondary">
+              {esEdicion
+                ? "Modifica la información de la tarifa seleccionada."
+                : "Completa los datos para registrar una nueva tarifa de arancel."}
+            </Typography>
 
-          <TextField
-            fullWidth
-            required
-            type="date"
-            size="small"
-            label="Vigente desde"
-            value={formulario.vigente_desde}
-            onChange={(evento) =>
-              cambiarCampo("vigente_desde", evento.target.value)
-            }
-            disabled={guardando}
-            slotProps={{
-              inputLabel: { shrink: true },
-            }}
-          />
+            <TextField
+              select
+              fullWidth
+              required
+              size="small"
+              label="Tipo"
+              value={formulario.tipo}
+              onChange={(evento) => cambiarCampo("tipo", evento.target.value)}
+              disabled={guardando}
+            >
+              {TIPOS_TARIFA.map((opcion) => (
+                <MenuItem key={opcion.valor} value={opcion.valor}>
+                  {opcion.etiqueta}
+                </MenuItem>
+              ))}
+            </TextField>
 
-          <TextField
-            fullWidth
-            type="date"
-            size="small"
-            label="Vigente hasta"
-            value={formulario.vigente_hasta}
-            onChange={(evento) =>
-              cambiarCampo("vigente_hasta", evento.target.value)
-            }
-            disabled={guardando}
-            slotProps={{
-              inputLabel: { shrink: true },
-            }}
-            helperText="Deja este campo vacío si la tarifa no tiene fecha de finalización."
-          />
+            {!sinMoneda && (
+              <TextField
+                select
+                fullWidth
+                required
+                size="small"
+                label="Moneda"
+                value={formulario.tipo_moneda}
+                onChange={(evento) =>
+                  cambiarCampo("tipo_moneda", evento.target.value)
+                }
+                disabled={guardando || esCalculable}
+              >
+                {TIPOS_MONEDA.map((opcion) => (
+                  <MenuItem key={opcion.valor} value={opcion.valor}>
+                    {opcion.etiqueta}
+                  </MenuItem>
+                ))}
+              </TextField>
+            )}
 
-          <TextField
-            fullWidth
-            required
-            type="number"
-            size="small"
-            label="Monto"
-            placeholder="Ej. 150.00"
-            value={formulario.monto}
-            onChange={(evento) => cambiarCampo("monto", evento.target.value)}
-            disabled={guardando}
-            slotProps={{
-              htmlInput: {
-                min: 0,
-                step: "0.01",
-              },
-            }}
-          />
-        </Stack>
+            <DatePicker
+              label="Vigente desde"
+              value={fechaDesde}
+              onChange={(nuevaFecha) => {
+                cambiarCampo(
+                  "vigente_desde",
+                  nuevaFecha && nuevaFecha.isValid()
+                    ? nuevaFecha.format("YYYY-MM-DD")
+                    : "",
+                );
+              }}
+              disabled={guardando}
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  required: true,
+                  size: "small",
+                },
+              }}
+            />
+
+            <DatePicker
+              label="Vigente hasta"
+              value={fechaHasta}
+              onChange={(nuevaFecha) => {
+                cambiarCampo(
+                  "vigente_hasta",
+                  nuevaFecha && nuevaFecha.isValid()
+                    ? nuevaFecha.format("YYYY-MM-DD")
+                    : "",
+                );
+              }}
+              disabled={guardando}
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  size: "small",
+                  helperText:
+                    "Deja este campo vacío si la tarifa no tiene fecha de finalización.",
+                },
+              }}
+            />
+
+            <TextField
+              fullWidth
+              required
+              type="number"
+              size="small"
+              label={esPorcentaje ? "Porcentaje" : "Monto"}
+              placeholder={esPorcentaje ? "Ej. 15" : "Ej. 150.00"}
+              value={formulario.monto}
+              onChange={(evento) => cambiarCampo("monto", evento.target.value)}
+              disabled={guardando}
+              slotProps={{
+                htmlInput: {
+                  min: 0,
+                  step: esPorcentaje ? "0.01" : "0.01",
+                  max: esPorcentaje ? 100 : undefined,
+                },
+              }}
+            />
+
+            <TextField
+              fullWidth
+              multiline
+              rows={3}
+              size="small"
+              label="Descripción de la tarifa"
+              placeholder="Opcional"
+              value={formulario.descripcion}
+              onChange={(evento) =>
+                cambiarCampo("descripcion", evento.target.value)
+              }
+              disabled={guardando}
+              slotProps={{
+                htmlInput: { maxLength: 1000 },
+              }}
+            />
+          </Stack>
+        </LocalizationProvider>
       </DialogContent>
 
       <DialogActions sx={{ px: 3, py: 2 }}>

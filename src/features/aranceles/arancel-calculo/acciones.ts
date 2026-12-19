@@ -23,7 +23,9 @@ import {
   ArancelCalculoDto,
   CalcularArancelDto,
   CalcularArancelResponse,
+  OrigenCalculo,
   TieneConfiguracionResponse,
+  TipoCalculo,
 } from "./tipos";
 import {
   actualizarArancelCalculo,
@@ -70,12 +72,24 @@ export async function crearArancelCalculoAction(
       errores: validacion.errores,
     };
   }
+  let configuracion: Record<string, unknown> = {};
+  try {
+    configuracion = JSON.parse(texto(valores.configuracion));
+  } catch {
+    return {
+      ok: false,
+      mensaje: "La configuración no es un JSON válido.",
+    };
+  }
 
   const datos: ArancelCalculoDto = {
     arancel_detalle_id: texto(valores.arancel_detalle_id),
     nombre: texto(valores.nombre),
     vigencia_desde: texto(valores.vigencia_desde),
     vigencia_hasta: opcional(valores.vigencia_hasta),
+    origen_calculo: texto(valores.origen_calculo) as OrigenCalculo,
+    tipo_calculo: valores.tipo_calculo as TipoCalculo,
+    configuracion,
   };
 
   return ejecutarAccion(
@@ -110,13 +124,25 @@ export async function actualizarArancelCalculoAction(
     };
   }
 
+  let configuracion: Record<string, unknown> = {};
+  try {
+    configuracion = JSON.parse(texto(valores.configuracion));
+  } catch {
+    return {
+      ok: false,
+      mensaje: "La configuración no es un JSON válido.",
+    };
+  }
+
   const datos: ArancelCalculoDto = {
     arancel_detalle_id: texto(valores.arancel_detalle_id),
     nombre: texto(valores.nombre),
     vigencia_desde: texto(valores.vigencia_desde),
     vigencia_hasta: opcional(valores.vigencia_hasta),
+    origen_calculo: texto(valores.origen_calculo) as OrigenCalculo,
+    tipo_calculo: valores.tipo_calculo as TipoCalculo,
+    configuracion,
   };
-
   return ejecutarAccion(
     PERMISOS.arancelCalculoGestionar,
     async ({ token }) => {

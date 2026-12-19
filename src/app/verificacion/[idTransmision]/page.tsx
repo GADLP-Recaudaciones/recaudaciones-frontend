@@ -1,115 +1,37 @@
 // app/verificacion/[idTransmision]/page.tsx
 
 import { Suspense } from "react";
-import {
-  Box,
-  Card,
-  CardContent,
-  Container,
-  Divider,
-  Typography,
-} from "@mui/material";
+import { Box, Container, Typography } from "@mui/material";
 import VerifiedRoundedIcon from "@mui/icons-material/VerifiedRounded";
-import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
-import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
-import PhoneRoundedIcon from "@mui/icons-material/PhoneRounded";
-import EventRoundedIcon from "@mui/icons-material/EventRounded";
 import ErrorOutlineRoundedIcon from "@mui/icons-material/ErrorOutlineRounded";
 
 import { verificarFormularioTransmision } from "@/features/tributaria/transmision/services/servicio-transmisiones";
 
-export default function VerificacionPage({
-  params,
-}: {
-  params: Promise<{ idTransmision: string }>;
-}) {
+type Props = { params: Promise<{ idTransmision: string }> };
+type Par = [etiqueta: string, valor: React.ReactNode];
+
+const FONDO = "#f3f6f5";
+const ACENTO = "#f2b705"; // Amarillo GADLP
+const ACENTO_OSCURO = "#b8860b"; // Amarillo oscuro para texto sobre blanco
+const HERO = "linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 55%, #3d3d3d 100%)";
+
+export default function VerificacionPage({ params }: Props) {
   return (
-    <Suspense
-      fallback={
-        <Box
-          sx={{
-            minHeight: "100vh",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            bgcolor: "grey.50",
-          }}
-        >
-          <Typography
-            variant="body1"
-            component="p"
-            sx={{ color: "text.secondary" }}
-          >
-            Cargando formulario...
-          </Typography>
-        </Box>
-      }
-    >
+    <Suspense fallback={<Pantalla>Cargando formulario...</Pantalla>}>
       <ContenidoVerificacion params={params} />
     </Suspense>
   );
 }
 
-async function ContenidoVerificacion({
-  params,
-}: {
-  params: Promise<{ idTransmision: string }>;
-}) {
+async function ContenidoVerificacion({ params }: Props) {
   const { idTransmision } = await params;
 
   if (!idTransmision || idTransmision === "undefined") {
     return (
-      <Box
-        sx={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          bgcolor: "grey.50",
-          p: 2,
-        }}
-      >
-        <Card
-          sx={{
-            maxWidth: 420,
-            width: "100%",
-            textAlign: "center",
-            p: 3,
-            borderRadius: 4,
-            boxShadow: 6,
-          }}
-        >
-          <Box
-            sx={{
-              mx: "auto",
-              mb: 2,
-              width: 56,
-              height: 56,
-              borderRadius: "50%",
-              bgcolor: "#fef2f2",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <ErrorOutlineRoundedIcon sx={{ color: "#dc2626", fontSize: 32 }} />
-          </Box>
-          <Typography
-            variant="h6"
-            component="h1"
-            sx={{ fontWeight: 700, mb: 1 }}
-          >
-            Enlace inválido
-          </Typography>
-          <Typography
-            variant="body2"
-            component="p"
-            sx={{ color: "text.secondary" }}
-          >
-            El enlace de verificación no contiene un ID de transmisión válido.
-          </Typography>
-        </Card>
-      </Box>
+      <EstadoError
+        titulo="Enlace inválido"
+        mensaje="El enlace de verificación no contiene un ID de transmisión válido."
+      />
     );
   }
 
@@ -118,348 +40,385 @@ async function ContenidoVerificacion({
     formulario = await verificarFormularioTransmision(idTransmision);
   } catch {
     return (
-      <Box
-        sx={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          bgcolor: "grey.50",
-          p: 2,
-        }}
-      >
-        <Card
-          sx={{
-            maxWidth: 420,
-            width: "100%",
-            textAlign: "center",
-            p: 3,
-            borderRadius: 4,
-            boxShadow: 6,
-          }}
-        >
-          <Box
-            sx={{
-              mx: "auto",
-              mb: 2,
-              width: 56,
-              height: 56,
-              borderRadius: "50%",
-              bgcolor: "#fef2f2",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <ErrorOutlineRoundedIcon sx={{ color: "#dc2626", fontSize: 32 }} />
-          </Box>
-          <Typography
-            variant="h6"
-            component="h1"
-            sx={{ fontWeight: 700, mb: 1 }}
-          >
-            Formulario no encontrado
-          </Typography>
-          <Typography
-            variant="body2"
-            component="p"
-            sx={{ color: "text.secondary" }}
-          >
-            No se encontró el formulario solicitado. Verifica el enlace o
-            contacta al área tributaria.
-          </Typography>
-        </Card>
-      </Box>
+      <EstadoError
+        titulo="Formulario no encontrado"
+        mensaje="No se encontró el formulario solicitado. Verifica el enlace o contacta al área tributaria."
+      />
     );
   }
 
-  const esFormulario01 = formulario.tipoFormulario === "FORMULARIO 01";
+  const { bien, pago, actuantes } = formulario;
+  const esInmueble = bien.tipo === "INMUEBLE";
+
+  const datosBien: Par[] =
+    bien.tipo === "INMUEBLE"
+      ? [
+          ["N° inmueble", bien.numeroInmueble],
+          ["Código catastral", bien.codigoCatastral],
+          ["Folio real", bien.folioReal],
+          ["Tipo inmueble", bien.tipoInmueble],
+          ["Superficie total", bien.superficieTotal],
+          ["Superficie transferida", bien.superficieTransferida],
+          ["Dirección", bien.direccion],
+          ["Localidad", bien.localidad],
+          ["Zona", bien.zona],
+          ["Ámbito", bien.ambito],
+          ["Valor catastral", bien.valorCatastral],
+          ["Gestión catastro", bien.gestionCatastro],
+        ]
+      : [
+          ["N° mueble", bien.numeroMueble],
+          ["Tipo de bien", bien.tipoBien],
+          ["Descripción", bien.descripcionMueble],
+          ["Matrícula", bien.matricula],
+          ["Placa", bien.placa],
+          ["Marca", bien.marca],
+          ["Modelo", bien.modelo],
+          ["Año", bien.anio],
+          ["Valor", bien.valorMueble],
+        ];
 
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        background:
-          "linear-gradient(135deg, #f8fafc 0%, #ffffff 40%, #ecfdf5 100%)",
-        py: { xs: 4, md: 8 },
-        px: 2,
-      }}
-    >
-      <Container maxWidth="md">
-        {/* Encabezado */}
+    <Box sx={{ minHeight: "100vh", bgcolor: FONDO, pb: { xs: 5, md: 8 } }}>
+      {/* Encabezado */}
+      <Box
+        component="header"
+        sx={{
+          position: "relative",
+          zIndex: 1,
+          background: HERO,
+          color: "white",
+          textAlign: "center",
+          px: 3,
+          pt: { xs: 6, md: 8 },
+          pb: { xs: 12, md: 14 },
+          overflow: "hidden",
+        }}
+      >
+        {/* Marca de agua en el hero */}
         <Box
+          component="img"
+          src="/logo-marca-agua.png"
+          alt=""
           sx={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 1.5,
-            mb: 4,
-            textAlign: "center",
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            width: "min(70vw, 420px)",
+            maxHeight: "70vh",
+            objectFit: "contain",
+            opacity: 0.08,
+            pointerEvents: "none",
+            userSelect: "none",
+            zIndex: 0,
           }}
-        >
-          <Box
-            sx={{
-              width: 64,
-              height: 64,
-              borderRadius: 3,
-              bgcolor: "success.main",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              boxShadow: 4,
-            }}
-          >
-            <VerifiedRoundedIcon sx={{ color: "white", fontSize: 38 }} />
-          </Box>
-          <Typography
-            variant="overline"
-            component="p"
-            sx={{
-              color: "#047857",
-              fontWeight: 700,
-              letterSpacing: 1.5,
-              display: "block",
-            }}
-          >
-            Verificación de formulario
+        />
+        <Box sx={{ position: "relative", zIndex: 1 }}>
+          <VerifiedRoundedIcon sx={{ fontSize: 72, color: ACENTO }} />
+          <Typography component="p" sx={{ color: ACENTO, fontWeight: 700 }}>
+            {formulario.mensaje}
           </Typography>
           <Typography
-            variant="h4"
             component="h1"
-            sx={{ fontWeight: 800, color: "text.primary" }}
+            sx={{
+              maxWidth: 720,
+              mx: "auto",
+              my: 2,
+              fontSize: { xs: 24, md: 34 },
+              fontWeight: 800,
+              lineHeight: 1.3,
+            }}
           >
             {formulario.titulo}
           </Typography>
-
-          {/* Reemplazo del Chip de tipo de formulario (sin Chip) */}
-          <Box
-            sx={{
-              display: "inline-flex",
-              alignItems: "center",
-              px: 1.5,
-              py: 0.5,
-              borderRadius: 2,
-              border: "1px solid",
-              borderColor: esFormulario01 ? "primary.main" : "secondary.main",
-              color: esFormulario01 ? "primary.main" : "secondary.dark",
-              fontSize: 12,
-              fontWeight: 600,
-              lineHeight: 1.5,
-            }}
-          >
+          <Typography component="p" variant="body2" sx={{ opacity: 0.8 }}>
             {formulario.tipoFormulario}
+          </Typography>
+        </Box>
+      </Box>
+
+      {/* Una sola hoja para todo el contenido */}
+      <Container
+        maxWidth="md"
+        sx={{ position: "relative", zIndex: 1, mt: { xs: -7, md: -8 } }}
+      >
+        <Box
+          sx={{
+            position: "relative",
+            bgcolor: "white",
+            borderRadius: 3,
+            overflow: "hidden",
+            boxShadow: "0 20px 50px -28px rgba(0,0,0,0.45)",
+            px: { xs: 2, sm: 3 },
+            py: { xs: 3, sm: 4 },
+          }}
+        >
+          {/* 👇 Marca de agua DENTRO del card */}
+          <Box
+            component="img"
+            src="/logo-marca-agua.png"
+            alt=""
+            sx={{
+              position: "absolute",
+              top: "50%",
+              left: "50%",
+              transform: "translate(-50%, -50%)",
+              width: "min(70%, 420px)",
+              maxHeight: "70%",
+              objectFit: "contain",
+              opacity: 0.07,
+              pointerEvents: "none",
+              userSelect: "none",
+              zIndex: 0,
+            }}
+          />
+
+          {/* Contenido del card por encima de la marca de agua */}
+          <Box sx={{ position: "relative", zIndex: 1 }}>
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                gap: 3,
+                pb: { xs: 3, sm: 4 },
+                mb: { xs: 1, sm: 1.5 },
+                borderBottom: "1px solid #e2e8f0",
+              }}
+            >
+              <Resumen
+                etiqueta="N° de trámite"
+                valor={formulario.numeroTramite}
+              />
+              <Resumen
+                etiqueta="Monto pagado"
+                valor={pago ? `${pago.monto} ${pago.moneda}` : "Sin pago"}
+              />
+            </Box>
+
+            <Seccion titulo="Titular">
+              <Datos
+                items={[
+                  ["Beneficiario", formulario.beneficiario],
+                  ["Cédula de identidad", formulario.ci],
+                  ["Teléfono", formulario.telefono],
+                  ["Fecha de liquidación", formulario.fechaLiquidacion],
+                ]}
+              />
+            </Seccion>
+
+            <Seccion titulo="Información tributaria">
+              <Datos
+                items={[
+                  ["Fecha hecho generador", formulario.fechaHechoGenerador],
+                  [
+                    "Superficie transferencia",
+                    formulario.superficieTransferencia,
+                  ],
+                  [
+                    "Base imponible documental",
+                    formulario.baseImponibleDocumental,
+                  ],
+                  [
+                    "Base imponible declarada",
+                    formulario.baseImponibleDeclarada,
+                  ],
+                  ["UFV actual", formulario.ufvActual],
+                  ["UFV hecho generador", formulario.ufvHechoGenerador],
+                  ["Estado transmisión", formulario.estadoTransmision],
+                  ["Observaciones", formulario.observaciones],
+                ]}
+              />
+            </Seccion>
+
+            <Seccion
+              titulo={
+                esInmueble
+                  ? "Información del inmueble"
+                  : "Información del mueble"
+              }
+            >
+              <Datos items={datosBien} />
+            </Seccion>
+
+            <Seccion titulo="Información de pago">
+              {pago ? (
+                <Datos
+                  items={[
+                    ["Estado del pago", pago.estadoPago],
+                    ["Tipo de pago", pago.tipoPago],
+                    ["Fecha de pago", pago.fecha],
+                    ["Fecha de confirmación", pago.fechaConfirmacion],
+                    ["Referencia de pago", pago.referenciaPago],
+                    ["N° comprobante", pago.nroComprobante],
+                    ["N° transacción", pago.nroTransaccion],
+                    ["Nombre del pagador", pago.nombrePagador],
+                  ]}
+                />
+              ) : (
+                <Typography color="text.secondary">
+                  No se registró información de pago para este trámite.
+                </Typography>
+              )}
+            </Seccion>
+
+            {actuantes && actuantes.length > 0 && (
+              <Seccion titulo="Actuantes">
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  {actuantes.map((actuante, indice) => (
+                    <Datos
+                      key={indice}
+                      items={[
+                        ["Nombre", actuante.nombre],
+                        ["Rol", actuante.rol],
+                        ["Documento", actuante.documento],
+                        ["Participación", actuante.participacion],
+                        ["Parentesco", actuante.parentesco],
+                      ]}
+                    />
+                  ))}
+                </Box>
+              </Seccion>
+            )}
           </Box>
         </Box>
 
-        {/* Tarjeta principal */}
-        <Card
-          sx={{
-            borderRadius: 4,
-            overflow: "hidden",
-            boxShadow: "0 12px 40px -12px rgba(15,23,42,0.25)",
-            border: "1px solid",
-            borderColor: "grey.200",
-          }}
-        >
-          {/* Franja superior */}
-          <Box
-            sx={{
-              bgcolor: "grey.900",
-              px: { xs: 3, sm: 4 },
-              py: 2.5,
-              display: "flex",
-              flexDirection: { xs: "column", sm: "row" },
-              alignItems: { xs: "flex-start", sm: "center" },
-              justifyContent: "space-between",
-              gap: 2,
-            }}
-          >
-            <Box>
-              <Typography
-                variant="caption"
-                component="p"
-                sx={{
-                  color: "grey.400",
-                  textTransform: "uppercase",
-                  letterSpacing: 1,
-                  fontWeight: 600,
-                  display: "block",
-                }}
-              >
-                N° de trámite
-              </Typography>
-              <Typography
-                variant="h6"
-                component="p"
-                sx={{
-                  color: "white",
-                  fontFamily: "monospace",
-                  fontWeight: 700,
-                }}
-              >
-                {formulario.numeroTramite}
-              </Typography>
-            </Box>
-
-            {/* Reemplazo del Chip de mensaje VERIFICADO (sin Chip) */}
-            <Box
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 1,
-                px: 1.5,
-                py: 0.5,
-                borderRadius: 2,
-                bgcolor: "rgba(16,185,129,0.15)",
-                color: "#34d399",
-                border: "1px solid rgba(16,185,129,0.35)",
-                fontSize: 12,
-                fontWeight: 700,
-                lineHeight: 1.5,
-              }}
-            >
-              <Box
-                sx={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: "50%",
-                  bgcolor: "#34d399",
-                }}
-              />
-              {formulario.mensaje}
-            </Box>
-          </Box>
-
-          {/* Datos */}
-          <CardContent sx={{ p: { xs: 3, sm: 4 } }}>
-            <Box
-              sx={{
-                display: "grid",
-                gap: 3,
-                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-              }}
-            >
-              <Dato
-                label="Beneficiario"
-                valor={formulario.beneficiario}
-                icono={<PersonRoundedIcon />}
-              />
-              <Dato
-                label="Cédula de identidad"
-                valor={formulario.ci}
-                icono={<BadgeRoundedIcon />}
-              />
-              <Dato
-                label="Teléfono"
-                valor={formulario.telefono}
-                icono={<PhoneRoundedIcon />}
-              />
-              <Dato
-                label="Fecha de liquidación"
-                valor={formulario.fechaLiquidacion ?? "No registrada"}
-                icono={<EventRoundedIcon />}
-              />
-            </Box>
-          </CardContent>
-
-          <Divider />
-
-          {/* Pie */}
-          <Box sx={{ bgcolor: "grey.50", px: { xs: 3, sm: 4 }, py: 2 }}>
-            <Typography
-              variant="caption"
-              component="p"
-              sx={{
-                color: "text.secondary",
-                display: "block",
-                textAlign: "center",
-              }}
-            >
-              Este documento fue verificado contra los registros del sistema
-              tributario. Si detecta alguna inconsistencia, contacte al área
-              correspondiente.
-            </Typography>
-          </Box>
-        </Card>
-
         <Typography
-          variant="caption"
+          variant="body2"
           component="p"
           sx={{
-            color: "text.disabled",
-            display: "block",
+            mt: 4,
+            px: 2,
             textAlign: "center",
-            mt: 3,
-            fontFamily: "monospace",
+            color: "text.secondary",
+            lineHeight: 1.8,
           }}
         >
-          ID de transmisión: {idTransmision}
+          Este documento fue verificado contra los registros del sistema
+          tributario. Si detecta alguna inconsistencia, contacte al área
+          correspondiente.
         </Typography>
       </Container>
     </Box>
   );
 }
 
-function Dato({
-  label,
-  valor,
-  icono,
-}: {
-  label: string;
-  valor: string;
-  icono: React.ReactNode;
-}) {
+/* ---------- Componentes auxiliares ---------- */
+
+function Pantalla({ children }: { children: React.ReactNode }) {
   return (
     <Box
       sx={{
+        minHeight: "100vh",
         display: "flex",
-        flexDirection: "row",
-        alignItems: "flex-start",
-        gap: 1.5,
+        alignItems: "center",
+        justifyContent: "center",
+        bgcolor: FONDO,
+        p: 3,
       }}
     >
-      <Box
+      {children}
+    </Box>
+  );
+}
+
+function EstadoError({ titulo, mensaje }: { titulo: string; mensaje: string }) {
+  return (
+    <Pantalla>
+      <Box sx={{ maxWidth: 420, textAlign: "center" }}>
+        <ErrorOutlineRoundedIcon sx={{ color: "#dc2626", fontSize: 64 }} />
+        <Typography variant="h5" component="h1" sx={{ fontWeight: 800, my: 2 }}>
+          {titulo}
+        </Typography>
+        <Typography component="p" color="text.secondary">
+          {mensaje}
+        </Typography>
+      </Box>
+    </Pantalla>
+  );
+}
+
+function Resumen({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  return (
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="body2" component="p" color="text.secondary">
+        {etiqueta}
+      </Typography>
+      <Typography
+        component="p"
         sx={{
-          mt: 0.25,
-          width: 36,
-          height: 36,
-          borderRadius: 2,
-          bgcolor: "grey.100",
-          color: "grey.600",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          flexShrink: 0,
+          mt: 0.5,
+          fontSize: { xs: 22, sm: 26 },
+          fontWeight: 800,
+          color: ACENTO_OSCURO,
+          wordBreak: "break-word",
         }}
       >
-        {icono}
-      </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography
-          variant="caption"
-          component="p"
-          sx={{
-            display: "block",
-            textTransform: "uppercase",
-            letterSpacing: 0.8,
-            color: "text.disabled",
-            fontWeight: 600,
-          }}
-        >
-          {label}
-        </Typography>
-        <Typography
-          variant="body1"
-          component="p"
-          sx={{
-            fontWeight: 600,
-            color: "text.primary",
-            wordBreak: "break-word",
-          }}
-        >
-          {valor}
-        </Typography>
-      </Box>
+        {valor}
+      </Typography>
+    </Box>
+  );
+}
+
+function Seccion({
+  titulo,
+  children,
+}: {
+  titulo: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Box
+      component="section"
+      sx={{
+        py: { xs: 2.5, sm: 3 },
+        borderTop: "1px solid #e2e8f0",
+      }}
+    >
+      <Typography
+        variant="h6"
+        component="h2"
+        sx={{ mb: 2.5, fontWeight: 800, color: ACENTO_OSCURO }}
+      >
+        {titulo}
+      </Typography>
+      {children}
+    </Box>
+  );
+}
+
+function Datos({ items }: { items: Par[] }) {
+  return (
+    <Box
+      component="dl"
+      sx={{
+        m: 0,
+        display: "grid",
+        columnGap: 4,
+        rowGap: 2.5,
+        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))",
+      }}
+    >
+      {items.map(([etiqueta, valor]) => (
+        <Box key={etiqueta} sx={{ minWidth: 0 }}>
+          <Box component="dt" sx={{ fontSize: 13, color: "text.secondary" }}>
+            {etiqueta}
+          </Box>
+          <Box
+            component="dd"
+            sx={{
+              m: 0,
+              mt: 0.5,
+              fontWeight: 600,
+              lineHeight: 1.5,
+              wordBreak: "break-word",
+            }}
+          >
+            {valor ?? "—"}
+          </Box>
+        </Box>
+      ))}
     </Box>
   );
 }

@@ -30,6 +30,17 @@ import { listarArancelesDetalleAction } from "../../detalles/acciones";
 import { texto } from "@/features/shared/schemas/campos";
 import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 
+const OPCIONES_TIPO: OpcionSelect[] = [
+  { valor: "FIJO", etiqueta: "Fijo" },
+  { valor: "PORCENTAJE", etiqueta: "Porcentaje" },
+  { valor: "CALCULABLE", etiqueta: "Calculable" },
+];
+
+const OPCIONES_MONEDA: OpcionSelect[] = [
+  { valor: "Bs", etiqueta: "Bs" },
+  { valor: "$us", etiqueta: "$us" },
+];
+
 export function TablaTarifas() {
   const toast = useToast();
 
@@ -47,6 +58,21 @@ export function TablaTarifas() {
         opcionesDinamicas: true,
         buscarOpciones: true,
         placeholderBusqueda: "Buscar por número de arancel o descripción...",
+      },
+      {
+        nombre: "tipo",
+        etiqueta: "Tipo",
+        tipo: "select",
+        opciones: OPCIONES_TIPO,
+        requerido: true,
+      },
+      {
+        nombre: "tipo_moneda",
+        etiqueta: "Moneda",
+        tipo: "select",
+        opciones: OPCIONES_MONEDA,
+        requerido: true,
+        mostrarSi: { campo: "tipo", valor: "FIJO" },
       },
       {
         nombre: "vigente_desde",
@@ -67,12 +93,67 @@ export function TablaTarifas() {
         min: 0,
         step: 0.01,
       },
+      {
+        nombre: "descripcion",
+        etiqueta: "Descripción de la tarifa",
+        tipo: "multiline",
+        maxLength: 1000,
+        ancho: 12,
+      },
     ],
     [],
   );
 
   /**
-   * Carga los detalles de arancel.
+   * Carga TODOS los detalles de arancel paginando.
+   * Así el Autocomplete tiene todas las opciones disponibles
+   * y no falla al editar una tarifa cuyo detalle no está en los primeros 100.
+   */
+  const cargarTodosLosDetalles = useCallback(async () => {
+    setCargandoDetalles(true);
+
+    try {
+      const todos: OpcionSelect[] = [];
+      let page = 1;
+      const limit = 100;
+      let hasNext = true;
+
+      while (hasNext) {
+        const resultado = await listarArancelesDetalleAction({
+          page,
+          limit,
+          search: "",
+          status: "TODOS",
+        });
+
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          break;
+        }
+
+        todos.push(
+          ...resultado.pagina.items.map((detalle: ArancelDetalle) => ({
+            valor: detalle.id,
+            etiqueta: `${detalle.nro_arancel} - ${detalle.descripcion}`,
+          })),
+        );
+
+        hasNext = resultado.pagina.pagination.hasNextPage;
+        page += 1;
+      }
+
+      setOpcionesDetalles(todos);
+    } catch (error) {
+      console.error(error);
+      toast.error("No fue posible cargar los detalles de arancel.");
+    } finally {
+      setCargandoDetalles(false);
+    }
+  }, [toast]);
+
+  /**
+   * Carga los detalles bajo demanda (búsqueda).
+   * Mantiene las opciones ya cargadas y añade las nuevas.
    */
   const cargarDetalles = useCallback(
     async (search = "", detalleId?: string) => {
@@ -95,17 +176,18 @@ export function TablaTarifas() {
         }
 
         const nuevasOpciones: OpcionSelect[] = resultado.pagina.items.map(
-          (detalle: ArancelDetalle) => ({
-            valor: detalle.id,
-            etiqueta: `${detalle.nro_arancel} - ${detalle.descripcion}`,
-            nro_arancel: detalle.nro_arancel,
-            descripcion: detalle.descripcion,
-            grupo: detalle.grupo ?? undefined,
-          } as OpcionSelect & {
-            nro_arancel?: string;
-            descripcion?: string;
-            grupo?: string;
-          }),
+          (detalle: ArancelDetalle) =>
+            ({
+              valor: detalle.id,
+              etiqueta: `${detalle.nro_arancel} - ${detalle.descripcion}`,
+              nro_arancel: detalle.nro_arancel,
+              descripcion: detalle.descripcion,
+              grupo: detalle.grupo ?? undefined,
+            }) as OpcionSelect & {
+              nro_arancel?: string;
+              descripcion?: string;
+              grupo?: string;
+            },
         );
 
         setOpcionesDetalles((actuales) => {
@@ -129,36 +211,32 @@ export function TablaTarifas() {
     [toast],
   );
 
-  /**
-   * Carga inicial de detalles.
-   */
   useEffect(() => {
     void Promise.resolve().then(() => {
-      cargarDetalles();
+      cargarTodosLosDetalles();
     });
-  }, [cargarDetalles]);
+  }, [cargarTodosLosDetalles]);
 
-  /**
-   * Valores iniciales del formulario.
-   *
-   * IMPORTANTE:
-   * Esta función NO debe modificar estados.
-   */
   const valoresIniciales = useCallback(
     (fila: ArancelTarifa | null) => ({
       arancel_detalle_id: fila?.arancel_detalle_id
         ? String(fila.arancel_detalle_id)
         : "",
+      tipo: fila?.tipo ?? "FIJO",
+      tipo_moneda:
+        fila?.tipo === "CALCULABLE"
+          ? "0"
+          : fila?.tipo === "PORCENTAJE"
+            ? ""
+            : (fila?.tipo_moneda ?? "Bs"),
       vigente_desde: fila?.vigente_desde?.slice(0, 10) ?? "",
       vigente_hasta: fila?.vigente_hasta?.slice(0, 10) ?? "",
       monto: fila?.monto != null ? String(fila.monto) : "",
+      descripcion: fila?.descripcion ?? "",
     }),
     [],
   );
 
-  /**
-   * Columnas de la tabla.
-   */
   const columnas = useMemo<GridColDef<ArancelTarifa>[]>(
     () => [
       {
@@ -168,20 +246,46 @@ export function TablaTarifas() {
         flex: 1.2,
         sortable: false,
         valueGetter: (_valor, fila) =>
-          fila.nro_arancel && fila.descripcion
-            ? `${fila.nro_arancel} - ${fila.descripcion}`
+          fila.nro_arancel && fila.descripcion_detalle
+            ? `${fila.nro_arancel} - ${fila.descripcion_detalle}`
             : "—",
+      },
+      {
+        field: "descripcion",
+        headerName: "Descripción",
+        minWidth: 220,
+        flex: 1,
+        sortable: false,
+        valueGetter: (_valor, fila) => fila.descripcion || "—",
+      },
+      {
+        field: "tipo",
+        headerName: "Tipo",
+        minWidth: 110,
+        flex: 0.4,
+        sortable: false,
       },
       {
         field: "monto",
         headerName: "Monto",
         minWidth: 130,
         flex: 0.5,
-        valueGetter: (_valor, fila) =>
-          Number(fila.monto).toLocaleString("es-BO", {
+        valueGetter: (_valor, fila) => {
+          const montoFormateado = Number(fila.monto).toLocaleString("es-BO", {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
-          }),
+          });
+
+          if (fila.tipo === "PORCENTAJE") {
+            return `${montoFormateado}%`;
+          }
+
+          if (fila.tipo === "CALCULABLE") {
+            return montoFormateado;
+          }
+
+          return `${fila.tipo_moneda}. ${montoFormateado}`;
+        },
       },
       {
         field: "vigente_desde",
@@ -238,9 +342,6 @@ export function TablaTarifas() {
     [],
   );
 
-  /**
-   * Normaliza el monto.
-   */
   const parsearMonto = (valor: unknown): number => {
     if (typeof valor === "number") return valor;
 
@@ -259,15 +360,26 @@ export function TablaTarifas() {
     return Number(bruto);
   };
 
-  /**
-   * Prepara los datos para crear y actualizar.
-   */
-  const prepararDatos = (valores: Record<string, unknown>) => ({
-    arancel_detalle_id: texto(valores.arancel_detalle_id),
-    vigente_desde: texto(valores.vigente_desde),
-    vigente_hasta: texto(valores.vigente_hasta).trim() || null,
-    monto: parsearMonto(valores.monto),
-  });
+  const prepararDatos = (valores: Record<string, unknown>) => {
+    const tipo = texto(valores.tipo) || "FIJO";
+
+    const tipoMoneda =
+      tipo === "PORCENTAJE"
+        ? undefined
+        : tipo === "CALCULABLE"
+          ? "0"
+          : texto(valores.tipo_moneda) || "Bs";
+
+    return {
+      arancel_detalle_id: texto(valores.arancel_detalle_id),
+      vigente_desde: texto(valores.vigente_desde),
+      vigente_hasta: texto(valores.vigente_hasta).trim() || null,
+      monto: parsearMonto(valores.monto),
+      tipo,
+      descripcion: texto(valores.descripcion) || null,
+      tipo_moneda: tipoMoneda,
+    };
+  };
 
   return (
     <TablaRecursoArancel<ArancelTarifa>
@@ -300,6 +412,7 @@ export function TablaTarifas() {
       onBuscarOpciones={{
         arancel_detalle_id: cargarDetalles,
       }}
+      erroresServidorComoToast
     />
   );
 }

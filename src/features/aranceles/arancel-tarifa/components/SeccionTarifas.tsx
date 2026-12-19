@@ -34,10 +34,6 @@ import { cambiarEstadoArancelTarifaAction } from "../../arancel-tarifa/acciones"
 
 const esActivo = (estado: string) => estado.toUpperCase() === "ACTIVO";
 
-/* -------------------------------------------------------------------------- */
-/*                              Subcomponentes                                */
-/* -------------------------------------------------------------------------- */
-
 function TituloSeccion({
   titulo,
   contador,
@@ -117,27 +113,42 @@ function MensajeVacio({ mensaje }: { mensaje: string }) {
   );
 }
 
+/**
+ * Formatea el monto según el tipo de tarifa:
+ * - PORCENTAJE → "10.00 %"
+ * - FIJO u otros → "BOB 1,000.00"
+ */
+function formatearMonto(tipo: string, monto: number, moneda: string): string {
+  const esPorcentaje = tipo.toUpperCase() === "PORCENTAJE";
+  const valor = Number(monto).toLocaleString("es-BO", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  return esPorcentaje ? `${valor} %` : `${moneda}. ${valor}`;
+}
+
 interface Props {
-  /** ID del detalle de arancel al que pertenecen las tarifas */
   arancelDetalleId: string;
-  /** Lista de tarifas a mostrar */
   tarifas: {
     id: string;
     vigente_desde: string;
     vigente_hasta: string | null;
     monto: number;
+    tipo: string;
+    descripcion: string | null;
+    tipo_moneda: string;
     estado: string;
   }[];
-  /**
-   * Callback opcional tras guardar o cambiar estado.
-   * Si no se pasa, se usa `router.refresh()` por defecto.
-   */
+  /** Indica si el detalle tiene configuración de cálculo (es calculable). */
+  esCalculable?: boolean;
   onRefrescar?: () => void;
 }
 
 export function SeccionTarifas({
   arancelDetalleId,
   tarifas,
+  esCalculable = false,
   onRefrescar,
 }: Props) {
   const router = useRouter();
@@ -202,25 +213,55 @@ export function SeccionTarifas({
         titulo="Tarifas"
         contador={tarifas.length}
         accion={
-          <Button
-            size="small"
-            variant="contained"
-            startIcon={<Add />}
-            onClick={abrirNueva}
-            sx={{
-              textTransform: "none",
-              fontWeight: 600,
-              borderRadius: 2,
-              px: 1.75,
-            }}
-          >
-            Agregar tarifa
-          </Button>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            {esCalculable && (
+              <Chip
+                label="Calculable"
+                size="small"
+                color="info"
+                variant="outlined"
+                sx={{ fontWeight: 600 }}
+              />
+            )}
+            {!esCalculable && (
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<Add />}
+                onClick={abrirNueva}
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 600,
+                  borderRadius: 2,
+                  px: 1.75,
+                }}
+              >
+                Agregar tarifa
+              </Button>
+            )}
+          </Box>
         }
       />
 
+      {esCalculable && (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          sx={{ display: "block", mb: 1.5 }}
+        >
+          Este detalle es calculable: el monto se determina automáticamente
+          según la configuración de cálculo. Las tarifas manuales no aplican.
+        </Typography>
+      )}
+
       {tarifas.length === 0 ? (
-        <MensajeVacio mensaje="Este detalle no tiene tarifas registradas." />
+        <MensajeVacio
+          mensaje={
+            esCalculable
+              ? "Este detalle es calculable y no requiere tarifas manuales."
+              : "Este detalle no tiene tarifas registradas."
+          }
+        />
       ) : (
         <TableContainer
           component={Paper}
@@ -244,7 +285,9 @@ export function SeccionTarifas({
               >
                 <TableCell>Vigente desde</TableCell>
                 <TableCell>Vigente hasta</TableCell>
+                <TableCell>Tipo</TableCell>
                 <TableCell align="right">Monto</TableCell>
+                <TableCell>Descripción</TableCell>
                 <TableCell>Estado</TableCell>
                 <TableCell align="right">Acciones</TableCell>
               </TableRow>
@@ -253,6 +296,7 @@ export function SeccionTarifas({
               {tarifas.map((t, i) => {
                 const activo = esActivo(t.estado);
                 const cambiando = cambiandoEstadoId === t.id;
+                const esPorcentaje = t.tipo.toUpperCase() === "PORCENTAJE";
 
                 return (
                   <TableRow
@@ -268,22 +312,48 @@ export function SeccionTarifas({
                     <TableCell sx={{ fontSize: "0.8rem" }}>
                       {t.vigente_hasta || "Indefinido"}
                     </TableCell>
+                    <TableCell sx={{ fontSize: "0.8rem" }}>
+                      <Chip
+                        label={t.tipo}
+                        size="small"
+                        variant="outlined"
+                        color={esPorcentaje ? "secondary" : "default"}
+                        sx={{
+                          fontWeight: 600,
+                          height: 20,
+                          fontSize: "0.7rem",
+                        }}
+                      />
+                    </TableCell>
                     <TableCell
                       align="right"
                       sx={{ fontWeight: 600, fontSize: "0.8rem" }}
                     >
-                      Bs. {t.monto}
+                      {formatearMonto(t.tipo, t.monto, t.tipo_moneda)}
+                    </TableCell>
+                    <TableCell sx={{ fontSize: "0.8rem" }}>
+                      {t.descripcion || "—"}
                     </TableCell>
                     <TableCell>
                       <EstadoChip estado={t.estado} />
                     </TableCell>
                     <TableCell align="right">
-                      {activo && (
+                      {activo && !esCalculable && (
                         <Tooltip title="Editar tarifa">
                           <span>
                             <IconButton
                               size="small"
-                              onClick={() => abrirEditar(t)}
+                              onClick={() =>
+                                abrirEditar({
+                                  id: t.id,
+                                  vigente_desde: t.vigente_desde,
+                                  vigente_hasta: t.vigente_hasta,
+                                  monto: t.monto,
+                                  tipo: t.tipo,
+                                  descripcion: t.descripcion,
+                                  tipo_moneda: t.tipo_moneda,
+                                })
+                              }
                               disabled={cambiando}
                               sx={{ color: "text.secondary" }}
                             >

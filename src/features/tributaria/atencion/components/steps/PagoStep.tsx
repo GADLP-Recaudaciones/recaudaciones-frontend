@@ -45,10 +45,12 @@ function hoyLocal(): string {
 export function PagoStep({
   transmisionId,
   onPagoConfirmado,
+  onPagoRegistradoChange,
   onVolver,
 }: {
   transmisionId: string;
   onPagoConfirmado: (confirmado: boolean) => void;
+  onPagoRegistradoChange: (registrado: boolean) => void;
   onVolver: () => void;
 }) {
   const toast = useToast();
@@ -105,6 +107,7 @@ export function PagoStep({
         setError(resultadoTransmision.mensaje);
         setCargando(false);
         onPagoConfirmado(false);
+        onPagoRegistradoChange(false);
         return;
       }
 
@@ -144,6 +147,10 @@ export function PagoStep({
       else {
         setPago(resultadoPago.pago);
         onPagoConfirmado(resultadoPago.pago?.estado_pago === "PAGADO");
+        onPagoRegistradoChange(
+          resultadoPago.pago != null &&
+            resultadoPago.pago.estado_pago !== "RECHAZADO",
+        );
       }
       if (!resultadoCuentas.ok)
         setError((actualError) => actualError || resultadoCuentas.mensaje);
@@ -159,11 +166,12 @@ export function PagoStep({
       setError("No se pudo recuperar la información del pago tributario.");
       setCargando(false);
       onPagoConfirmado(false);
+      onPagoRegistradoChange(false);
     });
     return () => {
       vigente = false;
     };
-  }, [onPagoConfirmado, transmisionId]);
+  }, [onPagoConfirmado, onPagoRegistradoChange, transmisionId]);
 
   /* ─────────── Handlers ─────────── */
   async function registrar(): Promise<PagoTributario | null> {
@@ -187,6 +195,7 @@ export function PagoStep({
     }
     setPago(resultado.pago);
     onPagoConfirmado(resultado.pago.estado_pago === "PAGADO");
+    onPagoRegistradoChange(resultado.pago.estado_pago !== "RECHAZADO");
     toast.success("El pago fue registrado para verificación.");
     return resultado.pago;
   }
@@ -219,6 +228,7 @@ export function PagoStep({
       }
       setPago(resultado.pago);
       onPagoConfirmado(resultado.pago.estado_pago === "PAGADO");
+      onPagoRegistradoChange(resultado.pago.estado_pago !== "RECHAZADO");
       toast.success(resultado.mensaje);
       return resultado.pago;
     } catch {
@@ -435,6 +445,9 @@ export function PagoStep({
                     onPagoConfirmado={(nuevoPago) => {
                       setPago(nuevoPago);
                       onPagoConfirmado(nuevoPago.estado_pago === "PAGADO");
+                      onPagoRegistradoChange(
+                        nuevoPago.estado_pago !== "RECHAZADO",
+                      );
                     }}
                   />
                 ) : null

@@ -6,16 +6,25 @@ import {
   Box,
   Button,
   Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Divider,
   IconButton,
   InputAdornment,
   Paper,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
 import ClearIcon from "@mui/icons-material/Clear";
+import BlockOutlined from "@mui/icons-material/BlockOutlined";
+import CheckCircleOutlineOutlined from "@mui/icons-material/CheckCircleOutlineOutlined";
 
 import { useToast } from "@/common/components/ToastProvider";
 import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
@@ -32,9 +41,6 @@ import type { ArancelRequisitoBulkDto } from "../../requisitos/tipos";
 import { listarRequisitosCatalogoAction } from "@/features/catalogos/requisitos/acciones";
 import type { RequisitoCatalogo } from "@/features/catalogos/requisitos/tipos";
 
-import { listarUnidadesEjecutorasAction } from "../../unidad-ejecutora/acciones";
-import type { UnidadEjecutora } from "../../unidad-ejecutora/tipos";
-
 import type {
   ArancelGeneralCompletoResponse,
   ArancelGeneralDetalleResponse,
@@ -43,6 +49,11 @@ import { DialogoNuevoDetalleArancel } from "./DialogoNuevoDetalleArancel";
 import { DialogoAgregarRequisitosBloque } from "./DialogoAgregarRequisitosBloque";
 import { GrupoArancelDetalle } from "../../detalles/tipos";
 import { DetalleContenido } from "./DetalleContenido";
+import {
+  cambiarEstadoArancelDetalleAction,
+  previewNroArancelDetalleAction,
+} from "../../detalles/acciones";
+import { DialogoConfigurarCalculo } from "../../arancel-calculo/components/DialogoConfigurarCalculo";
 
 interface Props {
   datos: ArancelGeneralCompletoResponse;
@@ -108,8 +119,13 @@ export function DetalleArancelGeneral({ datos }: Props) {
 
   // Diálogo "Nuevo detalle"
   const [dialogoDetalleAbierto, setDialogoDetalleAbierto] = useState(false);
-  const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
-  const [cargandoUnidades, setCargandoUnidades] = useState(false);
+  const [nroArancelPreview, setNroArancelPreview] = useState("");
+  const [cargandoPreview, setCargandoPreview] = useState(false);
+
+  // Diálogo "Cambiar estado del detalle"
+  const [detalleACambiarEstado, setDetalleACambiarEstado] =
+    useState<ArancelGeneralDetalleResponse | null>(null);
+  const [cambiandoEstado, setCambiandoEstado] = useState(false);
 
   // ---- Carga de requisitos (al abrir el bloque) ----
   const cargarRequisitos = useCallback(
@@ -149,39 +165,23 @@ export function DetalleArancelGeneral({ datos }: Props) {
     [toast, detalleParaRequisitos],
   );
 
-  // ---- Carga de unidades ejecutoras (al hacer clic en "Nuevo detalle") ----
-  const cargarUnidades = useCallback(
-    async (search = "") => {
-      setCargandoUnidades(true);
-      try {
-        const resultado = await listarUnidadesEjecutorasAction({
-          page: 1,
-          limit: 100,
-          search,
-          status: "ACTIVO",
-        });
-
-        if (!resultado.ok) {
-          toast.error(resultado.mensaje);
-          return;
-        }
-
-        setOpcionesUnidades(
-          resultado.pagina.items
-            .filter((u: UnidadEjecutora) => u.estado === "ACTIVO")
-            .map((u: UnidadEjecutora) => ({
-              valor: u.id,
-              etiqueta: `${u.codigo} - ${u.nombre}`,
-            })),
-        );
-      } catch {
-        toast.error("No fue posible cargar las unidades ejecutoras.");
-      } finally {
-        setCargandoUnidades(false);
+  // ---- Abrir "Nuevo detalle" con preview del nro_arancel ----
+  const abrirNuevoDetalle = useCallback(async () => {
+    setCargandoPreview(true);
+    try {
+      const resultado = await previewNroArancelDetalleAction(datos.id);
+      if (resultado.ok && resultado.datos) {
+        setNroArancelPreview(resultado.datos.nro_arancel);
+      } else {
+        setNroArancelPreview("");
       }
-    },
-    [toast],
-  );
+    } catch {
+      setNroArancelPreview("");
+    } finally {
+      setCargandoPreview(false);
+      setDialogoDetalleAbierto(true);
+    }
+  }, [datos.id]);
 
   // ---- Items del acordeón ----
   const items: Item[] = useMemo(
@@ -189,6 +189,8 @@ export function DetalleArancelGeneral({ datos }: Props) {
       datos.detalles.map((d) => {
         const esGrupoRequisitos = d.grupo === GrupoArancelDetalle.REQUISITOS;
         const puedeGestionar = puede(PERMISOS.arancelRequisitoGestionar);
+        const puedeGestionarDetalle = puede(PERMISOS.arancelDetalleGestionar);
+        const esActivo = d.estado === "ACTIVO";
 
         return {
           id: d.id,
@@ -201,23 +203,55 @@ export function DetalleArancelGeneral({ datos }: Props) {
               variant="outlined"
             />
           ),
-          acciones:
-            puedeGestionar && esGrupoRequisitos ? (
-              <Button
-                component="span"
-                role="button"
-                size="small"
-                startIcon={<AddIcon />}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDetalleParaRequisitos(d);
-                  setBloqueRequisitosAbierto(true);
-                  void cargarRequisitos("");
-                }}
-              >
-                Requisitos
-              </Button>
-            ) : null,
+          acciones: (
+            <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
+              {/* 👇 Botón de configurar cálculo SOLO para grupo REQUISITOS activos */}
+              {esGrupoRequisitos && esActivo && (
+                <DialogoConfigurarCalculo
+                  key={`configurar-${d.id}`}
+                  arancelDetalleId={d.id}
+                />
+              )}
+
+              {puedeGestionar && esGrupoRequisitos && (
+                <Button
+                  component="span"
+                  role="button"
+                  size="small"
+                  startIcon={<AddIcon />}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDetalleParaRequisitos(d);
+                    setBloqueRequisitosAbierto(true);
+                    void cargarRequisitos("");
+                  }}
+                >
+                  Requisitos
+                </Button>
+              )}
+
+              {puedeGestionarDetalle && (
+                <Tooltip
+                  title={esActivo ? "Inactivar detalle" : "Activar detalle"}
+                >
+                  <IconButton
+                    size="small"
+                    color={esActivo ? "error" : "success"}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDetalleACambiarEstado(d);
+                    }}
+                  >
+                    {esActivo ? (
+                      <BlockOutlined fontSize="small" />
+                    ) : (
+                      <CheckCircleOutlineOutlined fontSize="small" />
+                    )}
+                  </IconButton>
+                </Tooltip>
+              )}
+            </Box>
+          ),
           detalle: d,
         };
       }),
@@ -233,8 +267,9 @@ export function DetalleArancelGeneral({ datos }: Props) {
       const d = item.detalle;
       const texto = [
         d.nro_arancel,
-        d.descripcion,
+        d.descripcion ?? "",
         d.grupo,
+        d.codigo_anterior ?? "",
         ...d.requisitos.map(
           (r) => `${r.orden} ${r.nombre} ${r.descripcion ?? ""}`,
         ),
@@ -278,6 +313,31 @@ export function DetalleArancelGeneral({ datos }: Props) {
       toast.error("No fue posible asociar los requisitos.");
     } finally {
       setGuardandoBloque(false);
+    }
+  };
+
+  // ---- Cambiar estado del detalle ----
+  const confirmarCambiarEstado = async () => {
+    if (!detalleACambiarEstado || cambiandoEstado) return;
+
+    setCambiandoEstado(true);
+    try {
+      const resultado = await cambiarEstadoArancelDetalleAction(
+        detalleACambiarEstado.id,
+      );
+
+      if (!resultado.ok) {
+        toast.error(resultado.mensaje);
+        return;
+      }
+
+      toast.success(resultado.mensaje);
+      setDetalleACambiarEstado(null);
+      router.refresh();
+    } catch {
+      toast.error("No fue posible cambiar el estado del detalle.");
+    } finally {
+      setCambiandoEstado(false);
     }
   };
 
@@ -413,11 +473,15 @@ export function DetalleArancelGeneral({ datos }: Props) {
               datos.estado === "ACTIVO" && (
                 <Button
                   variant="contained"
-                  startIcon={<AddIcon />}
-                  onClick={() => {
-                    setDialogoDetalleAbierto(true);
-                    void cargarUnidades("");
-                  }}
+                  startIcon={
+                    cargandoPreview ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : (
+                      <AddIcon />
+                    )
+                  }
+                  disabled={cargandoPreview}
+                  onClick={() => void abrirNuevoDetalle()}
                 >
                   Nuevo detalle
                 </Button>
@@ -425,7 +489,6 @@ export function DetalleArancelGeneral({ datos }: Props) {
           </Box>
         </Box>
 
-        {/* Contador de resultados cuando hay búsqueda */}
         {hayBusqueda && (
           <Typography variant="caption" color="text.secondary">
             {itemsFiltrados.length} resultado
@@ -456,12 +519,10 @@ export function DetalleArancelGeneral({ datos }: Props) {
       <DialogoNuevoDetalleArancel
         abierto={dialogoDetalleAbierto}
         arancelGeneralId={datos.id}
-        opcionesUnidades={opcionesUnidades}
-        cargandoUnidades={cargandoUnidades}
-        onBuscarUnidades={cargarUnidades}
+        nroArancelPreview={nroArancelPreview}
         onCerrar={() => {
           setDialogoDetalleAbierto(false);
-          setOpcionesUnidades([]);
+          setNroArancelPreview("");
         }}
       />
 
@@ -480,6 +541,63 @@ export function DetalleArancelGeneral({ datos }: Props) {
           setOpcionesRequisitos([]);
         }}
       />
+
+      {/* ---------- Diálogo "Cambiar estado del detalle" ---------- */}
+      <Dialog
+        open={detalleACambiarEstado !== null}
+        onClose={
+          cambiandoEstado ? undefined : () => setDetalleACambiarEstado(null)
+        }
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>
+          {detalleACambiarEstado?.estado === "ACTIVO"
+            ? "Inactivar detalle"
+            : "Activar detalle"}
+        </DialogTitle>
+
+        <DialogContent>
+          <DialogContentText>
+            ¿Deseas{" "}
+            {detalleACambiarEstado?.estado === "ACTIVO"
+              ? "inactivar"
+              : "activar"}{" "}
+            el detalle{" "}
+            <strong>
+              {detalleACambiarEstado?.nro_arancel} —{" "}
+              {detalleACambiarEstado?.descripcion}
+            </strong>
+            ?
+          </DialogContentText>
+        </DialogContent>
+
+        <DialogActions>
+          <Button
+            color="inherit"
+            disabled={cambiandoEstado}
+            onClick={() => setDetalleACambiarEstado(null)}
+          >
+            Cancelar
+          </Button>
+
+          <Button
+            color={
+              detalleACambiarEstado?.estado === "ACTIVO" ? "error" : "success"
+            }
+            variant="contained"
+            disabled={cambiandoEstado}
+            onClick={() => void confirmarCambiarEstado()}
+            startIcon={
+              cambiandoEstado ? <CircularProgress size={16} /> : undefined
+            }
+          >
+            {detalleACambiarEstado?.estado === "ACTIVO"
+              ? "Inactivar"
+              : "Activar"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

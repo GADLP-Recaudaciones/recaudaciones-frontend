@@ -84,8 +84,6 @@ export function DetalleArancel({ datos }: Props) {
             new Date(b.vigente_desde).getTime() -
             new Date(a.vigente_desde).getTime(),
         )
-        // Defensivo: si `monto` viniera como string, lo normalizamos a number.
-        // Si tu tipo ya es number, puedes eliminar este `.map`.
         .map((t) => ({ ...t, monto: Number(t.monto) })),
     [datos.tarifas],
   );
@@ -207,6 +205,10 @@ export function DetalleArancel({ datos }: Props) {
           <Campo etiqueta="Descripcion" valor={datos.descripcion} />
           <Campo etiqueta="Numero de arancel" valor={datos.nro_arancel} />
           <Campo etiqueta="Grupo" valor={datos.grupo} />
+          <Campo
+            etiqueta="Código anterior"
+            valor={datos.codigo_anterior || "—"}
+          />
         </Box>
       </Paper>
 

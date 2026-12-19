@@ -123,6 +123,14 @@ export function DetalleContenido({
         <GrillaCampos>
           <Campo etiqueta="Número de arancel" valor={detalle.nro_arancel} />
           <Campo etiqueta="Grupo" valor={detalle.grupo} />
+          <Campo
+            etiqueta="Descripción"
+            valor={detalle.descripcion || "Sin descripción"}
+          />
+          <Campo
+            etiqueta="Código anterior"
+            valor={detalle.codigo_anterior || "—"}
+          />
         </GrillaCampos>
       </Box>
 
@@ -133,7 +141,19 @@ export function DetalleContenido({
       <Divider />
 
       {/* Tarifas — componente reutilizable */}
-      <SeccionTarifas arancelDetalleId={detalle.id} tarifas={detalle.tarifas} />
+      <SeccionTarifas
+        arancelDetalleId={detalle.id}
+        tarifas={detalle.tarifas.map((t) => ({
+          id: t.id,
+          vigente_desde: t.vigente_desde,
+          vigente_hasta: t.vigente_hasta,
+          monto: Number(t.monto),
+          tipo: t.tipo,
+          descripcion: t.descripcion,
+          tipo_moneda: t.tipo_moneda,
+          estado: t.estado,
+        }))}
+      />
 
       <Box
         sx={{

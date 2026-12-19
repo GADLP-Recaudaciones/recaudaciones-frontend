@@ -23,6 +23,7 @@ import type {
   ArancelesGeneralesPorUnidadesResponse,
   ArancelGeneral,
   ArancelGeneralCompletoResponse,
+  PreviewCodigoResponse,
 } from "./tipos";
 
 import {
@@ -32,6 +33,7 @@ import {
   cambiarEstadoArancelGeneral,
   obtenerArancelGeneralPorId,
   listarArancelesGeneralesPorUnidades,
+  previewCodigoArancelGeneral,
 } from "./services/servicio-aranceles-generales";
 
 /* --------------------------------------------------------
@@ -76,7 +78,6 @@ export async function crearArancelGeneralAction(
   const datos = {
     unidad_ejecutora_id: texto(valores.unidad_ejecutora_id),
     nombre: texto(valores.nombre),
-    codigo: texto(valores.codigo),
     descripcion: opcional(valores.descripcion),
   };
 
@@ -123,10 +124,10 @@ export async function actualizarArancelGeneralAction(
     };
   }
 
+  // ⚠️ `codigo` NO se envía: el backend lo recalcula si cambia la UE.
   const datos = {
     unidad_ejecutora_id: texto(valores.unidad_ejecutora_id),
     nombre: texto(valores.nombre),
-    codigo: texto(valores.codigo),
     descripcion: opcional(valores.descripcion),
   };
 
@@ -222,4 +223,23 @@ export async function listarArancelesGeneralesPorUnidadesAction(
         ok: false,
         mensaje: resultado.mensaje,
       };
+}
+
+export async function previewCodigoArancelGeneralAction(
+  unidadEjecutoraId: string,
+): Promise<
+  { ok: true; datos: PreviewCodigoResponse } | { ok: false; mensaje: string }
+> {
+  if (!unidadEjecutoraId) {
+    return { ok: false, mensaje: "Debe seleccionar una unidad ejecutora." };
+  }
+
+  const resultado = await ejecutarLectura(
+    PERMISOS.arancelGeneralVer,
+    ({ token }) => previewCodigoArancelGeneral(token, unidadEjecutoraId),
+  );
+
+  return resultado.ok
+    ? { ok: true, datos: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
 }

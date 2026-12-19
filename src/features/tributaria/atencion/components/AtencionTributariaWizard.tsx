@@ -71,6 +71,7 @@ function contenidoDelPaso(
   onBienGuardadoChange: (guardado: boolean) => void,
   pagoConfirmado: boolean,
   onPagoConfirmado: (confirmado: boolean) => void,
+  onPagoRegistradoChange: (registrado: boolean) => void,
   onVolverDesdePago: () => void,
   tramiteFinalizado: boolean,
   onTramiteFinalizado: () => void,
@@ -125,6 +126,7 @@ function contenidoDelPaso(
         <PagoStep
           transmisionId={transmisionId}
           onPagoConfirmado={onPagoConfirmado}
+          onPagoRegistradoChange={onPagoRegistradoChange}
           onVolver={onVolverDesdePago}
         />
       );
@@ -184,6 +186,7 @@ export function AtencionTributariaWizard({
   const [guardandoSolicitud, setGuardandoSolicitud] = useState(false);
   const [bienServiciosGuardado, setBienServiciosGuardado] = useState(false);
   const [pagoConfirmado, setPagoConfirmado] = useState(false);
+  const [pagoRegistrado, setPagoRegistrado] = useState(false);
   const [tramiteFinalizado, setTramiteFinalizado] = useState(false);
   const [tramiteExento, setTramiteExento] = useState(false);
   const [subtiposTramite, setSubtiposTramite] = useState<
@@ -200,6 +203,11 @@ export function AtencionTributariaWizard({
   const actualizarPagoConfirmado = useCallback((confirmado: boolean) => {
     setPagoConfirmado(confirmado);
   }, []);
+
+  function reportarError(mensaje: string) {
+    setErrorProgreso("");
+    window.setTimeout(() => setErrorProgreso(mensaje), 0);
+  }
 
   useEffect(() => {
     const id = idSolicitado;
@@ -219,6 +227,7 @@ export function AtencionTributariaWizard({
       setObservaciones("");
       setBienServiciosGuardado(false);
       setPagoConfirmado(false);
+      setPagoRegistrado(false);
       setTramiteFinalizado(false);
       setTramiteExento(false);
       setParticipantes({ ENAJENANTE: [], ADQUIRIENTE: [] });
@@ -280,6 +289,10 @@ export function AtencionTributariaWizard({
             (resultadoPago) => {
               if (vigente && resultadoPago.ok) {
                 setPagoConfirmado(resultadoPago.pago?.estado_pago === "PAGADO");
+                setPagoRegistrado(
+                  resultadoPago.pago != null &&
+                    resultadoPago.pago.estado_pago !== "RECHAZADO",
+                );
               }
             },
           );
@@ -314,6 +327,8 @@ export function AtencionTributariaWizard({
     )
       return;
 
+    if (pagoRegistrado && indiceDestino < indice) return;
+
     // Validación del paso de participantes: debe haber al menos una persona
     // en cada grupo para poder avanzar.
     if (
@@ -321,7 +336,7 @@ export function AtencionTributariaWizard({
       indiceDestino > indice &&
       (!participantes.ENAJENANTE.length || !participantes.ADQUIRIENTE.length)
     ) {
-      setErrorProgreso(
+      reportarError(
         "Debe agregar al menos una persona en Personas que transmiten y al menos una en Personas que reciben.",
       );
       return;
@@ -335,7 +350,7 @@ export function AtencionTributariaWizard({
         !solicitante ||
         !fechaIngreso
       ) {
-        setErrorProgreso(
+        reportarError(
           "Seleccione el tipo y subtipo, registre la fecha y elija una persona para iniciar la atención.",
         );
         return;
@@ -353,7 +368,7 @@ export function AtencionTributariaWizard({
       });
       setGuardandoSolicitud(false);
       if (!inicio.ok) {
-        setErrorProgreso(inicio.mensaje);
+        reportarError(inicio.mensaje);
         return;
       }
       idAtencion = inicio.atencion.transmision_id;
@@ -370,18 +385,18 @@ export function AtencionTributariaWizard({
           await listarRequisitosAtencionActionTR(idAtencion);
       } catch {
         setValidandoDocumentos(false);
-        setErrorProgreso(
+        reportarError(
           "No se pudieron verificar los documentos. Intente nuevamente.",
         );
         return;
       }
       setValidandoDocumentos(false);
       if (!resultadoDocumentos.ok) {
-        setErrorProgreso(resultadoDocumentos.mensaje);
+        reportarError(resultadoDocumentos.mensaje);
         return;
       }
       if (resultadoDocumentos.requisitos.length === 0) {
-        setErrorProgreso(
+        reportarError(
           "El tipo de trámite tributario no tiene requisitos configurados. Solicite que se configure al menos uno antes de continuar.",
         );
         return;
@@ -390,14 +405,14 @@ export function AtencionTributariaWizard({
         (requisito) => requisito.estado_revision !== "VERIFICADO",
       );
       if (pendientes.length > 0) {
-        setErrorProgreso(
+        reportarError(
           `Verifique todos los requisitos antes de continuar. Faltan ${pendientes.length}.`,
         );
         return;
       }
     }
     if (indice === 3 && indiceDestino > indice && !bienServiciosGuardado) {
-      setErrorProgreso(
+      reportarError(
         "Guarde el bien y los datos de la transmisión antes de continuar.",
       );
       return;
@@ -406,7 +421,7 @@ export function AtencionTributariaWizard({
       const resultadoCalculo =
         await obtenerCalculoVigenteTributarioActionTR(idAtencion);
       if (!resultadoCalculo.ok || !resultadoCalculo.calculo) {
-        setErrorProgreso(
+        reportarError(
           resultadoCalculo.ok
             ? "Calcule la liquidación antes de continuar al pago."
             : resultadoCalculo.mensaje,
@@ -417,18 +432,16 @@ export function AtencionTributariaWizard({
         resultadoCalculo.calculo.puede_pagar === false ||
         !resultadoCalculo.calculo.vigente
       ) {
-        setErrorProgreso(
+        reportarError(
           "El plazo venció y los recargos están pendientes. El pago no se habilitará hasta completar esos importes.",
         );
         return;
       }
     }
     if (indice === 5 && indiceDestino > indice && !pagoConfirmado) {
-      setTimeout(() => {
-        setErrorProgreso(
-          "Registre y confirme el pago antes de continuar a la finalización.",
-        );
-      }, 0);
+      reportarError(
+        "Registre y confirme el pago antes de continuar a la finalización.",
+      );
       return;
     }
     // Solo guardamos el progreso en el backend si estamos AVANZANDO.
@@ -443,7 +456,7 @@ export function AtencionTributariaWizard({
       );
       setGuardandoProgreso(false);
       if (!resultado.ok) {
-        setErrorProgreso(resultado.mensaje);
+        reportarError(resultado.mensaje);
         return;
       }
     }
@@ -541,6 +554,7 @@ export function AtencionTributariaWizard({
             setBienServiciosGuardado,
             pagoConfirmado,
             actualizarPagoConfirmado,
+            setPagoRegistrado,
             () => void navegarA(indice - 1),
             tramiteFinalizado,
             () => setTramiteFinalizado(true),
@@ -577,7 +591,9 @@ export function AtencionTributariaWizard({
               <Button
                 size="small"
                 color="inherit"
-                disabled={tramiteFinalizado || esPrimero || ocupado}
+                disabled={
+                  tramiteFinalizado || pagoRegistrado || esPrimero || ocupado
+                }
                 onClick={() => void navegarA(indice - 1)}
                 startIcon={<ArrowBackOutlinedIcon />}
                 sx={{

@@ -11,6 +11,7 @@ import {
   Checkbox,
   Chip,
   CircularProgress,
+  Divider,
   Grid,
   MenuItem,
   Stack,
@@ -29,9 +30,11 @@ import TableViewOutlinedIcon from "@mui/icons-material/TableViewOutlined";
 import FilterAltOffOutlinedIcon from "@mui/icons-material/FilterAltOffOutlined";
 import ExpandLessOutlinedIcon from "@mui/icons-material/ExpandLessOutlined";
 import ExpandMoreOutlinedIcon from "@mui/icons-material/ExpandMoreOutlined";
-import { ActiveFilters, type FiltroActivo } from "@/common/components/ActiveFilters";
+import {
+  ActiveFilters,
+  type FiltroActivo,
+} from "@/common/components/ActiveFilters";
 import { EmptyState } from "@/common/components/EmptyState";
-import { SectionCard } from "@/common/components/SectionCard";
 import { useToast } from "@/common/components/ToastProvider";
 import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
 import {
@@ -185,8 +188,8 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
   const esVistaParcial = total > filas.length;
   const filtrosSucios = Boolean(
     buscado &&
-      filtrosAplicados &&
-      JSON.stringify(filtros) !== JSON.stringify(filtrosAplicados),
+    filtrosAplicados &&
+    JSON.stringify(filtros) !== JSON.stringify(filtrosAplicados),
   );
   const filtrosAvanzadosActivos = [
     filtros.fecha_liquidacion_desde,
@@ -228,8 +231,7 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
               filtros.buscar.trim().length > 32
                 ? `Búsqueda: “${filtros.buscar.trim().slice(0, 32)}…”`
                 : `Búsqueda: “${filtros.buscar.trim()}”`,
-            onRemove: () =>
-              setFiltros((actual) => ({ ...actual, buscar: "" })),
+            onRemove: () => setFiltros((actual) => ({ ...actual, buscar: "" })),
           },
         ]
       : []),
@@ -492,25 +494,49 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
 
   return (
     <Stack spacing={2.5}>
-      <SectionCard
-        titulo="Encuentre y exporte información"
-        descripcion="Filtre por periodo de ingreso, trámite, pago o estado. Los archivos respetan estos filtros."
-        sx={{ borderRadius: 2 }}
-      >
-        <Stack spacing={2.25}>
-            <Grid
-              container
-              spacing={1.5}
-              sx={
-                mostrarMasFiltros
-                  ? undefined
-                  : {
-                      "& .reporte-filtro-avanzado": {
-                        display: "none",
-                      },
-                    }
-              }
-            >
+      {/* ─────────── Card de filtros ─────────── */}
+      <Card variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
+        <Box
+          sx={{
+            px: { xs: 2, md: 2.5 },
+            py: 1.75,
+            bgcolor: "primary.main",
+            color: "primary.contrastText",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1.5,
+            flexWrap: "wrap",
+          }}
+        >
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 700, fontSize: 16 }}>
+              Encuentre y exporte información
+            </Typography>
+            <Typography variant="body2" sx={{ opacity: 0.85 }}>
+              Filtre por periodo de ingreso, trámite, pago o estado. Los
+              archivos respetan estos filtros.
+            </Typography>
+          </Box>
+          <Chip
+            size="small"
+            label={
+              filtrosAvanzadosActivos > 0
+                ? `${filtrosAvanzadosActivos} filtro(s) avanzado(s)`
+                : "Filtros básicos"
+            }
+            sx={{
+              bgcolor: "rgba(255,255,255,0.18)",
+              color: "inherit",
+              fontWeight: 700,
+            }}
+          />
+        </Box>
+
+        <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
+          <Stack spacing={2}>
+            {/* Barra superior: búsqueda + fechas + estado + buscar */}
+            <Grid container spacing={1.5} sx={{ alignItems: "flex-end" }}>
               <Grid size={{ xs: 12, md: 4 }}>
                 <TextField
                   fullWidth
@@ -523,9 +549,19 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                       buscar: e.target.value,
                     }))
                   }
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <SearchOutlinedIcon
+                          sx={{ mr: 1, color: "text.secondary", fontSize: 20 }}
+                        />
+                      ),
+                    },
+                  }}
                 />
               </Grid>
-              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+
+              <Grid size={{ xs: 12, md: 2 }}>
                 <DatePicker
                   label="Ingreso desde"
                   format="DD/MM/YYYY"
@@ -550,7 +586,7 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                 />
               </Grid>
 
-              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+              <Grid size={{ xs: 12, md: 2 }}>
                 <DatePicker
                   label="Ingreso hasta"
                   format="DD/MM/YYYY"
@@ -575,7 +611,7 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                 />
               </Grid>
 
-              <Grid size={{ xs: 12, sm: 6, md: 2 }}>
+              <Grid size={{ xs: 12, md: 2 }}>
                 <TextField
                   fullWidth
                   select
@@ -599,478 +635,476 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                 </TextField>
               </Grid>
 
-              <Grid size={{ xs: 12 }}>
-                <Stack
-                  direction={{ xs: "column", sm: "row" }}
-                  spacing={1}
-                  sx={{
-                    alignItems: { xs: "stretch", sm: "center" },
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <Stack
-                    direction="row"
-                    spacing={0.75}
-                    useFlexGap
-                    sx={{ alignItems: "center", flexWrap: "wrap" }}
-                  >
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ mr: 0.5 }}
-                    >
-                      Atajos de ingreso:
-                    </Typography>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      onClick={() => {
-                        const hoy = dayjs().format("YYYY-MM-DD");
-                        aplicarPeriodoIngreso(hoy, hoy);
-                      }}
-                    >
-                      Hoy
-                    </Button>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      onClick={() => {
-                        const ayer = dayjs()
-                          .subtract(1, "day")
-                          .format("YYYY-MM-DD");
-                        aplicarPeriodoIngreso(ayer, ayer);
-                      }}
-                    >
-                      Ayer
-                    </Button>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      onClick={() =>
-                        aplicarPeriodoIngreso(
-                          dayjs().subtract(6, "day").format("YYYY-MM-DD"),
-                          dayjs().format("YYYY-MM-DD"),
-                        )
-                      }
-                    >
-                      Últimos 7 días
-                    </Button>
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      onClick={() =>
-                        aplicarPeriodoIngreso(
-                          dayjs().startOf("month").format("YYYY-MM-DD"),
-                          dayjs().format("YYYY-MM-DD"),
-                        )
-                      }
-                    >
-                      Mes actual
-                    </Button>
-                  </Stack>
-                  <Button
-                    variant="text"
-                    size="small"
-                    onClick={() => setMostrarMasFiltros((valor) => !valor)}
-                    aria-expanded={mostrarMasFiltros}
-                    endIcon={
-                      mostrarMasFiltros ? (
-                        <ExpandLessOutlinedIcon />
-                      ) : (
-                        <ExpandMoreOutlinedIcon />
-                      )
-                    }
-                    sx={{
-                      textTransform: "none",
-                      fontWeight: 700,
-                      alignSelf: { xs: "flex-start", sm: "center" },
-                    }}
-                  >
-                    Más filtros
-                    {filtrosAvanzadosActivos > 0
-                      ? ` (${filtrosAvanzadosActivos})`
-                      : ""}
-                  </Button>
-                </Stack>
-              </Grid>
-
-              <Grid
-                size={{ xs: 12 }}
-                className="reporte-filtro-avanzado"
-              >
-                <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
-                  Periodo de liquidación
-                </Typography>
-              </Grid>
-
-              <Grid
-                size={{ xs: 12, sm: 6, md: 2 }}
-                className="reporte-filtro-avanzado"
-              >
-                <DatePicker
-                  label="Liquidación desde"
-                  format="DD/MM/YYYY"
-                  maxDate={
-                    filtros.fecha_liquidacion_hasta
-                      ? dayjs(filtros.fecha_liquidacion_hasta)
-                      : undefined
+              <Grid size={{ xs: 12, md: 2 }}>
+                <Button
+                  variant="contained"
+                  startIcon={
+                    cargando ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : (
+                      <SearchOutlinedIcon />
+                    )
                   }
-                  value={
-                    filtros.fecha_liquidacion_desde
-                      ? dayjs(filtros.fecha_liquidacion_desde)
-                      : null
-                  }
-                  onChange={(fecha) =>
-                    setFiltros((actual) => ({
-                      ...actual,
-                      fecha_liquidacion_desde: fecha?.isValid()
-                        ? fecha.format("YYYY-MM-DD")
-                        : "",
-                    }))
-                  }
-                  slotProps={{
-                    textField: { fullWidth: true, size: "small" },
-                    field: { clearable: true },
-                  }}
-                />
-              </Grid>
-
-              <Grid
-                size={{ xs: 12, sm: 6, md: 2 }}
-                className="reporte-filtro-avanzado"
-              >
-                <DatePicker
-                  label="Liquidación hasta"
-                  format="DD/MM/YYYY"
-                  minDate={
-                    filtros.fecha_liquidacion_desde
-                      ? dayjs(filtros.fecha_liquidacion_desde)
-                      : undefined
-                  }
-                  value={
-                    filtros.fecha_liquidacion_hasta
-                      ? dayjs(filtros.fecha_liquidacion_hasta)
-                      : null
-                  }
-                  onChange={(fecha) =>
-                    setFiltros((actual) => ({
-                      ...actual,
-                      fecha_liquidacion_hasta: fecha?.isValid()
-                        ? fecha.format("YYYY-MM-DD")
-                        : "",
-                    }))
-                  }
-                  slotProps={{
-                    textField: { fullWidth: true, size: "small" },
-                    field: { clearable: true },
-                  }}
-                />
-              </Grid>
-              <Grid
-                size={{ xs: 12 }}
-                className="reporte-filtro-avanzado"
-              >
-                <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
-                  Trámite
-                </Typography>
-              </Grid>
-              {esTributaria ? (
-                <Grid
-                  size={{ xs: 12, sm: 6, md: 3 }}
-                  className="reporte-filtro-avanzado"
-                >
-                  <TextField
-                    fullWidth
-                    select
-                    size="small"
-                    label="Tipo de trámite"
-                    value={filtros.tipo_tramite_id}
-                    onChange={(e) =>
-                      setFiltros((actual) => ({
-                        ...actual,
-                        tipo_tramite_id: e.target.value,
-                        subtipo_tramite_id: "",
-                      }))
-                    }
-                  >
-                    <MenuItem value="">Todos los tipos</MenuItem>
-                    {tiposTramite.map((tipo) => (
-                      <MenuItem key={tipo.id} value={tipo.id}>
-                        {tipo.nombre}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </Grid>
-              ) : null}
-              {esTributaria ? (
-                <Grid
-                  size={{ xs: 12, sm: 6, md: 3 }}
-                  className="reporte-filtro-avanzado"
-                >
-                  <TextField
-                    fullWidth
-                    select
-                    size="small"
-                    label="Subtipo de trámite"
-                    value={filtros.subtipo_tramite_id}
-                    disabled={!filtros.tipo_tramite_id}
-                    onChange={(e) =>
-                      setFiltros((actual) => ({
-                        ...actual,
-                        subtipo_tramite_id: e.target.value,
-                      }))
-                    }
-                  >
-                    <MenuItem value="">Todos los subtipos</MenuItem>
-                    {subtiposTramite.map((subtipo) => (
-                      <MenuItem key={subtipo.id} value={subtipo.id}>
-                        {subtipo.nombre}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </Grid>
-              ) : null}
-              {esTributaria ? (
-                <Grid
-                  size={{ xs: 12, sm: 6, md: 2 }}
-                  className="reporte-filtro-avanzado"
-                >
-                  <TextField
-                    fullWidth
-                    select
-                    size="small"
-                    label="Tipo de bien"
-                    value={filtros.tipo_bien}
-                    onChange={(e) =>
-                      setFiltros((actual) => ({
-                        ...actual,
-                        tipo_bien: e.target.value,
-                      }))
-                    }
-                  >
-                    <MenuItem value="TODOS">Todos los bienes</MenuItem>
-                    <MenuItem value="INMUEBLE">Inmueble</MenuItem>
-                    <MenuItem value="MUEBLE">Mueble</MenuItem>
-                  </TextField>
-                </Grid>
-              ) : null}
-              {!esTributaria ? (
-                <Grid
-                  size={{ xs: 12, sm: 6, md: 4 }}
-                  className="reporte-filtro-avanzado"
-                >
-                  <Autocomplete
-                    multiple
-                    size="small"
-                    options={arancelesDetalle}
-                    value={arancelesDetalle.filter((detalle) =>
-                      filtros.arancel_detalle_ids.includes(detalle.id),
-                    )}
-                    getOptionLabel={(detalle) =>
-                      `${detalle.nro_arancel} · ${detalle.descripcion}`
-                    }
-                    isOptionEqualToValue={(opcion, valor) =>
-                      opcion.id === valor.id
-                    }
-                    onChange={(_evento, seleccionados) =>
-                      setFiltros((actual) => ({
-                        ...actual,
-                        arancel_detalle_ids: seleccionados.map(
-                          (detalle) => detalle.id,
-                        ),
-                      }))
-                    }
-                    renderOption={(props, detalle, { selected }) => {
-                      const { key, ...optionProps } = props;
-                      return (
-                        <Box
-                          component="li"
-                          key={key}
-                          {...optionProps}
-                          sx={{
-                            display: "flex",
-                            alignItems: "center",
-                            textAlign: "left",
-                            width: "100%",
-                            gap: 1,
-                            py: 0.75,
-                            px: 1,
-                          }}
-                        >
-                          <Checkbox
-                            checked={selected}
-                            size="small"
-                            sx={{ p: 0.5, flexShrink: 0 }}
-                          />
-                          <Typography
-                            sx={{
-                              fontWeight: 800,
-                              fontSize: 14,
-                              color: "primary.main",
-                              flexShrink: 0,
-                              lineHeight: 1.3,
-                            }}
-                          >
-                            {detalle.nro_arancel}
-                          </Typography>
-                          <Typography
-                            color="text.secondary"
-                            sx={{ flexShrink: 0, lineHeight: 1.3 }}
-                          >
-                            ·
-                          </Typography>
-                          <Typography
-                            variant="body2"
-                            color="text.primary"
-                            sx={{
-                              lineHeight: 1.35,
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            {detalle.descripcion}
-                          </Typography>
-                        </Box>
-                      );
-                    }}
-                    renderInput={(params) => (
-                      <TextField
-                        {...params}
-                        size="small"
-                        label="Arancel detallado"
-                        placeholder="Buscar y seleccionar uno o varios"
-                        helperText="Seleccione uno o varios. Use la X de cada etiqueta para quitar."
-                      />
-                    )}
-                  />
-                </Grid>
-              ) : null}
-              <Grid
-                size={{ xs: 12 }}
-                className="reporte-filtro-avanzado"
-              >
-                <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>
-                  Pago
-                </Typography>
-              </Grid>
-              <Grid
-                size={{ xs: 12, sm: 6, md: esTributaria ? 2 : 4 }}
-                className="reporte-filtro-avanzado"
-              >
-                <Autocomplete
+                  disabled={cargando}
+                  onClick={() => void buscar()}
                   fullWidth
-                  size="small"
-                  options={cuentasBancarias}
-                  value={
-                    cuentasBancarias.find(
-                      (cuenta) => cuenta.id === filtros.cuenta_bancaria_id,
-                    ) ?? null
-                  }
-                  getOptionLabel={(cuenta) =>
-                    `${cuenta.banco} · ${cuenta.nro_cuenta} · ${cuenta.nombre_cuenta}`
-                  }
-                  isOptionEqualToValue={(opcion, valor) =>
-                    opcion.id === valor.id
-                  }
-                  onChange={(_evento, cuenta) =>
-                    setFiltros((actual) => ({
-                      ...actual,
-                      cuenta_bancaria_id: cuenta?.id ?? "",
-                    }))
-                  }
-                  renderOption={(props, cuenta) => {
-                    const { key, ...opcionProps } = props;
-                    return (
-                      <Box
-                        component="li"
-                        key={key}
-                        {...opcionProps}
-                        sx={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "flex-start",
-                          justifyContent: "flex-start",
-                          textAlign: "left",
-                          width: "100%",
-                          gap: 0.25,
-                          py: 1,
-                          px: 1.5,
-                          "& .MuiTypography-root": { textAlign: "left" },
-                        }}
-                      >
-                        <Typography
-                          sx={{
-                            fontWeight: 800,
-                            fontSize: 14,
-                            color: "primary.main",
-                            lineHeight: 1.3,
-                            textAlign: "left",
-                            width: "100%",
-                          }}
-                        >
-                          {cuenta.banco}
-                        </Typography>
-                        <Typography
-                          variant="body2"
-                          color="text.primary"
-                          sx={{
-                            lineHeight: 1.35,
-                            textAlign: "left",
-                            width: "100%",
-                          }}
-                        >
-                          {cuenta.nro_cuenta} · {cuenta.nombre_cuenta}
-                        </Typography>
-                      </Box>
-                    );
-                  }}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      size="small"
-                      label="Cuenta bancaria"
-                      placeholder="Buscar cuenta…"
-                    />
-                  )}
-                  noOptionsText="No se encontraron cuentas"
-                />
-              </Grid>
-              {esAdministrador ? (
-                <Grid
-                  size={{ xs: 12, sm: 6, md: 3 }}
-                  className="reporte-filtro-avanzado"
+                  sx={{ textTransform: "none", fontWeight: 700 }}
                 >
-                  <TextField
-                    fullWidth
-                    select
-                    size="small"
-                    label="Usuario"
-                    value={filtros.usuario_id}
-                    onChange={(e) =>
-                      setFiltros((actual) => ({
-                        ...actual,
-                        usuario_id: e.target.value,
-                      }))
-                    }
-                  >
-                    <MenuItem value="">Todos los usuarios</MenuItem>
-                    {usuarios.map((usuario) => (
-                      <MenuItem key={usuario.id} value={usuario.id}>
-                        {usuario.nombre} · {usuario.username}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                </Grid>
-              ) : null}
+                  {cargando ? "Buscando..." : "Buscar"}
+                </Button>
+              </Grid>
             </Grid>
-            <ActiveFilters filters={filtrosActivos} />
+
+            {/* Atajos de ingreso + Más filtros */}
             <Stack
               direction={{ xs: "column", sm: "row" }}
               spacing={1}
               sx={{
+                alignItems: { xs: "stretch", sm: "center" },
                 justifyContent: "space-between",
-                alignItems: { xs: "stretch", sm: "flex-end" },
+              }}
+            >
+              <Stack
+                direction="row"
+                spacing={0.75}
+                useFlexGap
+                sx={{ alignItems: "center", flexWrap: "wrap" }}
+              >
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ mr: 0.5, fontWeight: 600 }}
+                >
+                  Atajos de ingreso:
+                </Typography>
+                <Chip
+                  size="small"
+                  label="Hoy"
+                  variant="outlined"
+                  onClick={() => {
+                    const hoy = dayjs().format("YYYY-MM-DD");
+                    aplicarPeriodoIngreso(hoy, hoy);
+                  }}
+                />
+                <Chip
+                  size="small"
+                  label="Ayer"
+                  variant="outlined"
+                  onClick={() => {
+                    const ayer = dayjs()
+                      .subtract(1, "day")
+                      .format("YYYY-MM-DD");
+                    aplicarPeriodoIngreso(ayer, ayer);
+                  }}
+                />
+                <Chip
+                  size="small"
+                  label="Últimos 7 días"
+                  variant="outlined"
+                  onClick={() =>
+                    aplicarPeriodoIngreso(
+                      dayjs().subtract(6, "day").format("YYYY-MM-DD"),
+                      dayjs().format("YYYY-MM-DD"),
+                    )
+                  }
+                />
+                <Chip
+                  size="small"
+                  label="Mes actual"
+                  variant="outlined"
+                  onClick={() =>
+                    aplicarPeriodoIngreso(
+                      dayjs().startOf("month").format("YYYY-MM-DD"),
+                      dayjs().format("YYYY-MM-DD"),
+                    )
+                  }
+                />
+              </Stack>
+
+              <Button
+                variant="text"
+                size="small"
+                onClick={() => setMostrarMasFiltros((valor) => !valor)}
+                aria-expanded={mostrarMasFiltros}
+                endIcon={
+                  mostrarMasFiltros ? (
+                    <ExpandLessOutlinedIcon />
+                  ) : (
+                    <ExpandMoreOutlinedIcon />
+                  )
+                }
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 700,
+                  alignSelf: { xs: "flex-start", sm: "center" },
+                }}
+              >
+                Más filtros
+                {filtrosAvanzadosActivos > 0
+                  ? ` (${filtrosAvanzadosActivos})`
+                  : ""}
+              </Button>
+            </Stack>
+
+            {/* Filtros avanzados en 3 columnas */}
+            {mostrarMasFiltros ? (
+              <>
+                <Divider />
+                <Grid container spacing={2}>
+                  {/* Columna 1: Periodo de liquidación */}
+                  <Grid size={{ xs: 12, md: 4 }}>
+                    <Stack spacing={1.25}>
+                      <Typography
+                        variant="overline"
+                        color="text.secondary"
+                        sx={{ fontWeight: 700, letterSpacing: 0.6 }}
+                      >
+                        Periodo de liquidación
+                      </Typography>
+                      <DatePicker
+                        label="Liquidación desde"
+                        format="DD/MM/YYYY"
+                        maxDate={
+                          filtros.fecha_liquidacion_hasta
+                            ? dayjs(filtros.fecha_liquidacion_hasta)
+                            : undefined
+                        }
+                        value={
+                          filtros.fecha_liquidacion_desde
+                            ? dayjs(filtros.fecha_liquidacion_desde)
+                            : null
+                        }
+                        onChange={(fecha) =>
+                          setFiltros((actual) => ({
+                            ...actual,
+                            fecha_liquidacion_desde: fecha?.isValid()
+                              ? fecha.format("YYYY-MM-DD")
+                              : "",
+                          }))
+                        }
+                        slotProps={{
+                          textField: { fullWidth: true, size: "small" },
+                          field: { clearable: true },
+                        }}
+                      />
+                      <DatePicker
+                        label="Liquidación hasta"
+                        format="DD/MM/YYYY"
+                        minDate={
+                          filtros.fecha_liquidacion_desde
+                            ? dayjs(filtros.fecha_liquidacion_desde)
+                            : undefined
+                        }
+                        value={
+                          filtros.fecha_liquidacion_hasta
+                            ? dayjs(filtros.fecha_liquidacion_hasta)
+                            : null
+                        }
+                        onChange={(fecha) =>
+                          setFiltros((actual) => ({
+                            ...actual,
+                            fecha_liquidacion_hasta: fecha?.isValid()
+                              ? fecha.format("YYYY-MM-DD")
+                              : "",
+                          }))
+                        }
+                        slotProps={{
+                          textField: { fullWidth: true, size: "small" },
+                          field: { clearable: true },
+                        }}
+                      />
+                    </Stack>
+                  </Grid>
+
+                  {/* Columna 2: Trámite */}
+                  <Grid size={{ xs: 12, md: 4 }}>
+                    <Stack spacing={1.25}>
+                      <Typography
+                        variant="overline"
+                        color="text.secondary"
+                        sx={{ fontWeight: 700, letterSpacing: 0.6 }}
+                      >
+                        Trámite
+                      </Typography>
+                      {esTributaria ? (
+                        <>
+                          <TextField
+                            fullWidth
+                            select
+                            size="small"
+                            label="Tipo de trámite"
+                            value={filtros.tipo_tramite_id}
+                            onChange={(e) =>
+                              setFiltros((actual) => ({
+                                ...actual,
+                                tipo_tramite_id: e.target.value,
+                                subtipo_tramite_id: "",
+                              }))
+                            }
+                          >
+                            <MenuItem value="">Todos los tipos</MenuItem>
+                            {tiposTramite.map((tipo) => (
+                              <MenuItem key={tipo.id} value={tipo.id}>
+                                {tipo.nombre}
+                              </MenuItem>
+                            ))}
+                          </TextField>
+                          <TextField
+                            fullWidth
+                            select
+                            size="small"
+                            label="Subtipo de trámite"
+                            value={filtros.subtipo_tramite_id}
+                            disabled={!filtros.tipo_tramite_id}
+                            onChange={(e) =>
+                              setFiltros((actual) => ({
+                                ...actual,
+                                subtipo_tramite_id: e.target.value,
+                              }))
+                            }
+                          >
+                            <MenuItem value="">Todos los subtipos</MenuItem>
+                            {subtiposTramite.map((subtipo) => (
+                              <MenuItem key={subtipo.id} value={subtipo.id}>
+                                {subtipo.nombre}
+                              </MenuItem>
+                            ))}
+                          </TextField>
+                          <TextField
+                            fullWidth
+                            select
+                            size="small"
+                            label="Tipo de bien"
+                            value={filtros.tipo_bien}
+                            onChange={(e) =>
+                              setFiltros((actual) => ({
+                                ...actual,
+                                tipo_bien: e.target.value,
+                              }))
+                            }
+                          >
+                            <MenuItem value="TODOS">Todos los bienes</MenuItem>
+                            <MenuItem value="INMUEBLE">Inmueble</MenuItem>
+                            <MenuItem value="MUEBLE">Mueble</MenuItem>
+                          </TextField>
+                        </>
+                      ) : (
+                        <Autocomplete
+                          multiple
+                          size="small"
+                          options={arancelesDetalle}
+                          value={arancelesDetalle.filter((detalle) =>
+                            filtros.arancel_detalle_ids.includes(detalle.id),
+                          )}
+                          getOptionLabel={(detalle) =>
+                            `${detalle.nro_arancel} · ${detalle.descripcion}`
+                          }
+                          isOptionEqualToValue={(opcion, valor) =>
+                            opcion.id === valor.id
+                          }
+                          onChange={(_evento, seleccionados) =>
+                            setFiltros((actual) => ({
+                              ...actual,
+                              arancel_detalle_ids: seleccionados.map(
+                                (detalle) => detalle.id,
+                              ),
+                            }))
+                          }
+                          renderOption={(props, detalle, { selected }) => {
+                            const { key, ...optionProps } = props;
+                            return (
+                              <Box
+                                component="li"
+                                key={key}
+                                {...optionProps}
+                                sx={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  textAlign: "left",
+                                  width: "100%",
+                                  gap: 1,
+                                  py: 0.75,
+                                  px: 1,
+                                }}
+                              >
+                                <Checkbox
+                                  checked={selected}
+                                  size="small"
+                                  sx={{ p: 0.5, flexShrink: 0 }}
+                                />
+                                <Typography
+                                  sx={{
+                                    fontWeight: 800,
+                                    fontSize: 14,
+                                    color: "primary.main",
+                                    flexShrink: 0,
+                                    lineHeight: 1.3,
+                                  }}
+                                >
+                                  {detalle.nro_arancel}
+                                </Typography>
+                                <Typography
+                                  color="text.secondary"
+                                  sx={{ flexShrink: 0, lineHeight: 1.3 }}
+                                >
+                                  ·
+                                </Typography>
+                                <Typography
+                                  variant="body2"
+                                  color="text.primary"
+                                  sx={{
+                                    lineHeight: 1.35,
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                    whiteSpace: "nowrap",
+                                  }}
+                                >
+                                  {detalle.descripcion}
+                                </Typography>
+                              </Box>
+                            );
+                          }}
+                          renderInput={(params) => (
+                            <TextField
+                              {...params}
+                              size="small"
+                              label="Arancel detallado"
+                              placeholder="Buscar y seleccionar uno o varios"
+                              helperText="Seleccione uno o varios. Use la X de cada etiqueta para quitar."
+                            />
+                          )}
+                        />
+                      )}
+                    </Stack>
+                  </Grid>
+
+                  {/* Columna 3: Pago */}
+                  <Grid size={{ xs: 12, md: 4 }}>
+                    <Stack spacing={1.25}>
+                      <Typography
+                        variant="overline"
+                        color="text.secondary"
+                        sx={{ fontWeight: 700, letterSpacing: 0.6 }}
+                      >
+                        Pago
+                      </Typography>
+                      <Autocomplete
+                        fullWidth
+                        size="small"
+                        options={cuentasBancarias}
+                        value={
+                          cuentasBancarias.find(
+                            (cuenta) =>
+                              cuenta.id === filtros.cuenta_bancaria_id,
+                          ) ?? null
+                        }
+                        getOptionLabel={(cuenta) =>
+                          `${cuenta.banco} · ${cuenta.nro_cuenta} · ${cuenta.nombre_cuenta}`
+                        }
+                        isOptionEqualToValue={(opcion, valor) =>
+                          opcion.id === valor.id
+                        }
+                        onChange={(_evento, cuenta) =>
+                          setFiltros((actual) => ({
+                            ...actual,
+                            cuenta_bancaria_id: cuenta?.id ?? "",
+                          }))
+                        }
+                        renderOption={(props, cuenta) => {
+                          const { key, ...opcionProps } = props;
+                          return (
+                            <Box
+                              component="li"
+                              key={key}
+                              {...opcionProps}
+                              sx={{
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "flex-start",
+                                justifyContent: "flex-start",
+                                textAlign: "left",
+                                width: "100%",
+                                gap: 0.25,
+                                py: 1,
+                                px: 1.5,
+                                "& .MuiTypography-root": { textAlign: "left" },
+                              }}
+                            >
+                              <Typography
+                                sx={{
+                                  fontWeight: 800,
+                                  fontSize: 14,
+                                  color: "primary.main",
+                                  lineHeight: 1.3,
+                                  textAlign: "left",
+                                  width: "100%",
+                                }}
+                              >
+                                {cuenta.banco}
+                              </Typography>
+                              <Typography
+                                variant="body2"
+                                color="text.primary"
+                                sx={{
+                                  lineHeight: 1.35,
+                                  textAlign: "left",
+                                  width: "100%",
+                                }}
+                              >
+                                {cuenta.nro_cuenta} · {cuenta.nombre_cuenta}
+                              </Typography>
+                            </Box>
+                          );
+                        }}
+                        renderInput={(params) => (
+                          <TextField
+                            {...params}
+                            size="small"
+                            label="Cuenta bancaria"
+                            placeholder="Buscar cuenta…"
+                          />
+                        )}
+                        noOptionsText="No se encontraron cuentas"
+                      />
+                      {esAdministrador ? (
+                        <TextField
+                          fullWidth
+                          select
+                          size="small"
+                          label="Usuario"
+                          value={filtros.usuario_id}
+                          onChange={(e) =>
+                            setFiltros((actual) => ({
+                              ...actual,
+                              usuario_id: e.target.value,
+                            }))
+                          }
+                        >
+                          <MenuItem value="">Todos los usuarios</MenuItem>
+                          {usuarios.map((usuario) => (
+                            <MenuItem key={usuario.id} value={usuario.id}>
+                              {usuario.nombre} · {usuario.username}
+                            </MenuItem>
+                          ))}
+                        </TextField>
+                      ) : null}
+                    </Stack>
+                  </Grid>
+                </Grid>
+              </>
+            ) : null}
+
+            <ActiveFilters filters={filtrosActivos} />
+
+            <Divider />
+
+            {/* Acciones */}
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1.5}
+              sx={{
+                justifyContent: "space-between",
+                alignItems: { xs: "stretch", sm: "center" },
               }}
             >
               <Button
@@ -1078,68 +1112,58 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                 color="inherit"
                 startIcon={<FilterAltOffOutlinedIcon />}
                 onClick={limpiar}
+                sx={{ textTransform: "none" }}
               >
                 Limpiar filtros
               </Button>
               <Stack
-                spacing={0.75}
-                sx={{ alignItems: { xs: "stretch", sm: "flex-end" } }}
+                direction={{ xs: "column", sm: "row" }}
+                spacing={1}
+                sx={{ alignItems: "center" }}
               >
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-                  <Button
-                    variant="outlined"
-                    startIcon={
-                      exportando === "pdf" ? (
-                        <CircularProgress size={16} />
-                      ) : (
-                        <PictureAsPdfOutlinedIcon />
-                      )
-                    }
-                    disabled={Boolean(exportando)}
-                    onClick={() => void exportar("pdf")}
-                  >
-                    Exportar PDF
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    startIcon={
-                      exportando === "excel" ? (
-                        <CircularProgress size={16} />
-                      ) : (
-                        <TableViewOutlinedIcon />
-                      )
-                    }
-                    disabled={Boolean(exportando)}
-                    onClick={() => void exportar("excel")}
-                  >
-                    Exportar Excel
-                  </Button>
-                  <Button
-                    variant="contained"
-                    startIcon={
-                      cargando ? (
-                        <CircularProgress size={16} color="inherit" />
-                      ) : (
-                        <SearchOutlinedIcon />
-                      )
-                    }
-                    disabled={cargando}
-                    onClick={() => void buscar()}
-                  >
-                    {cargando ? "Buscando..." : "Buscar"}
-                  </Button>
-                </Stack>
-                <Typography
-                  variant="caption"
-                  color={filtrosSucios ? "warning.main" : "text.secondary"}
-                  sx={{ textAlign: { xs: "left", sm: "right" } }}
+                <Button
+                  variant="outlined"
+                  startIcon={
+                    exportando === "pdf" ? (
+                      <CircularProgress size={16} />
+                    ) : (
+                      <PictureAsPdfOutlinedIcon />
+                    )
+                  }
+                  disabled={Boolean(exportando)}
+                  onClick={() => void exportar("pdf")}
+                  sx={{ textTransform: "none" }}
                 >
-                  {textoAlcanceExportacion}
-                </Typography>
+                  Exportar PDF
+                </Button>
+                <Button
+                  variant="outlined"
+                  startIcon={
+                    exportando === "excel" ? (
+                      <CircularProgress size={16} />
+                    ) : (
+                      <TableViewOutlinedIcon />
+                    )
+                  }
+                  disabled={Boolean(exportando)}
+                  onClick={() => void exportar("excel")}
+                  sx={{ textTransform: "none" }}
+                >
+                  Exportar Excel
+                </Button>
               </Stack>
             </Stack>
+
+            <Typography
+              variant="caption"
+              color={filtrosSucios ? "warning.main" : "text.secondary"}
+              sx={{ textAlign: { xs: "left", sm: "right" } }}
+            >
+              {textoAlcanceExportacion}
+            </Typography>
           </Stack>
-      </SectionCard>
+        </CardContent>
+      </Card>
 
       {error ? (
         <Alert severity="error" onClose={() => setError("")}>
@@ -1158,7 +1182,14 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
         <>
           <Grid container spacing={1.5}>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Card variant="outlined" sx={{ borderRadius: 2 }}>
+              <Card
+                variant="outlined"
+                sx={{
+                  borderRadius: 2,
+                  borderLeft: "4px solid",
+                  borderLeftColor: "primary.main",
+                }}
+              >
                 <CardContent>
                   <Typography variant="overline" color="text.secondary">
                     Registros que coinciden
@@ -1177,7 +1208,14 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
               </Card>
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Card variant="outlined" sx={{ borderRadius: 2 }}>
+              <Card
+                variant="outlined"
+                sx={{
+                  borderRadius: 2,
+                  borderLeft: "4px solid",
+                  borderLeftColor: "success.main",
+                }}
+              >
                 <CardContent>
                   <Typography variant="overline" color="text.secondary">
                     {filas.length === 0
@@ -1198,6 +1236,7 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
               </Card>
             </Grid>
           </Grid>
+
           <Card variant="outlined" sx={{ borderRadius: 2, overflow: "hidden" }}>
             <CardContent sx={{ pb: 1 }}>
               <Stack
@@ -1260,11 +1299,18 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
                 <TableBody>
                   {filas.length ? (
                     filas.map((fila, indice) => (
-                      <TableRow hover key={`${fila.nro_tramite}-${indice}`}>
+                      <TableRow
+                        hover
+                        key={`${fila.nro_tramite}-${indice}`}
+                        sx={{
+                          "&:nth-of-type(even)": {
+                            bgcolor: "grey.50",
+                          },
+                        }}
+                      >
                         {columnas.map(([clave]) => {
                           const esColumnaMonto =
-                            clave === "total_pagar" ||
-                            clave === "monto_total";
+                            clave === "total_pagar" || clave === "monto_total";
                           return (
                             <TableCell
                               key={clave}
@@ -1304,9 +1350,7 @@ export function ReportesPageClient({ modulo }: { modulo: ModuloReporte }) {
         <EmptyState
           title="Aún no hay resultados"
           description="Configure los filtros y seleccione Buscar para revisar la vista previa. También puede exportar los registros que coincidan con los filtros actuales."
-          icon={
-            <SearchOutlinedIcon color="primary" sx={{ fontSize: 48 }} />
-          }
+          icon={<SearchOutlinedIcon color="primary" sx={{ fontSize: 48 }} />}
           minHeight={260}
         />
       )}

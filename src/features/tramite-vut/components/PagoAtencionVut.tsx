@@ -260,18 +260,20 @@ export function PagoAtencionVut({
               {formatearMontoConMoneda(liquidacion.monto_total)}
             </Typography>
           </Box>
-          <Button
-            component={Link}
-            href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
-            size="small"
-            startIcon={<ArrowBackOutlinedIcon />}
-            sx={{
-              textTransform: "none",
-              alignSelf: { xs: "flex-start", sm: "center" },
-            }}
-          >
-            Ver liquidación
-          </Button>
+          {pago && pago.estado_pago !== "RECHAZADO" ? null : (
+            <Button
+              component={Link}
+              href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
+              size="small"
+              startIcon={<ArrowBackOutlinedIcon />}
+              sx={{
+                textTransform: "none",
+                alignSelf: { xs: "flex-start", sm: "center" },
+              }}
+            >
+              Ver liquidación
+            </Button>
+          )}
         </Stack>
 
         {pago ? (

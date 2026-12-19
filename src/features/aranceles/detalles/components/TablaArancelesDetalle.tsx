@@ -3,10 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 
-import type {
-  CampoFormulario,
-  OpcionSelect,
-} from "@/features/shared/crud/tipos";
+import { CampoFormulario, OpcionSelect } from "../../comun/components/tipos";
 
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
@@ -22,6 +19,7 @@ import {
   cambiarEstadoArancelDetalleAction,
   crearArancelDetalleAction,
   listarArancelesDetalleAction,
+  previewNroArancelDetalleAction,
 } from "../acciones";
 
 import { listarArancelesGeneralesAction } from "../../arancel-general/acciones";
@@ -59,6 +57,12 @@ export function TablaArancelesDetalle() {
     [],
   );
 
+  /**
+   * Campos del formulario.
+   * - `nro_arancel` es solo lectura y se calcula con `previewAsync`
+   *   al cambiar el arancel general.
+   * - `codigo_anterior` es opcional y solo se envía en creación.
+   */
   const campos = useMemo<CampoFormulario[]>(
     () => [
       {
@@ -73,9 +77,17 @@ export function TablaArancelesDetalle() {
       {
         nombre: "nro_arancel",
         etiqueta: "N° arancel",
-        requerido: true,
-        maxLength: 50,
-        soloNumeros: true,
+        soloLectura: true,
+        ayuda: "Se genera automáticamente al guardar.",
+        previewAsync: {
+          campoOrigen: "arancel_general_id",
+          calcular: async (arancelGeneralId: string): Promise<string> => {
+            const resultado =
+              await previewNroArancelDetalleAction(arancelGeneralId);
+            if (!resultado.ok || !resultado.datos) return "";
+            return resultado.datos.nro_arancel;
+          },
+        },
       },
       {
         nombre: "grupo",
@@ -90,6 +102,13 @@ export function TablaArancelesDetalle() {
         tipo: "multiline",
         requerido: true,
         maxLength: 250,
+      },
+      {
+        nombre: "codigo_anterior",
+        etiqueta: "Código anterior",
+        maxLength: 50,
+        ayuda: "Opcional. Solo se registra al crear el detalle.",
+        soloLecturaEnEdicion: true,
       },
     ],
     [gruposArancel],
@@ -132,6 +151,7 @@ export function TablaArancelesDetalle() {
 
   /**
    * Carga aranceles generales activos.
+   * 👇 Etiqueta del SELECT: código - nombre - descripción
    */
   const cargarAranceles = useCallback(
     async (search = "") => {
@@ -151,10 +171,18 @@ export function TablaArancelesDetalle() {
         }
 
         setOpcionesAranceles(
-          resultado.pagina.items.map((arancel: ArancelGeneral) => ({
-            valor: arancel.id,
-            etiqueta: arancel.nombre,
-          })),
+          resultado.pagina.items.map((arancel: ArancelGeneral) => {
+            const partes = [
+              arancel.codigo,
+              arancel.nombre,
+              arancel.descripcion,
+            ].filter(Boolean);
+
+            return {
+              valor: arancel.id,
+              etiqueta: partes.join(" - "),
+            };
+          }),
         );
       } catch {
         toast.error("No fue posible cargar los aranceles generales.");
@@ -165,9 +193,6 @@ export function TablaArancelesDetalle() {
     [toast],
   );
 
-  /**
-   * Carga las opciones al iniciar el componente.
-   */
   useEffect(() => {
     const ejecutarCargaInicial = async () => {
       await Promise.all([cargarAranceles(), cargarPadres()]);
@@ -176,16 +201,10 @@ export function TablaArancelesDetalle() {
     void ejecutarCargaInicial();
   }, [cargarAranceles, cargarPadres]);
 
-  /**
-   * Cerrar el diálogo de relaciones.
-   */
   const cerrarRelaciones = useCallback(() => {
     setFilaRelaciones(null);
   }, []);
 
-  /**
-   * Columnas de la tabla.
-   */
   const columnas = useMemo<GridColDef<ArancelDetalle>[]>(
     () => [
       {
@@ -199,6 +218,14 @@ export function TablaArancelesDetalle() {
         headerName: "Descripción",
         minWidth: 260,
         flex: 1.4,
+      },
+      {
+        field: "codigo_anterior",
+        headerName: "Código anterior",
+        minWidth: 130,
+        flex: 0.6,
+        sortable: false,
+        valueGetter: (_valor, fila) => fila.codigo_anterior || "—",
       },
       {
         field: "arancel_general",
@@ -289,6 +316,7 @@ export function TablaArancelesDetalle() {
         valoresIniciales={(fila) => ({
           arancel_general_id: fila?.arancel_general_id ?? "",
           nro_arancel: fila?.nro_arancel ?? "",
+          codigo_anterior: fila?.codigo_anterior ?? "",
           descripcion: fila?.descripcion ?? "",
           grupo: fila?.grupo ?? GrupoArancelDetalle.VALORES,
         })}

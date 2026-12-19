@@ -11,6 +11,9 @@ export interface ArancelRelacionTarifaInterface {
   vigente_desde: string;
   vigente_hasta: string | null;
   monto: string;
+  tipo: string;
+  descripcion: string | null;
+  tipo_moneda: string;
   estado: string;
 }
 
@@ -19,6 +22,7 @@ export interface ArancelRelacionDetalleInterface {
   nro_arancel: string;
   descripcion: string;
   grupo: string;
+  codigo_anterior: string | null;
   estado: string;
   tarifas: ArancelRelacionTarifaInterface[];
 }
@@ -45,6 +49,7 @@ export interface ArancelDetalleRelacionesResponse {
   nro_arancel: string;
   grupo: string;
   descripcion: string;
+  codigo_anterior: string | null;
   estado: string;
 
   padres: ArancelDetalleRelacionInterface[];

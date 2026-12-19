@@ -1,7 +1,10 @@
-/**
- * Módulo: Aranceles / ArancelCalculo
- * Archivo: tipos.ts
- */
+export type OrigenCalculo = "SISTEMA" | "USUARIO";
+
+export type TipoCalculo =
+  | "PROTOCOLIZACION"
+  | "PORCENTAJE_INGRESOS"
+  | "FACTOR_SALARIO_MINIMO"
+  | "VALOR_ENTRE_FACTORES";
 
 export interface ArancelCalculo {
   id: string;
@@ -9,6 +12,9 @@ export interface ArancelCalculo {
   nombre: string;
   vigencia_desde: Date;
   vigencia_hasta: Date | null;
+  origen_calculo: OrigenCalculo;
+  tipo_calculo: TipoCalculo;
+  configuracion: Record<string, unknown>;
   estado: string;
 
   _created_at: Date;
@@ -25,8 +31,10 @@ export interface ArancelCalculoDto {
   nombre: string;
   vigencia_desde: string;
   vigencia_hasta?: string | null;
+  origen_calculo: OrigenCalculo;
+  tipo_calculo: TipoCalculo;
+  configuracion: Record<string, unknown>;
 }
-
 
 export interface ArancelCalculoMessageResponse {
   message: string;
@@ -43,4 +51,8 @@ export interface CalcularArancelResponse {
 
 export interface TieneConfiguracionResponse {
   permite_calculo: boolean;
+  tipo_calculo?: string;
+  campo_input?: string;
+  etiqueta_campo?: string;
+  valor_referencia?: number;
 }

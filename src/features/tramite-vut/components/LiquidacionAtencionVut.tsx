@@ -14,7 +14,6 @@ import {
   DialogContent,
   DialogTitle,
   IconButton,
-  MenuItem,
   Paper,
   Stack,
   Step,
@@ -39,7 +38,7 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import {
   generarLiquidacionVutActionTA,
-  calcularArancelActionTA,
+  calcularSwitchArancelActionTA,
   tieneConfiguracionArancelActionTA,
 } from "../acciones";
 import type {
@@ -128,7 +127,6 @@ export function LiquidacionAtencionVut({
   const toast = useToast();
   const consultaIngreso = `?ingreso=${encodeURIComponent(atencion.ingreso_tramite_id)}`;
 
-  /* ─────────── Estado (intacto) ─────────── */
   const [liquidacion, setLiquidacion] = useState(liquidacionInicial);
   const [lineas, setLineas] = useState(() =>
     crearLineasIniciales(liquidacionInicial, atencion),
@@ -142,6 +140,17 @@ export function LiquidacionAtencionVut({
   const [configuracionesCalculo, setConfiguracionesCalculo] = useState<
     Record<string, "CONSULTANDO" | "SI" | "NO" | "ERROR">
   >({});
+  const [metaCalculo, setMetaCalculo] = useState<
+    Record<
+      string,
+      {
+        tipo_calculo?: string;
+        campo_input?: string;
+        etiqueta_campo?: string;
+        valor_referencia?: number;
+      }
+    >
+  >({});
   const [calculosCompletos, setCalculosCompletos] = useState<
     Record<string, boolean>
   >({});
@@ -149,7 +158,6 @@ export function LiquidacionAtencionVut({
   const [consultandoConcepto, setConsultandoConcepto] = useState(false);
   const [intentoGenerar, setIntentoGenerar] = useState(false);
 
-  /* ─────────── useEffect (intacto) ─────────── */
   useEffect(() => {
     if (liquidacion || !atencion.servicio.id) return;
     let vigente = true;
@@ -174,6 +182,15 @@ export function LiquidacionAtencionVut({
           [atencion.servicio.id]: permiteCalculo ? "SI" : "NO",
         }));
         if (permiteCalculo) {
+          setMetaCalculo((actuales) => ({
+            ...actuales,
+            [atencion.servicio.id]: {
+              tipo_calculo: resultado.datos.tipo_calculo,
+              campo_input: resultado.datos.campo_input,
+              etiqueta_campo: resultado.datos.etiqueta_campo,
+              valor_referencia: resultado.datos.valor_referencia,
+            },
+          }));
           setLineas((actuales) =>
             actuales.map((linea) =>
               linea.arancel_detalle_id === atencion.servicio.id
@@ -198,7 +215,6 @@ export function LiquidacionAtencionVut({
     };
   }, [atencion.servicio.id, liquidacion, toast]);
 
-  /* ─────────── Derivados (intacto) ─────────── */
   const puedeGenerar =
     atencion.requisitos.length > 0 &&
     atencion.requisitos.every(
@@ -248,7 +264,16 @@ export function LiquidacionAtencionVut({
     return Number.isFinite(valor) && valor > 0;
   });
   const mostrarColumnaMontoBase =
-    hayConceptosCalculables || hayMontoBaseGuardado;
+    lineas.some((linea) => {
+      const meta = metaCalculo[linea.arancel_detalle_id];
+      return Boolean(meta?.campo_input) || meta?.valor_referencia !== undefined;
+    }) || hayMontoBaseGuardado;
+
+  const etiquetaMontoBase =
+    lineas
+      .map((l) => metaCalculo[l.arancel_detalle_id])
+      .find((m) => m?.campo_input)?.etiqueta_campo ?? "Monto base";
+
   const requisitosPendientes = atencion.requisitos.filter(
     (requisito) => requisito.estado_revision !== "VERIFICADO",
   ).length;
@@ -288,7 +313,6 @@ export function LiquidacionAtencionVut({
     }
   }
 
-  /* ─────────── Handlers (intactos) ─────────── */
   async function agregarConcepto() {
     const concepto = conceptos.find(
       (item) => item.arancel_detalle_id === arancelSeleccionado,
@@ -339,6 +363,17 @@ export function LiquidacionAtencionVut({
       ...actuales,
       [concepto.arancel_detalle_id]: permiteCalculo ? "SI" : "NO",
     }));
+    if (permiteCalculo) {
+      setMetaCalculo((actuales) => ({
+        ...actuales,
+        [concepto.arancel_detalle_id]: {
+          tipo_calculo: configuracion.datos.tipo_calculo,
+          campo_input: configuracion.datos.campo_input,
+          etiqueta_campo: configuracion.datos.etiqueta_campo,
+          valor_referencia: configuracion.datos.valor_referencia,
+        },
+      }));
+    }
     setCalculosCompletos((actuales) => ({
       ...actuales,
       [clave]: !permiteCalculo,
@@ -362,17 +397,29 @@ export function LiquidacionAtencionVut({
   }
 
   async function calcularLinea(linea: LineaEdicion) {
-    const base = Number(linea.monto_base);
-    if (linea.monto_base === "" || !Number.isFinite(base) || base < 0) {
-      toast.error("Ingrese un monto base válido para calcular el arancel.");
-      return;
+    const meta = metaCalculo[linea.arancel_detalle_id];
+    const requiereInput = Boolean(meta?.campo_input);
+
+    let input: Record<string, unknown> = {};
+
+    if (requiereInput) {
+      const base = Number(linea.monto_base);
+      if (linea.monto_base === "" || !Number.isFinite(base) || base < 0) {
+        toast.error(
+          `Ingrese un valor válido en "${meta?.etiqueta_campo ?? "el campo base"}".`,
+        );
+        return;
+      }
+      input = { [meta!.campo_input!]: base };
     }
+
     setCalculandoId(linea.clave);
-    let resultado: Awaited<ReturnType<typeof calcularArancelActionTA>>;
+
+    let resultado: Awaited<ReturnType<typeof calcularSwitchArancelActionTA>>;
     try {
-      resultado = await calcularArancelActionTA({
+      resultado = await calcularSwitchArancelActionTA({
         arancel_detalle_id: linea.arancel_detalle_id,
-        monto_contrato: base,
+        input,
       });
     } catch {
       setCalculandoId(null);
@@ -383,7 +430,9 @@ export function LiquidacionAtencionVut({
       toast.error("No se pudo calcular el importe. Intente nuevamente.");
       return;
     }
+
     setCalculandoId(null);
+
     if (!resultado.ok) {
       setCalculosCompletos((actuales) => ({
         ...actuales,
@@ -392,6 +441,7 @@ export function LiquidacionAtencionVut({
       toast.error(resultado.mensaje);
       return;
     }
+
     setLineas((actuales) =>
       actuales.map((item) =>
         item.clave === linea.clave
@@ -543,7 +593,6 @@ export function LiquidacionAtencionVut({
           mx: "auto",
         }}
       >
-        {/* Stepper horizontal */}
         <Paper
           variant="outlined"
           sx={{
@@ -566,7 +615,6 @@ export function LiquidacionAtencionVut({
           </Stepper>
         </Paper>
 
-        {/* Header */}
         <Stack
           direction={{ xs: "column", sm: "row" }}
           sx={{
@@ -600,7 +648,6 @@ export function LiquidacionAtencionVut({
           </Button>
         </Stack>
 
-        {/* Card: arancel de la atención */}
         <Paper
           variant="outlined"
           sx={{ p: { xs: 2, md: 2.5 }, borderRadius: 2, mb: 2 }}
@@ -678,7 +725,7 @@ export function LiquidacionAtencionVut({
                   : configuracionServicio === "SI"
                     ? calculosCompletos[lineaServicio?.clave ?? ""]
                       ? `Bs ${moneda(lineaServicio?.precio_unitario ?? 0)} / Servicio`
-                      : "Ingrese la base para calcular"
+                      : `Ingrese ${metaCalculo[atencion.servicio.id]?.etiqueta_campo ?? "el valor"} para calcular`
                     : `Bs ${moneda(atencion.servicio.tarifa?.monto ?? 0)} / Servicio`}
               </Typography>
             </Box>
@@ -706,7 +753,6 @@ export function LiquidacionAtencionVut({
           </Typography>
         </Paper>
 
-        {/* Card: conceptos */}
         <Paper
           variant="outlined"
           sx={{ p: { xs: 2, md: 2.5 }, borderRadius: 2, mb: 2 }}
@@ -753,11 +799,7 @@ export function LiquidacionAtencionVut({
               </Typography>
               <Box component="ul" sx={{ m: 0, pl: 2.25 }}>
                 {bloqueosLiquidacion.map((bloqueo) => (
-                  <Typography
-                    component="li"
-                    variant="body2"
-                    key={bloqueo}
-                  >
+                  <Typography component="li" variant="body2" key={bloqueo}>
                     {bloqueo}
                   </Typography>
                 ))}
@@ -775,7 +817,6 @@ export function LiquidacionAtencionVut({
             </Alert>
           ) : null}
 
-          {/* Formulario agregar concepto */}
           {!liquidacion ? (
             <Paper
               variant="outlined"
@@ -954,7 +995,6 @@ export function LiquidacionAtencionVut({
             </Paper>
           ) : null}
 
-          {/* Tabla de conceptos */}
           {lineas.length ? (
             <TableContainer
               sx={{
@@ -975,7 +1015,7 @@ export function LiquidacionAtencionVut({
                     </TableCell>
                     {mostrarColumnaMontoBase ? (
                       <TableCell sx={{ minWidth: 210, fontWeight: 700 }}>
-                        Monto base
+                        {etiquetaMontoBase}
                       </TableCell>
                     ) : null}
                     <TableCell sx={{ fontWeight: 700 }}>Precio</TableCell>
@@ -997,6 +1037,7 @@ export function LiquidacionAtencionVut({
                       !(linea.codigo_certificado ?? "").trim();
                     const mostrarErrorCertificado =
                       intentoGenerar && certificadoVacio;
+                    const meta = metaCalculo[linea.arancel_detalle_id];
                     return (
                       <TableRow key={linea.clave} hover>
                         <TableCell>
@@ -1095,23 +1136,44 @@ export function LiquidacionAtencionVut({
                                   linea.arancel_detalle_id
                                 ] === "SI"
                               ) {
+                                if (meta?.campo_input) {
+                                  return (
+                                    <TextField
+                                      size="small"
+                                      type="number"
+                                      placeholder={
+                                        meta.etiqueta_campo ?? "Monto base"
+                                      }
+                                      slotProps={{
+                                        htmlInput: { min: 0, step: 0.01 },
+                                      }}
+                                      value={linea.monto_base ?? ""}
+                                      disabled={calculandoId === linea.clave}
+                                      onChange={(event) =>
+                                        cambiarMontoBase(
+                                          linea.clave,
+                                          event.target.value,
+                                        )
+                                      }
+                                    />
+                                  );
+                                }
+
+                                if (meta?.valor_referencia !== undefined) {
+                                  return (
+                                    <Typography sx={{ fontSize: 13 }}>
+                                      Bs {moneda(meta.valor_referencia)}
+                                    </Typography>
+                                  );
+                                }
+
                                 return (
-                                  <TextField
-                                    size="small"
-                                    type="number"
-                                    placeholder="Monto base"
-                                    slotProps={{
-                                      htmlInput: { min: 0, step: 0.01 },
-                                    }}
-                                    value={linea.monto_base ?? ""}
-                                    disabled={calculandoId === linea.clave}
-                                    onChange={(event) =>
-                                      cambiarMontoBase(
-                                        linea.clave,
-                                        event.target.value,
-                                      )
-                                    }
-                                  />
+                                  <Typography
+                                    variant="body2"
+                                    color="text.secondary"
+                                  >
+                                    —
+                                  </Typography>
                                 );
                               }
 
@@ -1146,22 +1208,31 @@ export function LiquidacionAtencionVut({
                             {configuracionesCalculo[
                               linea.arancel_detalle_id
                             ] === "SI" ? (
-                              <Button
-                                size="small"
-                                variant="outlined"
-                                onClick={() => void calcularLinea(linea)}
-                                disabled={
-                                  calculandoId !== null ||
-                                  !String(linea.monto_base ?? "").trim()
-                                }
-                                sx={{ textTransform: "none" }}
-                              >
-                                {calculandoId === linea.clave
-                                  ? "Calculando…"
-                                  : calculosCompletos[linea.clave]
-                                    ? "Recalcular"
-                                    : "Calcular"}
-                              </Button>
+                              (() => {
+                                const requiereInput = Boolean(
+                                  meta?.campo_input,
+                                );
+                                const puedeCalcular =
+                                  !requiereInput ||
+                                  String(linea.monto_base ?? "").trim() !== "";
+                                return (
+                                  <Button
+                                    size="small"
+                                    variant="outlined"
+                                    onClick={() => void calcularLinea(linea)}
+                                    disabled={
+                                      calculandoId !== null || !puedeCalcular
+                                    }
+                                    sx={{ textTransform: "none" }}
+                                  >
+                                    {calculandoId === linea.clave
+                                      ? "Calculando…"
+                                      : calculosCompletos[linea.clave]
+                                        ? "Recalcular"
+                                        : "Calcular"}
+                                  </Button>
+                                );
+                              })()
                             ) : configuracionesCalculo[
                                 linea.arancel_detalle_id
                               ] === "CONSULTANDO" ? (
@@ -1206,7 +1277,6 @@ export function LiquidacionAtencionVut({
             </Alert>
           )}
 
-          {/* Total */}
           <Box
             sx={{
               mt: 2,
@@ -1248,7 +1318,6 @@ export function LiquidacionAtencionVut({
           </Box>
         </Paper>
 
-        {/* Footer sticky mobile */}
         <Paper
           variant="outlined"
           elevation={0}
@@ -1345,7 +1414,6 @@ export function LiquidacionAtencionVut({
         </Paper>
       </Box>
 
-      {/* Diálogo impresión (mismo contenido) */}
       <Dialog
         open={impresionAbierta}
         onClose={() => setImpresionAbierta(false)}
@@ -1385,7 +1453,6 @@ export function LiquidacionAtencionVut({
         </DialogContent>
       </Dialog>
 
-      {/* Diálogo confirmación (mismo contenido) */}
       <Dialog
         open={confirmacionAbierta}
         onClose={() => setConfirmacionAbierta(false)}

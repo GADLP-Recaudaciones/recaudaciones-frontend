@@ -5,7 +5,11 @@ import type {
   Pagina,
   ParametrosListado,
 } from "@/features/seguridad/comun/tipos";
-import type { ArancelDetalle, ArancelDetalleDto } from "../tipos";
+import type {
+  ArancelDetalle,
+  ArancelDetalleDto,
+  PreviewNroArancelResponse,
+} from "../tipos";
 
 interface Opcion {
   valor: string;
@@ -234,5 +238,14 @@ export function obtenerPadresPorHijo(
         ...(tipoRelacion ? { tipoRelacion } : {}),
       },
     },
+  );
+}
+export function previewNroArancelDetalle(
+  token: string,
+  arancelGeneralId: string,
+): Promise<PreviewNroArancelResponse> {
+  return solicitar<PreviewNroArancelResponse>(
+    `/arancel-detalle/preview-nro/${encodeURIComponent(arancelGeneralId)}`,
+    { token },
   );
 }

@@ -11,6 +11,7 @@ import type {
   ArancelGeneral,
   ArancelGeneralCompletoResponse,
   ArancelGeneralDto,
+  PreviewCodigoResponse,
 } from "../tipos";
 
 interface Opcion {
@@ -175,5 +176,15 @@ export function listarArancelesGeneralesPorUnidades(
         unidadesIds: unidadesIds.join(","),
       },
     },
+  );
+}
+
+export function previewCodigoArancelGeneral(
+  token: string,
+  unidadEjecutoraId: string,
+): Promise<PreviewCodigoResponse> {
+  return solicitar<PreviewCodigoResponse>(
+    `/arancel-general/preview-codigo/${encodeURIComponent(unidadEjecutoraId)}`,
+    { token },
   );
 }

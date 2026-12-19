@@ -866,7 +866,7 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
                     void seleccionarArancelGeneral(arancel);
                   }}
                   getOptionLabel={(arancel) =>
-                    `${arancel.codigo} · ${arancel.nombre}`
+                    `${arancel.codigo} · ${arancel.nombre} · ${arancel.descripcion ?? ""}`
                   }
                   isOptionEqualToValue={(opcion, valor) =>
                     opcion.id === valor.id
@@ -923,17 +923,17 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
                         >
                           {arancel.nombre}
                         </Typography>
-                        {arancel.unidad_ejecutora?.nombre ? (
+                        {arancel.descripcion ? (
                           <Typography
                             variant="caption"
                             color="text.secondary"
                             sx={{
-                              lineHeight: 1.2,
+                              lineHeight: 1.3,
                               textAlign: "left",
                               width: "100%",
                             }}
                           >
-                            {arancel.unidad_ejecutora.nombre}
+                            {arancel.descripcion}
                           </Typography>
                         ) : null}
                       </Box>
@@ -1019,7 +1019,11 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
                         <Typography
                           variant="body2"
                           color="text.primary"
-                          sx={{ lineHeight: 1.35, textAlign: "left", width: "100%" }}
+                          sx={{
+                            lineHeight: 1.35,
+                            textAlign: "left",
+                            width: "100%",
+                          }}
                         >
                           {detalle.descripcion}
                         </Typography>
@@ -1027,7 +1031,11 @@ export function SolicitudTramiteVut({ tramiteId }: { tramiteId?: string }) {
                           <Typography
                             variant="caption"
                             color="text.secondary"
-                            sx={{ lineHeight: 1.2, textAlign: "left", width: "100%" }}
+                            sx={{
+                              lineHeight: 1.2,
+                              textAlign: "left",
+                              width: "100%",
+                            }}
                           >
                             {detalle.grupo}
                           </Typography>

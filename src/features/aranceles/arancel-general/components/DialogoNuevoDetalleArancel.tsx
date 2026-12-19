@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useToast } from "@/common/components/ToastProvider";
@@ -13,33 +13,95 @@ import type {
 import { arancelDetalleSchema } from "../../detalles/schemas/arancel-detalle.schema";
 import { crearArancelDetalleAction } from "../../detalles/acciones";
 import { GrupoArancelDetalle } from "../../detalles/tipos";
+import type { ArancelGeneral } from "../../arancel-general/tipos";
+import { listarArancelesGeneralesAction } from "../../arancel-general/acciones";
 
 interface Props {
   abierto: boolean;
   arancelGeneralId: string;
-  opcionesUnidades: OpcionSelect[];
-  cargandoUnidades: boolean;
-  onBuscarUnidades: (search: string) => void;
+  nroArancelPreview: string;
   onCerrar: () => void;
 }
 
 export function DialogoNuevoDetalleArancel({
   abierto,
   arancelGeneralId,
+  nroArancelPreview,
   onCerrar,
 }: Props) {
   const toast = useToast();
   const router = useRouter();
   const [guardando, setGuardando] = useState(false);
 
+  // Opciones dinámicas de aranceles generales.
+  const [opcionesAranceles, setOpcionesAranceles] = useState<OpcionSelect[]>(
+    [],
+  );
+  const [cargandoAranceles, setCargandoAranceles] = useState(false);
+
+  const cargarAranceles = useCallback(
+    async (search = "") => {
+      setCargandoAranceles(true);
+
+      try {
+        const resultado = await listarArancelesGeneralesAction({
+          page: 1,
+          limit: 50,
+          search,
+          status: "ACTIVO",
+        });
+
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          return;
+        }
+
+        setOpcionesAranceles(
+          resultado.pagina.items.map((arancel: ArancelGeneral) => {
+            const partes = [
+              arancel.codigo,
+              arancel.nombre,
+              arancel.descripcion,
+            ].filter(Boolean);
+
+            return {
+              valor: arancel.id,
+              etiqueta: partes.join(" - "),
+            };
+          }),
+        );
+      } catch {
+        toast.error("No fue posible cargar los aranceles generales.");
+      } finally {
+        setCargandoAranceles(false);
+      }
+    },
+    [toast],
+  );
+
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      cargarAranceles();
+    });
+  }, [cargarAranceles]);
+
   const camposDetalle = useMemo<CampoFormulario[]>(
     () => [
       {
+        nombre: "arancel_general_id",
+        etiqueta: "Arancel general",
+        tipo: "select",
+        requerido: true,
+        opcionesDinamicas: true,
+        buscarOpciones: true,
+        placeholderBusqueda: "Buscar arancel general...",
+      },
+      {
         nombre: "nro_arancel",
         etiqueta: "N° arancel",
-        requerido: true,
-        maxLength: 50,
-        soloNumeros: true,
+        soloLectura: true,
+        ayuda: "Se genera automáticamente al guardar.",
+        // 👇 SIN previewAsync: el valor ya viene en valoresIniciales
       },
       {
         nombre: "grupo",
@@ -64,6 +126,12 @@ export function DialogoNuevoDetalleArancel({
         requerido: true,
         maxLength: 250,
       },
+      {
+        nombre: "codigo_anterior",
+        etiqueta: "Código anterior",
+        maxLength: 50,
+        ayuda: "Opcional. Solo se registra al crear el detalle.",
+      },
     ],
     [],
   );
@@ -71,12 +139,12 @@ export function DialogoNuevoDetalleArancel({
   const valoresInicialesDetalle = useMemo(
     () => ({
       arancel_general_id: arancelGeneralId,
-      unidad_ejecutora_id: "",
-      nro_arancel: "",
+      nro_arancel: nroArancelPreview,
       grupo: GrupoArancelDetalle.VALORES,
       descripcion: "",
+      codigo_anterior: "",
     }),
-    [arancelGeneralId],
+    [arancelGeneralId, nroArancelPreview],
   );
 
   const guardarDetalle = async (
@@ -115,6 +183,15 @@ export function DialogoNuevoDetalleArancel({
         onCerrar();
       }}
       onGuardar={guardarDetalle}
+      opcionesDinamicas={{
+        arancel_general_id: opcionesAranceles,
+      }}
+      cargandoOpciones={{
+        arancel_general_id: cargandoAranceles,
+      }}
+      onBuscarOpciones={{
+        arancel_general_id: cargarAranceles,
+      }}
     />
   );
 }

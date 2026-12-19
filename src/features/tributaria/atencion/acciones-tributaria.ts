@@ -480,6 +480,9 @@ function construirDto(valores: Record<string, ValorFormulario>): InmuebleDto {
   return {
     codigo_catastral: texto(valores.codigo_catastral) || null,
     numero_inmueble: texto(valores.numero_inmueble),
+    ...(texto(valores.municipio_id)
+      ? { municipio_id: texto(valores.municipio_id) }
+      : {}),
     folio_real: texto(valores.folio_real) || null,
     direccion: texto(valores.direccion),
     ...(texto(valores.latitud)
@@ -488,11 +491,11 @@ function construirDto(valores: Record<string, ValorFormulario>): InmuebleDto {
     ...(texto(valores.longitud)
       ? { longitud: Number(texto(valores.longitud)) }
       : {}),
-    superficie_transferida: texto(valores.superficie_transferida) || null,
     localidad: texto(valores.localidad) || null,
     zona: texto(valores.zona) || null,
     superficie_total: texto(valores.superficie_total),
     tipo_inmueble: texto(valores.tipo_inmueble) || null,
+    ambito: texto(valores.ambito) || null,
     valor_catastral: texto(valores.valor_catastral) || null,
     unidad_medida: texto(valores.unidad_medida) || null,
     gestion_catastro: numero(valores.gestion_catastro),

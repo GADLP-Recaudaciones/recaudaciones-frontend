@@ -5,7 +5,10 @@ import { Box, Container, Typography } from "@mui/material";
 import VerifiedRoundedIcon from "@mui/icons-material/VerifiedRounded";
 import ErrorOutlineRoundedIcon from "@mui/icons-material/ErrorOutlineRounded";
 
-import { verificarFormularioTransmision } from "@/features/tributaria/transmision/services/servicio-transmisiones";
+import {
+  obtenerFormularioVerificacion,
+  verificarFormularioTransmision,
+} from "@/features/tributaria/transmision/services/servicio-transmisiones";
 
 type Props = { params: Promise<{ idTransmision: string }> };
 type Par = [etiqueta: string, valor: React.ReactNode];
@@ -45,6 +48,14 @@ async function ContenidoVerificacion({ params }: Props) {
         mensaje="No se encontró el formulario solicitado. Verifica el enlace o contacta al área tributaria."
       />
     );
+  }
+
+  let htmlFormulario = "";
+  try {
+    const res = await obtenerFormularioVerificacion(idTransmision);
+    htmlFormulario = res.html;
+  } catch {
+    htmlFormulario = "";
   }
 
   const { bien, pago, actuantes } = formulario;
@@ -283,6 +294,45 @@ async function ContenidoVerificacion({ params }: Props) {
             )}
           </Box>
         </Box>
+
+        {htmlFormulario ? (
+          <Box
+            sx={{
+              mt: 4,
+              bgcolor: "white",
+              borderRadius: 3,
+              overflow: "hidden",
+              boxShadow: "0 20px 50px -28px rgba(0,0,0,0.45)",
+            }}
+          >
+            <Box
+              sx={{
+                px: { xs: 2, sm: 3 },
+                py: { xs: 2, sm: 2.5 },
+                borderBottom: "1px solid #e2e8f0",
+              }}
+            >
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{ fontWeight: 800, color: ACENTO_OSCURO }}
+              >
+                {formulario.tipoFormulario}
+              </Typography>
+            </Box>
+            <Box
+              component="iframe"
+              title={formulario.tipoFormulario}
+              srcDoc={htmlFormulario}
+              sx={{
+                width: "100%",
+                height: { xs: 420, sm: 560, md: 680 },
+                border: 0,
+                display: "block",
+              }}
+            />
+          </Box>
+        ) : null}
 
         <Typography
           variant="body2"

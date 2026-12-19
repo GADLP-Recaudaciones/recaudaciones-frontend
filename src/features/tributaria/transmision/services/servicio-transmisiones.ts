@@ -86,6 +86,15 @@ export function obtenerTransmisionPorTramite(token: string, tramiteId: string) {
   });
 }
 export type { Transmision };
+export function obtenerFormularioVerificacion(idTransmision: string) {
+  if (!idTransmision || idTransmision === "undefined") {
+    return Promise.reject(new Error("ID de transmisión inválido"));
+  }
+  return solicitar<{ html: string }>(
+    `/tributaria/transmision/verificacion/${encodeURIComponent(idTransmision)}/formulario`,
+    {},
+  );
+}
 
 export function verificarFormularioTransmision(idTransmision: string) {
   if (!idTransmision || idTransmision === "undefined") {

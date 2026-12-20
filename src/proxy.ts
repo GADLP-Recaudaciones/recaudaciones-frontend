@@ -19,8 +19,15 @@ import {
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
+  const RUTAS_PUBLICAS = ["/verificacion"];
+
   // El login siempre es accesible; la página decide si ya hay sesión.
-  if (pathname === RUTAS.login) {
+  if (
+    pathname === RUTAS.login ||
+    RUTAS_PUBLICAS.some(
+      (ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`),
+    )
+  ) {
     return NextResponse.next();
   }
 

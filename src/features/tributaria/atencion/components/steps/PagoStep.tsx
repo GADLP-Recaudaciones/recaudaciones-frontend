@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import {
   Alert,
   Box,
@@ -178,7 +179,7 @@ export function PagoStep({
     if (!transmision || !calculo) return null;
     if (!validarDatosPago(modoPago === "MANUAL")) return null;
     const montoARegistrar =
-      modoPago === "SIMULACION" ? calculo.total_pagar : monto;
+      modoPago === "QR" ? calculo.total_pagar : monto;
     const resultado = await registrarPagoTributarioActionTR({
       tramite_id: transmision.tramite_id,
       cuenta_bancaria_id: cuenta,

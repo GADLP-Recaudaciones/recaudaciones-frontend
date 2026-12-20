@@ -394,7 +394,14 @@ export function LoginForm({
 
       <footer className={styles.pageFooter}>
         <span aria-hidden="true" />
-        Gobierno Autónomo Departamental de La Paz
+        <div className={styles.footerText}>
+          <span className={styles.footerMain}>
+            Gobierno Autónomo Departamental de La Paz
+          </span>
+          <span className={styles.footerSub}>
+            DDOT — Dirección de Desarrollo Organizacional y Tecnologías
+          </span>
+        </div>
       </footer>
     </main>
   );

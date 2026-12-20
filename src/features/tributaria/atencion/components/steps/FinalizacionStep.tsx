@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Box,
@@ -11,22 +11,16 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
-  Divider,
-  FormControlLabel,
   Paper,
   Stack,
-  Switch,
   Typography,
 } from "@mui/material";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
-import QrCode2OutlinedIcon from "@mui/icons-material/QrCode2Outlined";
+import { FormularioTributarioPdfDialog } from "../FormularioTributarioPdfDialog";
 import { useToast } from "@/common/components/ToastProvider";
-import {
-  guardarPasoTransmisionActionTR,
-  obtenerFormularioDeclaracionTributariaActionTR,
-} from "../../acciones-tributaria";
+import { guardarPasoTransmisionActionTR } from "../../acciones-tributaria";
 
 const VERDE_BG = "rgba(46, 125, 50, 0.06)";
 
@@ -55,26 +49,10 @@ export function FinalizacionStep({
   const [confirmacionAbierta, setConfirmacionAbierta] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [formularioAbierto, setFormularioAbierto] = useState(false);
-  const [cargandoFormulario, setCargandoFormulario] = useState(false);
-  const [htmlFormulario, setHtmlFormulario] = useState("");
-  const [papelFormulario, setPapelFormulario] = useState<"oficio" | "carta">("oficio");
-  const iframeFormulario = useRef<HTMLIFrameElement>(null);
 
-  async function abrirFormulario() {
-    if (!transmisionId) return;
-    setCargandoFormulario(true);
-    const resultado = await obtenerFormularioDeclaracionTributariaActionTR(
-      transmisionId,
-    );
-    setCargandoFormulario(false);
-    if (!resultado.ok) {
-      toast.error(resultado.mensaje);
-      return;
-    }
-    setHtmlFormulario(resultado.html);
-    setPapelFormulario("oficio");
-    setFormularioAbierto(true);
-  }
+  useEffect(() => {
+    if (finalizado && exenta) setFormularioAbierto(true);
+  }, [finalizado, exenta]);
 
   async function finalizar() {
     setGuardando(true);
@@ -167,20 +145,12 @@ export function FinalizacionStep({
               {pagoConfirmado || exenta ? (
                 <Button
                   variant="contained"
-                  startIcon={
-                    cargandoFormulario ? (
-                      <CircularProgress size={16} color="inherit" />
-                    ) : (
-                      <PrintOutlinedIcon />
-                    )
-                  }
-                  onClick={() => void abrirFormulario()}
-                  disabled={cargandoFormulario || !transmisionId}
+                  startIcon={<PrintOutlinedIcon />}
+                  onClick={() => setFormularioAbierto(true)}
+                  disabled={!transmisionId}
                   sx={{ mt: 2, textTransform: "none", fontWeight: 700 }}
                 >
-                  {cargandoFormulario
-                    ? "Preparando formulario…"
-                    : "Imprimir formulario de declaración jurada"}
+                  Imprimir formulario de declaración jurada
                 </Button>
               ) : null}
             </>
@@ -311,95 +281,11 @@ export function FinalizacionStep({
         </DialogActions>
       </Dialog>
 
-      <Dialog
-        open={formularioAbierto}
+      <FormularioTributarioPdfDialog
+        transmisionId={formularioAbierto ? transmisionId : null}
+        archivoGuardado
         onClose={() => setFormularioAbierto(false)}
-        fullWidth
-        maxWidth="xl"
-      >
-        <DialogTitle
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          Declaración jurada tributaria
-          <Button
-            onClick={() => setFormularioAbierto(false)}
-            size="small"
-            sx={{ minWidth: 0, textTransform: "none" }}
-          >
-            Cerrar
-          </Button>
-        </DialogTitle>
-        <DialogContent dividers sx={{ p: 0, height: { xs: "68vh", md: "78vh" } }}>
-          <iframe
-            ref={iframeFormulario}
-            title="Formulario tributario de declaración jurada"
-            srcDoc={htmlFormulario}
-            style={{ width: "100%", height: "100%", border: 0 }}
-          />
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 1.5, gap: 1 }}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={papelFormulario === "carta"}
-                onChange={(_, checked) => {
-                  const nuevo = checked ? "carta" : "oficio";
-                  setPapelFormulario(nuevo);
-                  const doc = iframeFormulario.current?.contentDocument;
-                  if (doc) {
-                    const style = doc.getElementById("page-size") as HTMLStyleElement | null;
-                    if (style) {
-                      const size =
-                        nuevo === "carta" ? "279.4mm 215.9mm" : "330mm 216mm";
-                      style.textContent = `@page{size:${size};margin:0}`;
-                    }
-                  }
-                }}
-                color="primary"
-              />
-            }
-            label={
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                {papelFormulario === "carta" ? "Carta horizontal" : "Oficio horizontal"}
-              </Typography>
-            }
-            sx={{ mr: 2 }}
-          />
-          <Box sx={{ flex: 1 }} />
-          <Button
-            variant="outlined"
-            onClick={() => {
-              if (!transmisionId) return;
-              const url = `${window.location.origin}/verificacion/${encodeURIComponent(transmisionId)}`;
-              window.open(url, "_blank", "noopener,noreferrer");
-            }}
-            disabled={!transmisionId}
-            startIcon={<QrCode2OutlinedIcon />}
-            sx={{ textTransform: "none" }}
-          >
-            Abrir QR
-          </Button>
-          <Button
-            onClick={() => setFormularioAbierto(false)}
-            sx={{ textTransform: "none" }}
-          >
-            Cerrar
-          </Button>
-          <Divider orientation="vertical" flexItem />
-          <Button
-            variant="contained"
-            onClick={() => iframeFormulario.current?.contentWindow?.print()}
-            startIcon={<PrintOutlinedIcon />}
-            sx={{ textTransform: "none", fontWeight: 700 }}
-          >
-            Imprimir formulario
-          </Button>
-        </DialogActions>
-      </Dialog>
+      />
     </Box>
   );
 }

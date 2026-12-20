@@ -13,6 +13,7 @@ export interface Transmision {
   ufv_actual: string | null;
   ufv_hecho_generador: string | null;
   estado_transmision: string;
+  archivo_pdf: string | null;
   estado_tramite: string;
   estado_pago?: string | null;
   observaciones: string | null;

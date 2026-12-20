@@ -406,7 +406,12 @@ export function ValoracionStep({
           {personaJuridica ? (
             <Paper
               variant="outlined"
-              sx={{ p: 1.5, mb: 2, borderRadius: 2, borderColor: esExencion ? "warning.main" : "divider" }}
+              sx={{
+                p: 1.5,
+                mb: 2,
+                borderRadius: 2,
+                borderColor: esExencion ? "warning.main" : "divider",
+              }}
             >
               <FormControlLabel
                 control={
@@ -420,10 +425,19 @@ export function ValoracionStep({
                     }}
                   />
                 }
-                label={<Typography sx={{ fontWeight: 700 }}>Aplicar exención</Typography>}
+                label={
+                  <Typography sx={{ fontWeight: 700 }}>
+                    Aplicar exención
+                  </Typography>
+                }
               />
-              <Typography variant="body2" color="text.secondary" sx={{ ml: 4.5 }}>
-                El trámite jurídico se finalizará sin registrar pago y el total será Bs 0,00.
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ ml: 4.5 }}
+              >
+                El trámite jurídico se finalizará sin registrar pago y el total
+                será Bs 0,00.
               </Typography>
             </Paper>
           ) : null}
@@ -541,14 +555,6 @@ export function ValoracionStep({
               <MenuItem value="SUCESION">Sucesión</MenuItem>
               <MenuItem value="ENTRE_VIVOS">Entre vivos</MenuItem>
             </TextField>
-            <TextField
-              size="small"
-              label="Observaciones"
-              value={transmision?.observaciones ?? "—"}
-              multiline
-              minRows={1}
-              slotProps={{ htmlInput: { readOnly: true } }}
-            />
           </Box>
 
           <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 2 }}>
@@ -937,8 +943,8 @@ export function ValoracionStep({
                     color="text.secondary"
                     sx={{ mt: 0.75, display: "block" }}
                   >
-                    El importe incorpora actualización UFV, intereses por
-                    tramos y multa IDF.
+                    El importe incorpora actualización UFV, intereses por tramos
+                    y multa IDF.
                   </Typography>
                 ) : null}
               </Paper>

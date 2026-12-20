@@ -242,7 +242,7 @@ export function AtencionTributariaWizard({
     setPagoConfirmado(false);
     setTramiteExento(false);
     void obtenerTransmisionAction(id)
-      .then((resultado) => {
+      .then(async (resultado) => {
         if (!vigente) return;
         if (!resultado.ok) {
           setErrorProgreso(resultado.mensaje);
@@ -270,32 +270,31 @@ export function AtencionTributariaWizard({
             .toUpperCase()
             .replace(/[\s-]+/g, "_") ?? "";
         const estadoGuardado = normalizarPaso(actual.estado_tramite);
-        const pasoGuardado =
+        let pasoGuardado =
           estadoGuardado === "FINALIZADO"
             ? pasos.findIndex((item) => item.id === "finalizacion")
             : pasos.findIndex(
                 (item) => item.id.toUpperCase() === estadoGuardado,
               );
         setTramiteFinalizado(estadoGuardado === "FINALIZADO");
-        void obtenerCalculoVigenteTributarioActionTR(id).then((resultadoCalculo) => {
-          if (vigente && resultadoCalculo.ok && resultadoCalculo.calculo) {
-            setTramiteExento(
-              resultadoCalculo.calculo.parametros_aplicados?.es_exencion === true,
-            );
-          }
-        });
-        if (["FINALIZACION", "FINALIZADO"].includes(estadoGuardado)) {
-          void obtenerPagoTributarioActionTR(actual.tramite_id).then(
-            (resultadoPago) => {
-              if (vigente && resultadoPago.ok) {
-                setPagoConfirmado(resultadoPago.pago?.estado_pago === "PAGADO");
-                setPagoRegistrado(
-                  resultadoPago.pago != null &&
-                    resultadoPago.pago.estado_pago !== "RECHAZADO",
-                );
-              }
-            },
-          );
+        const [resultadoCalculo, resultadoPago] = await Promise.all([
+          obtenerCalculoVigenteTributarioActionTR(id),
+          obtenerPagoTributarioActionTR(actual.tramite_id),
+        ]);
+        if (!vigente) return;
+        if (!resultadoPago.ok) {
+          setErrorProgreso(resultadoPago.mensaje);
+          setCargandoTransmision(false);
+          return;
+        }
+        const pagado = resultadoPago.pago?.estado_pago === "PAGADO";
+        const exento =
+          resultadoCalculo.ok &&
+          resultadoCalculo.calculo?.parametros_aplicados?.es_exencion === true;
+        setPagoConfirmado(pagado);
+        setTramiteExento(exento);
+        if (pagado || exento) {
+          pasoGuardado = pasos.findIndex((item) => item.id === "finalizacion");
         }
         if (pasoGuardado >= 0) {
           irA(pasoGuardado);
@@ -320,6 +319,15 @@ export function AtencionTributariaWizard({
 
   async function navegarA(indiceDestino: number) {
     setErrorProgreso("");
+    if (
+      indiceDestino < indice &&
+      (pagoConfirmado || tramiteExento || tramiteFinalizado)
+    ) {
+      setErrorProgreso(
+        "El trámite ya está cerrado para edición. Continúe a la finalización.",
+      );
+      return;
+    }
     if (
       indiceDestino < 0 ||
       indiceDestino >= pasos.length ||
@@ -592,7 +600,11 @@ export function AtencionTributariaWizard({
                 size="small"
                 color="inherit"
                 disabled={
-                  tramiteFinalizado || pagoRegistrado || esPrimero || ocupado
+                  tramiteFinalizado ||
+                  tramiteExento ||
+                  pagoConfirmado ||
+                  esPrimero ||
+                  ocupado
                 }
                 onClick={() => void navegarA(indice - 1)}
                 startIcon={<ArrowBackOutlinedIcon />}

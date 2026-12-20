@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import { sesionParaAccion } from "@/features/seguridad/auth/services/guardias";
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ transmisionId: string }> },
+type Contexto = { params: Promise<{ transmisionId: string }> };
+
+async function responder(
+  metodo: "GET" | "POST",
+  { params }: Contexto,
 ) {
   try {
     const { transmisionId } = await params;
@@ -26,7 +28,7 @@ export async function GET(
     const respuesta = await fetch(
       `${base}/tributaria/calculo-tributario/${encodeURIComponent(transmisionId)}/formulario-declaracion`,
       {
-        method: "GET",
+        method: metodo,
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
       },
@@ -65,4 +67,12 @@ export async function GET(
       { status: 500 },
     );
   }
+}
+
+export async function GET(_request: Request, contexto: Contexto) {
+  return responder("GET", contexto);
+}
+
+export async function POST(_request: Request, contexto: Contexto) {
+  return responder("POST", contexto);
 }

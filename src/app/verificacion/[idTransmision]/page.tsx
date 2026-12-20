@@ -11,7 +11,6 @@ import {
 } from "@/features/tributaria/transmision/services/servicio-transmisiones";
 
 type Props = { params: Promise<{ idTransmision: string }> };
-type Par = [etiqueta: string, valor: React.ReactNode];
 
 const FONDO = "#f3f6f5";
 const ACENTO = "#f2b705"; // Amarillo GADLP
@@ -57,37 +56,6 @@ async function ContenidoVerificacion({ params }: Props) {
   } catch {
     htmlFormulario = "";
   }
-
-  const { bien, pago, actuantes } = formulario;
-  const esInmueble = bien.tipo === "INMUEBLE";
-
-  const datosBien: Par[] =
-    bien.tipo === "INMUEBLE"
-      ? [
-          ["N° inmueble", bien.numeroInmueble],
-          ["Código catastral", bien.codigoCatastral],
-          ["Folio real", bien.folioReal],
-          ["Tipo inmueble", bien.tipoInmueble],
-          ["Superficie total", bien.superficieTotal],
-          ["Superficie transferida", bien.superficieTransferida],
-          ["Dirección", bien.direccion],
-          ["Localidad", bien.localidad],
-          ["Zona", bien.zona],
-          ["Ámbito", bien.ambito],
-          ["Valor catastral", bien.valorCatastral],
-          ["Gestión catastro", bien.gestionCatastro],
-        ]
-      : [
-          ["N° mueble", bien.numeroMueble],
-          ["Tipo de bien", bien.tipoBien],
-          ["Descripción", bien.descripcionMueble],
-          ["Matrícula", bien.matricula],
-          ["Placa", bien.placa],
-          ["Marca", bien.marca],
-          ["Modelo", bien.modelo],
-          ["Año", bien.anio],
-          ["Valor", bien.valorMueble],
-        ];
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: FONDO, pb: { xs: 5, md: 8 } }}>
@@ -149,7 +117,7 @@ async function ContenidoVerificacion({ params }: Props) {
         </Box>
       </Box>
 
-      {/* Una sola hoja para todo el contenido */}
+      {/* Card con el formulario */}
       <Container
         maxWidth="md"
         sx={{ position: "relative", zIndex: 1, mt: { xs: -7, md: -8 } }}
@@ -161,11 +129,9 @@ async function ContenidoVerificacion({ params }: Props) {
             borderRadius: 3,
             overflow: "hidden",
             boxShadow: "0 20px 50px -28px rgba(0,0,0,0.45)",
-            px: { xs: 2, sm: 3 },
-            py: { xs: 3, sm: 4 },
           }}
         >
-          {/* 👇 Marca de agua DENTRO del card */}
+          {/* Marca de agua dentro del card */}
           <Box
             component="img"
             src="/logo-marca-agua.png"
@@ -185,126 +151,7 @@ async function ContenidoVerificacion({ params }: Props) {
             }}
           />
 
-          {/* Contenido del card por encima de la marca de agua */}
           <Box sx={{ position: "relative", zIndex: 1 }}>
-            <Box
-              sx={{
-                display: "flex",
-                flexWrap: "wrap",
-                justifyContent: "space-between",
-                gap: 3,
-                pb: { xs: 3, sm: 4 },
-                mb: { xs: 1, sm: 1.5 },
-                borderBottom: "1px solid #e2e8f0",
-              }}
-            >
-              <Resumen
-                etiqueta="N° de trámite"
-                valor={formulario.numeroTramite}
-              />
-              <Resumen
-                etiqueta="Monto pagado"
-                valor={pago ? `${pago.monto} ${pago.moneda}` : "Sin pago"}
-              />
-            </Box>
-
-            <Seccion titulo="Titular">
-              <Datos
-                items={[
-                  ["Beneficiario", formulario.beneficiario],
-                  ["Cédula de identidad", formulario.ci],
-                  ["Teléfono", formulario.telefono],
-                  ["Fecha de liquidación", formulario.fechaLiquidacion],
-                ]}
-              />
-            </Seccion>
-
-            <Seccion titulo="Información tributaria">
-              <Datos
-                items={[
-                  ["Fecha hecho generador", formulario.fechaHechoGenerador],
-                  [
-                    "Superficie transferencia",
-                    formulario.superficieTransferencia,
-                  ],
-                  [
-                    "Base imponible documental",
-                    formulario.baseImponibleDocumental,
-                  ],
-                  [
-                    "Base imponible declarada",
-                    formulario.baseImponibleDeclarada,
-                  ],
-                  ["UFV actual", formulario.ufvActual],
-                  ["UFV hecho generador", formulario.ufvHechoGenerador],
-                  ["Estado transmisión", formulario.estadoTransmision],
-                  ["Observaciones", formulario.observaciones],
-                ]}
-              />
-            </Seccion>
-
-            <Seccion
-              titulo={
-                esInmueble
-                  ? "Información del inmueble"
-                  : "Información del mueble"
-              }
-            >
-              <Datos items={datosBien} />
-            </Seccion>
-
-            <Seccion titulo="Información de pago">
-              {pago ? (
-                <Datos
-                  items={[
-                    ["Estado del pago", pago.estadoPago],
-                    ["Tipo de pago", pago.tipoPago],
-                    ["Fecha de pago", pago.fecha],
-                    ["Fecha de confirmación", pago.fechaConfirmacion],
-                    ["Referencia de pago", pago.referenciaPago],
-                    ["N° comprobante", pago.nroComprobante],
-                    ["N° transacción", pago.nroTransaccion],
-                    ["Nombre del pagador", pago.nombrePagador],
-                  ]}
-                />
-              ) : (
-                <Typography color="text.secondary">
-                  No se registró información de pago para este trámite.
-                </Typography>
-              )}
-            </Seccion>
-
-            {actuantes && actuantes.length > 0 && (
-              <Seccion titulo="Actuantes">
-                <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  {actuantes.map((actuante, indice) => (
-                    <Datos
-                      key={indice}
-                      items={[
-                        ["Nombre", actuante.nombre],
-                        ["Rol", actuante.rol],
-                        ["Documento", actuante.documento],
-                        ["Participación", actuante.participacion],
-                        ["Parentesco", actuante.parentesco],
-                      ]}
-                    />
-                  ))}
-                </Box>
-              </Seccion>
-            )}
-          </Box>
-        </Box>
-
-        {htmlFormulario ? (
-          <Box
-            sx={{
-              mt: 4,
-              bgcolor: "white",
-              borderRadius: 3,
-              overflow: "hidden",
-              boxShadow: "0 20px 50px -28px rgba(0,0,0,0.45)",
-            }}
-          >
             <Box
               sx={{
                 px: { xs: 2, sm: 3 },
@@ -320,35 +167,26 @@ async function ContenidoVerificacion({ params }: Props) {
                 {formulario.tipoFormulario}
               </Typography>
             </Box>
-            <Box
-              component="iframe"
-              title={formulario.tipoFormulario}
-              srcDoc={htmlFormulario}
-              sx={{
-                width: "100%",
-                height: { xs: 420, sm: 560, md: 680 },
-                border: 0,
-                display: "block",
-              }}
-            />
-          </Box>
-        ) : null}
 
-        <Typography
-          variant="body2"
-          component="p"
-          sx={{
-            mt: 4,
-            px: 2,
-            textAlign: "center",
-            color: "text.secondary",
-            lineHeight: 1.8,
-          }}
-        >
-          Este documento fue verificado contra los registros del sistema
-          tributario. Si detecta alguna inconsistencia, contacte al área
-          correspondiente.
-        </Typography>
+            {htmlFormulario ? (
+              <Box
+                component="iframe"
+                title={formulario.tipoFormulario}
+                srcDoc={htmlFormulario}
+                sx={{
+                  width: "100%",
+                  height: { xs: 420, sm: 560, md: 680 },
+                  border: 0,
+                  display: "block",
+                }}
+              />
+            ) : (
+              <Typography sx={{ p: 3 }} color="text.secondary">
+                No se pudo cargar el formulario.
+              </Typography>
+            )}
+          </Box>
+        </Box>
       </Container>
     </Box>
   );
@@ -386,89 +224,5 @@ function EstadoError({ titulo, mensaje }: { titulo: string; mensaje: string }) {
         </Typography>
       </Box>
     </Pantalla>
-  );
-}
-
-function Resumen({ etiqueta, valor }: { etiqueta: string; valor: string }) {
-  return (
-    <Box sx={{ minWidth: 0 }}>
-      <Typography variant="body2" component="p" color="text.secondary">
-        {etiqueta}
-      </Typography>
-      <Typography
-        component="p"
-        sx={{
-          mt: 0.5,
-          fontSize: { xs: 22, sm: 26 },
-          fontWeight: 800,
-          color: ACENTO_OSCURO,
-          wordBreak: "break-word",
-        }}
-      >
-        {valor}
-      </Typography>
-    </Box>
-  );
-}
-
-function Seccion({
-  titulo,
-  children,
-}: {
-  titulo: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Box
-      component="section"
-      sx={{
-        py: { xs: 2.5, sm: 3 },
-        borderTop: "1px solid #e2e8f0",
-      }}
-    >
-      <Typography
-        variant="h6"
-        component="h2"
-        sx={{ mb: 2.5, fontWeight: 800, color: ACENTO_OSCURO }}
-      >
-        {titulo}
-      </Typography>
-      {children}
-    </Box>
-  );
-}
-
-function Datos({ items }: { items: Par[] }) {
-  return (
-    <Box
-      component="dl"
-      sx={{
-        m: 0,
-        display: "grid",
-        columnGap: 4,
-        rowGap: 2.5,
-        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))",
-      }}
-    >
-      {items.map(([etiqueta, valor]) => (
-        <Box key={etiqueta} sx={{ minWidth: 0 }}>
-          <Box component="dt" sx={{ fontSize: 13, color: "text.secondary" }}>
-            {etiqueta}
-          </Box>
-          <Box
-            component="dd"
-            sx={{
-              m: 0,
-              mt: 0.5,
-              fontWeight: 600,
-              lineHeight: 1.5,
-              wordBreak: "break-word",
-            }}
-          >
-            {valor ?? "—"}
-          </Box>
-        </Box>
-      ))}
-    </Box>
   );
 }

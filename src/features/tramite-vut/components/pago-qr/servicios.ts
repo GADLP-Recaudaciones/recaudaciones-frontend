@@ -8,13 +8,14 @@ import type { PagoVut } from "../../services/servicio-pago-vut";
  * Para eliminar: borrar esta carpeta entera.
  */
 
-export interface PagoQr {
+export type PagoQr = {
   id: string;
   referencia_pago: string;
   url_qr: string;
   qr_data_url: string;
+  imagen_asset?: string; // opcional para no romper si falta
   expira_en: string;
-}
+};
 
 export interface GenerarPagoQr {
   tramite_id: string;
@@ -82,7 +83,6 @@ export async function confirmarPagoQr(
     throw new Error(mensaje);
   }
   return cuerpo.data as PagoVut;
-  
 }
 /* ────────────────────────────────────────────────────────────────────
  * Consulta única del pago QR por referencia (para la pantalla de éxito).

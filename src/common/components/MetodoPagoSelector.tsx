@@ -2,7 +2,6 @@
 
 import {
   Box,
-  Chip,
   FormControlLabel,
   Radio,
   RadioGroup,
@@ -11,32 +10,23 @@ import {
 } from "@mui/material";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
-import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import QrCode2OutlinedIcon from "@mui/icons-material/QrCode2Outlined";
 
-export type MetodoPago = "MANUAL" | "SIMULACION" | "QR";
+export type MetodoPago = "MANUAL" | "QR";
 
 const OPCIONES: Record<
   MetodoPago,
-  { titulo: string; descripcion: string; icono: React.ReactNode; demo: boolean }
+  { titulo: string; descripcion: string; icono: React.ReactNode }
 > = {
   MANUAL: {
     titulo: "Pago manual",
     descripcion: "Registre un pago realizado con sus referencias.",
     icono: <EditNoteOutlinedIcon fontSize="small" />,
-    demo: false,
-  },
-  SIMULACION: {
-    titulo: "Simulación de pago",
-    descripcion: "Pruebe el flujo con una confirmación ficticia.",
-    icono: <ScienceOutlinedIcon fontSize="small" />,
-    demo: true,
   },
   QR: {
     titulo: "Pago con código QR",
-    descripcion: "Genere un QR y confírmelo desde el celular (demo).",
+    descripcion: "Genere un QR y confírmelo desde el celular.",
     icono: <QrCode2OutlinedIcon fontSize="small" />,
-    demo: true,
   },
 };
 
@@ -78,24 +68,9 @@ function TarjetaMetodo({
             )}
           </Box>
           <Box sx={{ minWidth: 0 }}>
-            <Stack
-              direction="row"
-              spacing={0.75}
-              sx={{ alignItems: "center", flexWrap: "wrap" }}
-            >
-              <Typography sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.3 }}>
-                {opcion.titulo}
-              </Typography>
-              {opcion.demo ? (
-                <Chip
-                  label="DEMO"
-                  color="warning"
-                  variant="outlined"
-                  size="small"
-                  sx={{ height: 20, fontSize: 12, fontWeight: 700 }}
-                />
-              ) : null}
-            </Stack>
+            <Typography sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.3 }}>
+              {opcion.titulo}
+            </Typography>
             <Typography
               variant="caption"
               color="text.secondary"
@@ -133,8 +108,7 @@ function TarjetaMetodo({
  *
  * Usa radios nativos de MUI para que todo el flujo sea operable con teclado
  * (flechas, Espacio y Enter) y para que el lector de pantalla anuncie la
- * opción seleccionada. Las herramientas de demostración quedan separadas del
- * pago manual y marcadas como tales.
+ * opción seleccionada.
  */
 export function MetodoPagoSelector({
   value,
@@ -160,22 +134,6 @@ export function MetodoPagoSelector({
           borderColor: "divider",
         }}
       >
-        <Stack
-          direction={{ xs: "column", sm: "row" }}
-          spacing={0.75}
-          sx={{ alignItems: { sm: "center" }, mb: 1 }}
-        >
-          <Chip
-            label="Modo demostración"
-            color="warning"
-            variant="outlined"
-            size="small"
-            sx={{ alignSelf: "flex-start", fontWeight: 700 }}
-          />
-          <Typography variant="caption" color="text.secondary">
-            No conectan con el banco ni acreditan pagos reales.
-          </Typography>
-        </Stack>
         <Box
           sx={{
             display: "grid",
@@ -183,7 +141,6 @@ export function MetodoPagoSelector({
             gap: 1.25,
           }}
         >
-          <TarjetaMetodo metodo="SIMULACION" activo={value === "SIMULACION"} />
           <TarjetaMetodo metodo="QR" activo={value === "QR"} />
         </Box>
       </Box>

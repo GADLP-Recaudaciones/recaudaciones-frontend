@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Alert,
@@ -8,27 +8,17 @@ import {
   Button,
   Chip,
   CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
   IconButton,
   MenuItem,
   Paper,
   Stack,
-  Switch,
   TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import PictureAsPdfOutlinedIcon from "@mui/icons-material/PictureAsPdfOutlined";
-import QrCode2OutlinedIcon from "@mui/icons-material/QrCode2Outlined";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
-import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
-import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
-import { useToast } from "@/common/components/ToastProvider";
 import type { ChipProps } from "@mui/material/Chip";
 import type { GridColDef } from "@mui/x-data-grid";
 import { DataTable } from "@/common/components/DataTable";
@@ -44,16 +34,11 @@ import type {
   TipoTramiteAtencion,
 } from "@/features/tributaria/atencion/tipos-api";
 import { listarTransmisionesAction } from "../acciones";
-import { obtenerFormularioDeclaracionTributariaActionTR } from "@/features/tributaria/atencion/acciones-tributaria";
 import type { Transmision } from "../tipos";
+import { FormularioTributarioPdfDialog } from "@/features/tributaria/atencion/components/FormularioTributarioPdfDialog";
 
 type ColorEstado = NonNullable<ChipProps["color"]>;
 type TipoBienFiltro = "" | "INMUEBLE" | "MUEBLE";
-
-/** Ruta del botón "Abrir QR". Cambia aquí la ruta real cuando la tengas. */
-function rutaQr(transmisionId: string): string {
-  return `/verificacion/${encodeURIComponent(transmisionId)}`;
-}
 
 function normalizar(valor: string | null | undefined): string {
   return (
@@ -80,9 +65,7 @@ function fechaHora(valor: string | null | undefined): string {
   )}`;
 }
 
-function etiquetaEstadoTransmision(
-  valor: string | null | undefined,
-): string {
+function etiquetaEstadoTransmision(valor: string | null | undefined): string {
   const estado = normalizar(valor);
   switch (estado) {
     case "NORMAL":
@@ -183,28 +166,12 @@ function identificadorBien(row: Transmision): string {
 }
 
 export function TablaTransmisiones() {
-  const toast = useToast();
-  const [cargandoPdfId, setCargandoPdfId] = useState<string | null>(null);
-  const [cargandoPdfDirectoId, setCargandoPdfDirectoId] = useState<
-    string | null
-  >(null);
-  const [pdfAbierto, setPdfAbierto] = useState(false);
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
-  const [pdfTransmisionId, setPdfTransmisionId] = useState<string | null>(null);
-  const [tipoBienPdf, setTipoBienPdf] = useState<"INMUEBLE" | "MUEBLE" | null>(
-    null,
-  );
-  const [formularioAbierto, setFormularioAbierto] = useState(false);
-  const [htmlFormulario, setHtmlFormulario] = useState("");
-  const [papelFormulario, setPapelFormulario] = useState<"oficio" | "carta">(
-    "oficio",
-  );
-  const [tipoBienFormulario, setTipoBienFormulario] = useState<
-    "INMUEBLE" | "MUEBLE" | null
-  >(null);
-  const [transmisionIdFormulario, setTransmisionIdFormulario] =
-    useState<string>("");
-  const iframeFormulario = useRef<HTMLIFrameElement>(null);
+  const [pdfSeleccionado, setPdfSeleccionado] = useState<{
+    id: string;
+    tipo: "INMUEBLE" | "MUEBLE" | null;
+    variante: "guardado" | "puntos";
+    esBorrador: boolean;
+  } | null>(null);
   const [tipoTramiteId, setTipoTramiteId] = useState("");
   const [subtipoTramiteId, setSubtipoTramiteId] = useState("");
   const [tipoBien, setTipoBien] = useState<TipoBienFiltro>("");
@@ -279,84 +246,6 @@ export function TablaTransmisiones() {
     sortBy: "createdAt",
     sortOrder: "DESC",
   });
-
-  const abrirFormulario = useCallback(
-    async (transmisionId: string, tipoBien: "INMUEBLE" | "MUEBLE" | null) => {
-      setCargandoPdfId(transmisionId);
-      try {
-        const resultado =
-          await obtenerFormularioDeclaracionTributariaActionTR(transmisionId);
-        if (!resultado.ok) {
-          toast.error(resultado.mensaje);
-          return;
-        }
-        setHtmlFormulario(resultado.html);
-        setTipoBienFormulario(tipoBien);
-        setTransmisionIdFormulario(transmisionId);
-        setPapelFormulario("oficio");
-        setFormularioAbierto(true);
-      } catch {
-        toast.error("No se pudo generar el formulario. Intente nuevamente.");
-      } finally {
-        setCargandoPdfId(null);
-      }
-    },
-    [toast],
-  );
-
-  /**
-   * Obtiene el PDF por la ruta de Next (proxy hacia Nest) y lo muestra
-   * dentro de un diálogo.
-   */
-  const abrirPdfDialog = useCallback(
-    async (transmisionId: string, tipo: "INMUEBLE" | "MUEBLE" | null) => {
-      setCargandoPdfDirectoId(transmisionId);
-      try {
-        const respuesta = await fetch(
-          `/api/tributaria/calculo-tributario/${encodeURIComponent(
-            transmisionId,
-          )}/formulario-declaracion`,
-          { cache: "no-store" },
-        );
-
-        if (!respuesta.ok) {
-          let mensaje = "No se pudo generar el PDF.";
-          try {
-            const data = await respuesta.json();
-            const m = data?.message;
-            if (Array.isArray(m)) mensaje = m.join(". ");
-            else if (typeof m === "string" && m) mensaje = m;
-          } catch {
-            // La respuesta no era JSON; se deja el mensaje por defecto.
-          }
-          toast.error(mensaje);
-          return;
-        }
-
-        const blob = await respuesta.blob();
-        setPdfUrl((anterior) => {
-          if (anterior) URL.revokeObjectURL(anterior);
-          return URL.createObjectURL(blob);
-        });
-        setPdfTransmisionId(transmisionId);
-        setTipoBienPdf(tipo);
-        setPdfAbierto(true);
-      } catch {
-        toast.error("No se pudo generar el PDF. Intente nuevamente.");
-      } finally {
-        setCargandoPdfDirectoId(null);
-      }
-    },
-    [toast],
-  );
-
-  const cerrarPdf = useCallback(() => {
-    setPdfAbierto(false);
-    setPdfUrl((anterior) => {
-      if (anterior) URL.revokeObjectURL(anterior);
-      return null;
-    });
-  }, []);
 
   const columnas = useMemo<GridColDef<Transmision>[]>(
     () => [
@@ -562,78 +451,95 @@ export function TablaTransmisiones() {
         flex: 1,
         sortable: false,
         filterable: false,
-        renderCell: ({ row }) => (
-          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-            <Tooltip title="Ver detalle completo">
-              <IconButton
-                component={Link}
-                href={`/tributaria/transmision/${encodeURIComponent(row.id)}`}
-                size="small"
-                aria-label={`Ver detalle del trámite ${row.nro_tramite ?? ""}`}
-              >
-                <VisibilityOutlinedIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-            {normalizar(row.estado_tramite) === "FINALIZADO" &&
-            (normalizar(row.estado_pago) === "PAGADO" ||
-              normalizar(row.estado_transmision) === "EXENCION") ? (
-              <>
-                <Tooltip title="Abrir formulario (HTML)">
+        renderCell: ({ row }) => {
+          const finalizado = normalizar(row.estado_tramite) === "FINALIZADO";
+          const pagado = normalizar(row.estado_pago) === "PAGADO";
+          const exento = normalizar(row.estado_transmision) === "EXENCION";
+          const puedeVerFormularioFinal = finalizado && (pagado || exento);
+
+          return (
+            <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+              <Tooltip title="Ver detalle completo">
+                <IconButton
+                  component={Link}
+                  href={`/tributaria/transmision/${encodeURIComponent(row.id)}`}
+                  size="small"
+                  aria-label={`Ver detalle del trámite ${row.nro_tramite ?? ""}`}
+                >
+                  <VisibilityOutlinedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+
+              {puedeVerFormularioFinal ? (
+                <>
+                  <Tooltip
+                    title={
+                      row.archivo_pdf
+                        ? "Ver PDF guardado"
+                        : "No hay PDF guardado"
+                    }
+                  >
+                    <span>
+                      <IconButton
+                        size="small"
+                        aria-label={`Ver PDF guardado del trámite ${row.nro_tramite ?? ""}`}
+                        disabled={!row.archivo_pdf}
+                        onClick={() =>
+                          setPdfSeleccionado({
+                            id: row.id,
+                            tipo: tipoBienDe(row),
+                            variante: "guardado",
+                            esBorrador: false,
+                          })
+                        }
+                        color="error"
+                      >
+                        <PictureAsPdfOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                </>
+              ) : null}
+
+              {!finalizado && row.archivo_pdf ? (
+                <Tooltip title="Ver borrador del formulario (no válido)">
                   <span>
                     <IconButton
                       size="small"
-                      aria-label={`Generar formulario HTML del trámite ${row.nro_tramite ?? ""}`}
-                      disabled={cargandoPdfId === row.id}
+                      aria-label={`Ver borrador del formulario del trámite ${row.nro_tramite ?? ""}`}
                       onClick={() =>
-                        void abrirFormulario(row.id, tipoBienDe(row))
+                        setPdfSeleccionado({
+                          id: row.id,
+                          tipo: tipoBienDe(row),
+                          variante: "guardado",
+                          esBorrador: true,
+                        })
                       }
                       color="error"
                     >
-                      {cargandoPdfId === row.id ? (
-                        <CircularProgress size={17} />
-                      ) : (
-                        <PictureAsPdfOutlinedIcon fontSize="small" />
-                      )}
+                      <PictureAsPdfOutlinedIcon fontSize="small" />
                     </IconButton>
                   </span>
                 </Tooltip>
-                <Tooltip title="Ver PDF del formulario">
-                  <span>
-                    <IconButton
-                      size="small"
-                      aria-label={`Descargar PDF del trámite ${row.nro_tramite ?? ""}`}
-                      disabled={cargandoPdfDirectoId === row.id}
-                      onClick={() =>
-                        void abrirPdfDialog(row.id, tipoBienDe(row))
-                      }
-                      color="primary"
-                    >
-                      {cargandoPdfDirectoId === row.id ? (
-                        <CircularProgress size={17} />
-                      ) : (
-                        <PictureAsPdfOutlinedIcon fontSize="small" />
-                      )}
-                    </IconButton>
-                  </span>
-                </Tooltip>
-              </>
-            ) : null}
-            {normalizar(row.estado_tramite) !== "FINALIZADO" ? (
-              <Button
-                component={Link}
-                href={`/tributaria/atencion?transmisionId=${encodeURIComponent(row.id)}`}
-                size="small"
-                variant="outlined"
-                sx={{ whiteSpace: "nowrap", fontWeight: 650 }}
-              >
-                Continuar
-              </Button>
-            ) : null}
-          </Stack>
-        ),
+              ) : null}
+
+              {!finalizado ? (
+                <Button
+                  component={Link}
+                  href={`/tributaria/atencion?transmisionId=${encodeURIComponent(row.id)}`}
+                  size="small"
+                  variant="outlined"
+                  sx={{ whiteSpace: "nowrap", fontWeight: 650 }}
+                >
+                  Continuar
+                </Button>
+              ) : null}
+            </Stack>
+          );
+        },
       },
     ],
-    [abrirFormulario, cargandoPdfId, abrirPdfDialog, cargandoPdfDirectoId],
+    [],
   );
 
   return (
@@ -783,161 +689,16 @@ export function TablaTransmisiones() {
         minHeight={350}
         density="standard"
       />
-      <Dialog
-        open={formularioAbierto}
-        onClose={() => setFormularioAbierto(false)}
-        fullWidth
-        maxWidth="xl"
-      >
-        <DialogTitle
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          {tipoBienFormulario === "INMUEBLE"
-            ? "Formulario 01 · Declaración jurada"
-            : tipoBienFormulario === "MUEBLE"
-              ? "Formulario 02 · Declaración jurada"
-              : "Formulario de declaración jurada"}
-          <IconButton
-            aria-label="Cerrar formulario"
-            onClick={() => setFormularioAbierto(false)}
-            size="small"
-          >
-            <CloseOutlinedIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent
-          dividers
-          sx={{ p: 0, height: { xs: "68vh", md: "78vh" } }}
-        >
-          <iframe
-            ref={iframeFormulario}
-            title="Formulario tributario"
-            srcDoc={htmlFormulario}
-            style={{ width: "100%", height: "100%", border: 0 }}
-          />
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 1.5, gap: 1 }}>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={papelFormulario === "carta"}
-                onChange={(_, checked) => {
-                  const nuevo = checked ? "carta" : "oficio";
-                  setPapelFormulario(nuevo);
-                  const doc = iframeFormulario.current?.contentDocument;
-                  if (doc) {
-                    const style = doc.getElementById(
-                      "page-size",
-                    ) as HTMLStyleElement | null;
-                    if (style) {
-                      style.textContent = `@page{size:${nuevo === "carta" ? "letter" : "legal"} landscape;margin:0}`;
-                    }
-                  }
-                }}
-                color="primary"
-              />
-            }
-            label={
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                {papelFormulario === "carta"
-                  ? "Carta horizontal"
-                  : "Oficio horizontal"}
-              </Typography>
-            }
-            sx={{ mr: 2 }}
-          />
-          <Box sx={{ flex: 1 }} />
-          <Button
-            variant="outlined"
-            onClick={() => {
-              if (transmisionIdFormulario) {
-                const url = `${window.location.origin}/verificacion/${encodeURIComponent(transmisionIdFormulario)}`;
-                window.open(url, "_blank", "noopener,noreferrer");
-              }
-            }}
-            disabled={!transmisionIdFormulario}
-            startIcon={<QrCode2OutlinedIcon />}
-            sx={{ textTransform: "none" }}
-          >
-            Abrir QR
-          </Button>
-          <Button
-            onClick={() => setFormularioAbierto(false)}
-            startIcon={<CloseOutlinedIcon />}
-            sx={{ textTransform: "none" }}
-          >
-            Cerrar
-          </Button>
-          <Button
-            variant="contained"
-            onClick={() => iframeFormulario.current?.contentWindow?.print()}
-            startIcon={<PrintOutlinedIcon />}
-            sx={{ textTransform: "none", fontWeight: 700 }}
-          >
-            {tipoBienFormulario === "INMUEBLE"
-              ? "Imprimir Formulario 01"
-              : tipoBienFormulario === "MUEBLE"
-                ? "Imprimir Formulario 02"
-                : "Imprimir / Guardar PDF"}
-          </Button>
-        </DialogActions>
-      </Dialog>
-      <Dialog open={pdfAbierto} onClose={cerrarPdf} fullWidth maxWidth="xl">
-        <DialogTitle
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          {tipoBienPdf === "INMUEBLE"
-            ? "Formulario 01 · PDF"
-            : tipoBienPdf === "MUEBLE"
-              ? "Formulario 02 · PDF"
-              : "Formulario · PDF"}
-          <IconButton aria-label="Cerrar PDF" onClick={cerrarPdf} size="small">
-            <CloseOutlinedIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent
-          dividers
-          sx={{ p: 0, height: { xs: "68vh", md: "78vh" } }}
-        >
-          {pdfUrl ? (
-            <iframe
-              title="Formulario PDF"
-              src={pdfUrl}
-              style={{ width: "100%", height: "100%", border: 0 }}
-            />
-          ) : null}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 1.5, gap: 1 }}>
-          <Box sx={{ flex: 1 }} />
-          <Button
-            onClick={cerrarPdf}
-            startIcon={<CloseOutlinedIcon />}
-            sx={{ textTransform: "none" }}
-          >
-            Cerrar
-          </Button>
-          <Button
-            component="a"
-            href={pdfTransmisionId ? rutaQr(pdfTransmisionId) : "#"}
-            target="_blank"
-            rel="noopener noreferrer"
-            variant="contained"
-            startIcon={<QrCode2OutlinedIcon />}
-            disabled={!pdfTransmisionId}
-            sx={{ textTransform: "none", fontWeight: 700 }}
-          >
-            Abrir QR
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <FormularioTributarioPdfDialog
+        transmisionId={pdfSeleccionado?.id ?? null}
+        tipoBien={pdfSeleccionado?.tipo}
+        archivoGuardado
+        variante={pdfSeleccionado?.variante ?? "guardado"}
+        esBorrador={pdfSeleccionado?.esBorrador ?? false}
+        onClose={() => {
+          setPdfSeleccionado(null);
+        }}
+      />
     </>
   );
 }

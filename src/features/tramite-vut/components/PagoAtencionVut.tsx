@@ -202,8 +202,7 @@ export function PagoAtencionVut({
     { etiqueta: "Liquidación", valor: liquidacion.nro_liquidacion },
     {
       etiqueta: "Cuenta bancaria",
-      valor:
-        cuentas.find((item) => item.id === cuenta)?.nombre_cuenta ?? "—",
+      valor: cuentas.find((item) => item.id === cuenta)?.nombre_cuenta ?? "—",
     },
     { etiqueta: "Fecha de pago", valor: fecha },
   ];
@@ -260,7 +259,7 @@ export function PagoAtencionVut({
               {formatearMontoConMoneda(liquidacion.monto_total)}
             </Typography>
           </Box>
-          {pago && pago.estado_pago !== "RECHAZADO" ? null : (
+          {pago?.estado_pago !== "PAGADO" && (
             <Button
               component={Link}
               href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
@@ -326,9 +325,7 @@ export function PagoAtencionVut({
                     width: { xs: "100%", sm: "auto" },
                   }}
                 >
-                  {simulando
-                    ? "Confirmando…"
-                    : "Simular confirmación (demo)"}
+                  {simulando ? "Confirmando…" : "Simular confirmación (demo)"}
                 </Button>
               </Stack>
             }
@@ -356,7 +353,9 @@ export function PagoAtencionVut({
             <PagoRegistroForm
               totalLiquidado={liquidacion.monto_total}
               etiquetaSecundaria="Estado de la liquidación"
-              valorSecundario={estadoEstilo(liquidacion.estado_liquidacion).label}
+              valorSecundario={
+                estadoEstilo(liquidacion.estado_liquidacion).label
+              }
               modoPago={modoPago}
               onModoPagoChange={(metodo) => {
                 setModoPago(metodo);

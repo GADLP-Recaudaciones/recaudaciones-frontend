@@ -18,6 +18,7 @@ export interface PagoQr {
   url_qr: string;
   qr_data_url: string;
   expira_en: string;
+  imagen_asset?: string;
 }
 
 export interface GenerarPagoQr {

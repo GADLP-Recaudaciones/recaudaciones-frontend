@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AppProviders } from "@/theme/providers";
-
+import "./globals.css";
 export const metadata: Metadata = {
   title: {
     default:

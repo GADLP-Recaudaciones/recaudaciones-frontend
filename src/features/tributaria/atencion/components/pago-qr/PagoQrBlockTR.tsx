@@ -11,14 +11,10 @@ import {
   Typography,
 } from "@mui/material";
 import QrCode2OutlinedIcon from "@mui/icons-material/QrCode2Outlined";
-import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import QrCodeScannerOutlinedIcon from "@mui/icons-material/QrCodeScannerOutlined";
 import { useToast } from "@/common/components/ToastProvider";
 import type { PagoTributario } from "../../tipos-wizard";
-import {
-  confirmarPagoQrActionTR,
-  generarPagoQrActionTR,
-} from "./acciones";
+import { confirmarPagoQrActionTR, generarPagoQrActionTR } from "./acciones";
 import type { PagoQr } from "./servicios";
 
 /**
@@ -30,7 +26,7 @@ import type { PagoQr } from "./servicios";
  *
  * Flujo:
  *  1. Eliges cuenta → "Generar código QR".
- *  2. Aparece el QR y el botón "Simular escaneo del QR".
+ *  2. Aparece el QR y el botón "Verificar Pago del QR".
  *  3. Al pulsarlo, el backend confirma el pago (PAGADO) y el trámite
  *     pasa a FINALIZACION.
  *  4. Avisa al padre para que actualice su estado `pago` y muestre el
@@ -113,8 +109,7 @@ export function PagoQrBlockTR({
       <Stack spacing={2}>
         <Alert severity="info">
           QR generado. Muestre el código al cliente o pulse{" "}
-          <strong>Simular escaneo</strong> para confirmar el pago en este
-          equipo.
+          <strong>Verificar Pago</strong> para confirmar el pago en este equipo.
         </Alert>
         <Box
           sx={{
@@ -134,11 +129,11 @@ export function PagoQrBlockTR({
             }}
           >
             <img
-              src={qr.qr_data_url}
+              src={qr.imagen_asset}
               alt="Código QR del pago"
               width={160}
               height={160}
-              style={{ display: "block" }}
+              style={{ display: "block", objectFit: "contain" }}
             />
           </Paper>
           <Stack spacing={1} sx={{ minWidth: 0 }}>
@@ -153,14 +148,6 @@ export function PagoQrBlockTR({
               spacing={1}
               sx={{ flexWrap: "wrap", mt: 0.5 }}
             >
-              <Button
-                size="small"
-                startIcon={<ContentCopyOutlinedIcon />}
-                onClick={() => void copiarUrl()}
-                sx={{ textTransform: "none" }}
-              >
-                Copiar URL
-              </Button>
               <Button
                 size="small"
                 onClick={() => setQr(null)}
@@ -190,12 +177,11 @@ export function PagoQrBlockTR({
             alignSelf: "flex-start",
           }}
         >
-          {confirmando ? "Confirmando…" : "Simular escaneo del QR"}
+          {confirmando ? "Confirmando…" : "Verificar Pago del QR"}
         </Button>
 
         <Alert severity="warning">
-          Si el pago no se confirma, no podrá continuar al paso de
-          Finalización.
+          Si el pago no se confirma, no podrá continuar al paso de Finalización.
         </Alert>
       </Stack>
     );
@@ -206,7 +192,7 @@ export function PagoQrBlockTR({
       <Alert severity="warning">
         Se generará un QR por <strong>Bs {moneda(montoTotal)}</strong> en modo
         simulación. El pago se registrará como PAGADO al pulsar{" "}
-        <strong>Simular escaneo</strong>.
+        <strong>Verificar Pago</strong>.
       </Alert>
       <Button
         variant="contained"

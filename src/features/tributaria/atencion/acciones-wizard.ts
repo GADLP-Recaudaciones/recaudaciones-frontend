@@ -178,14 +178,14 @@ export async function previsualizarTributariaAction(datos: {
 }
 
 export async function obtenerImpresionLiquidacionTributariaAction(transmisionId: string): Promise<
-  | { ok: true; html: string }
+  | { ok: true; pdfBase64: string }
   | { ok: false; mensaje: string }
 > {
   const resultado = await ejecutarLectura(PERMISOS.transmisionVer, ({ token }) =>
     obtenerImpresionLiquidacionTributaria(token, transmisionId),
   );
   return resultado.ok
-    ? { ok: true, html: resultado.datos.html }
+    ? { ok: true, pdfBase64: Buffer.from(await resultado.datos.arrayBuffer()).toString("base64") }
     : { ok: false, mensaje: resultado.mensaje };
 }
 

@@ -1,7 +1,48 @@
 :root {
   color-scheme: light;
+
+  /* Colores base */
   --background: #f6f8f7;
   --foreground: #1c2b33;
+
+  /* Brand */
+  --brand-primary: #164e6b;
+  --brand-primary-dark: #0f3a51;
+  --brand-primary-light: #e1f1f7;
+  --brand-primary-contrast: #ffffff;
+
+  --brand-accent: #b48b28;
+  --brand-accent-dark: #8e6c1c;
+  --brand-accent-deep: #6f5414;
+  --brand-accent-light: #fbf3df;
+
+  /* Surfaces */
+  --surface-page: #f6f8f7;
+  --surface-paper: #ffffff;
+  --surface-muted: #f2f5f6;
+  --surface-border: #d8e0e4;
+  --surface-border-strong: #b9c7cd;
+
+  /* Text */
+  --text-primary: #1c2b33;
+  --text-secondary: #5a6b73;
+  --text-disabled: #95a3a9;
+  --text-inverse: #ffffff;
+
+  /* Feedback */
+  --feedback-success: #1e7a46;
+  --feedback-success-light: #e6f4ec;
+  --feedback-warning: #9a5b00;
+  --feedback-warning-light: #fdf2e2;
+  --feedback-error: #b3261e;
+  --feedback-error-light: #fbeae8;
+  --feedback-info: #164e6b;
+  --feedback-info-light: #e1f1f7;
+
+  /* Radios */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
 }
 
 html {

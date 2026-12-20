@@ -13,10 +13,7 @@ import {
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { CurrencyField } from "../CurrencyField";
 import { DateField } from "../DateField";
-import {
-  MetodoPagoSelector,
-  type MetodoPago,
-} from "../MetodoPagoSelector";
+import { MetodoPagoSelector, type MetodoPago } from "../MetodoPagoSelector";
 import { formatearMontoConMoneda } from "@/common/lib/money";
 import type { CuentaBancaria } from "@/features/catalogos/cuentas-bancarias/tipos";
 
@@ -128,11 +125,7 @@ export function PagoRegistroForm({
               {total}
             </Typography>
           </Box>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ alignItems: "center" }}
-          >
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <ReceiptLongOutlinedIcon color="action" />
             <Box>
               <Typography
@@ -151,10 +144,7 @@ export function PagoRegistroForm({
       </Paper>
 
       {/* Modo de pago */}
-      <Paper
-        variant="outlined"
-        sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2 }}
-      >
+      <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2 }}>
         <Typography
           variant="subtitle2"
           sx={{ fontWeight: 700, mb: 1.5, fontSize: 14 }}
@@ -165,10 +155,7 @@ export function PagoRegistroForm({
       </Paper>
 
       {/* Datos del pago */}
-      <Paper
-        variant="outlined"
-        sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2 }}
-      >
+      <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2 }}>
         <Typography
           variant="subtitle2"
           sx={{ fontWeight: 700, mb: 1.5, fontSize: 14 }}
@@ -244,11 +231,6 @@ export function PagoRegistroForm({
                 onChange={(event) => onObservacionChange(event.target.value)}
               />
             </>
-          ) : modoPago === "SIMULACION" ? (
-            <Alert severity="warning" sx={{ gridColumn: { sm: "1 / -1" } }}>
-              Se simulará el total de {total}. La demostración genera
-              referencias ficticias y no acredita un pago real.
-            </Alert>
           ) : null}
         </Box>
 

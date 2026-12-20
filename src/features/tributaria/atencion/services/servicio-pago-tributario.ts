@@ -11,7 +11,7 @@ import type {
 export type TipoTransmisionTributaria = "SUCESION" | "ENTRE_VIVOS";
 
 export interface CalculoTributarioResultado {
-  id: string;
+  id?: string;
   transmision_id: string;
   alicuota_id: string;
   version_formula: string;
@@ -34,34 +34,87 @@ export interface CalculoTributarioResultado {
   recargos_pendientes?: boolean;
 }
 
-export function obtenerCalculoVigenteTributario(token: string, transmisionId: string) {
-  return solicitar<Pagina<CalculoPagoTributario>>("/tributaria/calculo-tributario", {
-    token,
-    query: {
-      page: 1,
-      limit: 100,
-      status: "ACTIVO",
-      transmision_id: transmisionId,
-      sortBy: "fecha_calculo",
-      sortOrder: "DESC",
+export type CalculoTributarioRegistrado = CalculoTributarioResultado & {
+  id: string;
+};
+
+export function obtenerCalculoVigenteTributario(
+  token: string,
+  transmisionId: string,
+) {
+  return solicitar<Pagina<CalculoPagoTributario>>(
+    "/tributaria/calculo-tributario",
+    {
+      token,
+      query: {
+        page: 1,
+        limit: 100,
+        status: "ACTIVO",
+        transmision_id: transmisionId,
+        sortBy: "fecha_calculo",
+        sortOrder: "DESC",
+      },
     },
-  });
+  );
+}
+
+export function previsualizarTributaria(
+  token: string,
+  datos: {
+    transmision_id: string;
+    alicuota_id: string;
+    tipo_transmision: TipoTransmisionTributaria;
+    es_exencion?: boolean;
+  },
+) {
+  return solicitar<CalculoTributarioResultado>(
+    "/tributaria/calculo-tributario/previsualizar",
+    {
+      method: "POST",
+      token,
+      body: datos,
+    },
+  );
 }
 
 export function calcularTributaria(
   token: string,
-  datos: { transmision_id: string; alicuota_id: string; tipo_transmision: TipoTransmisionTributaria },
+  datos: {
+    transmision_id: string;
+    alicuota_id: string;
+    tipo_transmision: TipoTransmisionTributaria;
+    es_exencion?: boolean;
+  },
 ) {
-  return solicitar<CalculoTributarioResultado>("/tributaria/calculo-tributario/calcular", {
-    method: "POST",
-    token,
-    body: datos,
-  });
+  return solicitar<CalculoTributarioRegistrado>(
+    "/tributaria/calculo-tributario/calcular",
+    {
+      method: "POST",
+      token,
+      body: datos,
+    },
+  );
 }
 
-export function obtenerImpresionLiquidacionTributaria(token: string, transmisionId: string) {
-  return solicitar<{ html: string }>(
+export function obtenerImpresionLiquidacionTributaria(
+  token: string,
+  transmisionId: string,
+) {
+  return solicitar<Blob>(
     `/tributaria/calculo-tributario/${encodeURIComponent(transmisionId)}/impresion`,
+    {
+      method: "GET",
+      token,
+    },
+  );
+}
+
+export function obtenerFormularioDeclaracionTributaria(
+  token: string,
+  transmisionId: string,
+) {
+  return solicitar<{ html: string }>(
+    `/tributaria/calculo-tributario/${encodeURIComponent(transmisionId)}/formulario`,
     { token },
   );
 }
@@ -73,7 +126,10 @@ export function listarPagosTributarios(token: string, tramiteId: string) {
   });
 }
 
-export function registrarPagoTributario(token: string, datos: CrearPagoTributario) {
+export function registrarPagoTributario(
+  token: string,
+  datos: CrearPagoTributario,
+) {
   return solicitar<PagoTributario>("/pagos", {
     method: "POST",
     token,
@@ -81,9 +137,27 @@ export function registrarPagoTributario(token: string, datos: CrearPagoTributari
   });
 }
 
-export function simularConfirmacionPagoTributario(token: string, pagoId: string) {
+export function simularConfirmacionPagoTributario(
+  token: string,
+  pagoId: string,
+) {
   return solicitar<PagoTributario>(
     `/pagos/${encodeURIComponent(pagoId)}/simular-confirmacion-banco-union`,
     { method: "PATCH", token },
+  );
+}
+
+export function obtenerFormularioDeclaracionPdf(
+  token: string,
+  transmisionId: string,
+) {
+  return solicitar<Blob>(
+    `/tributaria/calculo-tributario/${encodeURIComponent(
+      transmisionId,
+    )}/formulario-declaracion`,
+    {
+      method: "GET",
+      token,
+    },
   );
 }

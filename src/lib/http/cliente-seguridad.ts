@@ -66,10 +66,15 @@ export class ErrorApiSeguridad extends Error {
     switch (this.estado) {
       case 400:
         return this.detalle || "Los datos enviados no son válidos.";
+      // ── CAMBIO ── usa el detalle del backend si existe, en lugar de
+      // forzar siempre "Tu sesión expiró". Así un 401 con mensaje de
+      // permiso/validación muestra la causa real.
       case 401:
-        return "Tu sesión expiró. Vuelve a iniciar sesión.";
+        return this.detalle || "Tu sesión expiró. Vuelve a iniciar sesión.";
       case 403:
-        return "No tienes permisos para realizar esta operación.";
+        return (
+          this.detalle || "No tienes permisos para realizar esta operación."
+        );
       case 404:
         return "El registro solicitado no existe.";
       case 409:
@@ -152,10 +157,28 @@ function esEnvelope(valor: unknown): valor is RespuestaApi<unknown> {
 }
 
 /**
+ * ── CAMBIO ──
+ * Decide si un 401 debe tratarse como "sesión expirada" (token inválido,
+ * vacío, caducado) o como un 401 con causa de negocio/permiso que el
+ * backend devolvió mal etiquetado.
+ *
+ * Heurística:
+ * - Sin detalle → sesión expirada.
+ * - Detalle que hable de token/sesión/jwt/expiración → sesión expirada.
+ * - Cualquier otro detalle (permiso, validación, etc.) → NO es sesión
+ *   expirada; se propaga como ErrorApiSeguridad(401, detalle).
+ */
+function esSesionExpiradaReal(detalle: string): boolean {
+  if (!detalle) return true;
+  return /token|sesi[oó]n|jwt|expir|unauthorized|no autorizado/i.test(detalle);
+}
+
+/**
  * Ejecuta una petición al backend y devuelve el contenido de `data`.
  *
  * @typeParam T Forma esperada de `data`.
- * @throws {ErrorSesionExpirada} Cuando la ruta autenticada responde 401.
+ * @throws {ErrorSesionExpirada} Cuando la ruta autenticada responde 401
+ *   y la causa es realmente de sesión/token.
  * @throws {ErrorApiSeguridad} Para el resto de respuestas no exitosas.
  * @throws {ErrorServicioSeguridad} Si no hay red o el cuerpo no es válido.
  */
@@ -175,8 +198,10 @@ export async function solicitar<T>(
   const url = `${urlBase()}${ruta.startsWith("/") ? ruta : `/${ruta}`}${construirConsulta(query)}`;
 
   const headers: Record<string, string> = { Accept: "application/json" };
-  const esFormData = typeof FormData !== "undefined" && body instanceof FormData;
-  if (body !== undefined && !esFormData) headers["Content-Type"] = "application/json";
+  const esFormData =
+    typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !esFormData)
+    headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
@@ -184,7 +209,12 @@ export async function solicitar<T>(
     response = await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : esFormData ? body : JSON.stringify(body),
+      body:
+        body === undefined
+          ? undefined
+          : esFormData
+            ? body
+            : JSON.stringify(body),
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -195,14 +225,31 @@ export async function solicitar<T>(
   const contenido = normalizarRespuesta(await leerCuerpo(response));
 
   if (!response.ok) {
+    const detalle = mensajeDeError(contenido);
+    // Una respuesta 4xx/5xx es un rechazo HTTP manejado, no necesariamente
+    // una excepción sin controlar. Registra datos útiles en una sola línea,
+    // evitando imprimir el body completo o parámetros que puedan ser sensibles.
+    const diagnostico = {
+      status: response.status,
+      estado: response.statusText,
+      method,
+      ruta: new URL(url).pathname,
+      detalle: detalle || "El backend no devolvió un mensaje de error.",
+    };
+    console.warn(`[http] respuesta no exitosa ${JSON.stringify(diagnostico)}`);
+
+    // ── CAMBIO ── solo lanzamos ErrorSesionExpirada si el 401 es
+    // realmente de sesión/token. Un 401 con detalle de permiso o de
+    // validación se propaga como ErrorApiSeguridad para que el usuario
+    // vea la causa real en lugar de "Tu sesión expiró".
     if (response.status === 401 && token && !credencialesInvalidasEn401) {
-      throw new ErrorSesionExpirada();
+      if (esSesionExpiradaReal(detalle)) {
+        throw new ErrorSesionExpirada();
+      }
+      throw new ErrorApiSeguridad(401, detalle, contenido);
     }
-    throw new ErrorApiSeguridad(
-      response.status,
-      mensajeDeError(contenido),
-      contenido,
-    );
+
+    throw new ErrorApiSeguridad(response.status, detalle, contenido);
   }
 
   if (!esEnvelope(contenido)) {

@@ -3,26 +3,34 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  Alert,
   Box,
   Button,
-  Card,
-  CardActionArea,
-  CardContent,
-  MenuItem,
+  CircularProgress,
   Paper,
   Stack,
-  TextField,
+  Step,
+  StepLabel,
+  Stepper,
   Typography,
 } from "@mui/material";
+import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
-import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
+import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
+import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import { useToast } from "@/common/components/ToastProvider";
+import { ConfirmDialog } from "@/common/components/ConfirmDialog";
+import type { MetodoPago } from "@/common/components/MetodoPagoSelector";
+import { PagoConfirmacionResumen } from "@/common/components/pago/PagoConfirmacionResumen";
+import { PagoRegistroForm } from "@/common/components/pago/PagoRegistroForm";
+import { PagoRegistradoPanel } from "@/common/components/pago/PagoRegistradoPanel";
+import { formatearMontoConMoneda } from "@/common/lib/money";
+import { estadoEstilo } from "@/theme/tokens";
+import { PagoQrBlock } from "./pago-qr/PagoQrBlock";
 import type { CuentaBancaria } from "@/features/catalogos/cuentas-bancarias/tipos";
 import type { AtencionVut, LiquidacionVut } from "../tipos";
 import {
-  registrarPagoVutAction,
-  simularConfirmacionPagoVutAction,
+  registrarPagoVutActionTA,
+  simularConfirmacionPagoVutActionTA,
 } from "../acciones";
 import type { PagoVut } from "../services/servicio-pago-vut";
 
@@ -34,17 +42,12 @@ const PASOS = [
   "Finalización",
 ];
 
+type ErroresPago = { cuenta?: string; fecha?: string; monto?: string };
+
 function hoyLocal() {
   const fecha = new Date();
   const desfase = fecha.getTimezoneOffset() * 60000;
   return new Date(fecha.getTime() - desfase).toISOString().slice(0, 10);
-}
-
-function moneda(valor: number | string) {
-  return new Intl.NumberFormat("es-BO", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(valor) || 0);
 }
 
 export function PagoAtencionVut({
@@ -63,28 +66,47 @@ export function PagoAtencionVut({
   const [pago, setPago] = useState(pagoInicial);
   const [cuenta, setCuenta] = useState("");
   const [fecha, setFecha] = useState(hoyLocal);
-  const [monto, setMonto] = useState(liquidacion.monto_total);
+  const [monto, setMonto] = useState<number | null>(() => {
+    const inicial = Number(liquidacion.monto_total);
+    return Number.isFinite(inicial) ? inicial : null;
+  });
+  const [montoValido, setMontoValido] = useState(true);
   const [comprobante, setComprobante] = useState("");
   const [transaccion, setTransaccion] = useState("");
   const [observacion, setObservacion] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [simulando, setSimulando] = useState(false);
-  const [modoPago, setModoPago] = useState<"MANUAL" | "SIMULACION">("MANUAL");
+  const [modoPago, setModoPago] = useState<MetodoPago>("MANUAL");
+  const [confirmacionAbierta, setConfirmacionAbierta] = useState(false);
+  const [confirmacionManualAbierta, setConfirmacionManualAbierta] =
+    useState(false);
+  const [erroresPago, setErroresPago] = useState<ErroresPago>({});
 
-  async function registrar() {
+  function limpiarError(campo: keyof ErroresPago) {
+    setErroresPago((actuales) =>
+      actuales[campo] ? { ...actuales, [campo]: undefined } : actuales,
+    );
+  }
+
+  function validarDatosPago(requiereMonto: boolean): boolean {
+    const nuevos: ErroresPago = {};
+    if (!cuenta) nuevos.cuenta = "Seleccione la cuenta bancaria destino.";
+    if (!fecha) nuevos.fecha = "Seleccione la fecha de pago.";
     if (
-      !cuenta ||
-      !fecha ||
-      !Number.isFinite(Number(monto)) ||
-      Number(monto) <= 0
+      requiereMonto &&
+      (!montoValido || monto === null || !Number.isFinite(monto) || monto <= 0)
     ) {
-      toast.error(
-        "Seleccione la cuenta bancaria e ingrese una fecha y un importe válidos.",
-      );
-      return;
+      nuevos.monto = "Ingrese un importe mayor a 0.";
     }
+    setErroresPago(nuevos);
+    return Object.keys(nuevos).length === 0;
+  }
+
+  /* ─────────── Handlers ─────────── */
+  async function registrar(): Promise<boolean> {
+    if (!validarDatosPago(true)) return false;
     setGuardando(true);
-    const resultado = await registrarPagoVutAction({
+    const resultado = await registrarPagoVutActionTA({
       tramite_id: atencion.tramite.id,
       ingreso_tramite_id: atencion.ingreso_tramite_id,
       cuenta_bancaria_id: cuenta,
@@ -98,16 +120,17 @@ export function PagoAtencionVut({
     setGuardando(false);
     if (!resultado.ok) {
       toast.error(resultado.mensaje);
-      return;
+      return false;
     }
     setPago(resultado.pago);
     toast.success("El pago fue registrado para verificación.");
+    return true;
   }
 
   async function simularConfirmacion() {
     if (!pago) return;
     setSimulando(true);
-    const resultado = await simularConfirmacionPagoVutAction(pago.id);
+    const resultado = await simularConfirmacionPagoVutActionTA(pago.id);
     setSimulando(false);
     if (!resultado.ok) {
       toast.error(resultado.mensaje);
@@ -117,13 +140,10 @@ export function PagoAtencionVut({
     toast.success(resultado.mensaje);
   }
 
-  async function simularPagoCompleto() {
-    if (!cuenta || !fecha) {
-      toast.error("Seleccione la cuenta bancaria para simular el pago.");
-      return;
-    }
+  async function simularPagoCompleto(): Promise<boolean> {
+    if (!validarDatosPago(false)) return false;
     setGuardando(true);
-    const registro = await registrarPagoVutAction({
+    const registro = await registrarPagoVutActionTA({
       tramite_id: atencion.tramite.id,
       ingreso_tramite_id: atencion.ingreso_tramite_id,
       cuenta_bancaria_id: cuenta,
@@ -135,12 +155,12 @@ export function PagoAtencionVut({
     setGuardando(false);
     if (!registro.ok) {
       toast.error(registro.mensaje);
-      return;
+      return false;
     }
 
     setPago(registro.pago);
     setSimulando(true);
-    const confirmacion = await simularConfirmacionPagoVutAction(
+    const confirmacion = await simularConfirmacionPagoVutActionTA(
       registro.pago.id,
     );
     setSimulando(false);
@@ -148,316 +168,370 @@ export function PagoAtencionVut({
       toast.error(
         `El pago quedó registrado y pendiente: ${confirmacion.mensaje}`,
       );
-      return;
+      // El pago ya quedó registrado: se devuelve éxito para cerrar el diálogo
+      // y evitar que un reintento genere un segundo registro.
+      return true;
     }
     setPago(confirmacion.pago);
     toast.success(confirmacion.mensaje);
+    return true;
   }
 
-  return (
-    <Box
-      sx={{
-        display: "grid",
-        gridTemplateColumns: { xs: "1fr", md: "220px minmax(0, 1fr)" },
-        gap: 2,
-      }}
-    >
-      <Paper
-        variant="outlined"
-        sx={{ p: 2, alignSelf: "start", borderRadius: 2 }}
-      >
-        <Typography sx={{ mb: 1.5, fontWeight: 700 }}>
-          Pasos de esta atención
-        </Typography>
-        <Stack spacing={0.5}>
-          {PASOS.map((paso, indice) => {
-            const numero = indice + 1;
-            const activo = numero === 4;
-            const completado = numero < 4;
-            const href =
-              numero === 5 && pago
-                ? `/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`
-                : undefined;
-            return (
-              <Stack
-                key={paso}
-                component={href ? Link : "div"}
-                href={href}
-                direction="row"
-                spacing={1}
-                sx={{
-                  alignItems: "center",
-                  p: 1,
-                  borderRadius: 1,
-                  bgcolor: activo ? "action.selected" : "transparent",
-                  color: activo ? "primary.main" : "text.secondary",
-                  cursor: href ? "pointer" : "default",
-                  textDecoration: "none",
-                }}
-              >
-                {completado ? (
-                  <CheckCircleOutlineOutlinedIcon
-                    fontSize="small"
-                    color="success"
-                  />
-                ) : (
-                  <Typography
-                    variant="caption"
-                    sx={{ width: 24, textAlign: "center" }}
-                  >
-                    {numero}
-                  </Typography>
-                )}
-                <Typography
-                  variant="body2"
-                  sx={{ fontWeight: activo ? 700 : 500 }}
-                >
-                  {paso}
-                </Typography>
-              </Stack>
-            );
-          })}
-        </Stack>
-      </Paper>
+  function solicitarSimulacion() {
+    if (!validarDatosPago(false)) return;
+    setConfirmacionAbierta(true);
+  }
 
-      <Box sx={{ minWidth: 0 }}>
-        <Typography
-          variant="overline"
-          color="primary.main"
-          sx={{ fontWeight: 800 }}
+  function solicitarConfirmacionManual() {
+    if (!validarDatosPago(true)) return;
+    setConfirmacionManualAbierta(true);
+  }
+
+  async function confirmarRegistroManual() {
+    const registrado = await registrar();
+    if (registrado) setConfirmacionManualAbierta(false);
+  }
+
+  async function confirmarSimulacion() {
+    const registrada = await simularPagoCompleto();
+    if (registrada) setConfirmacionAbierta(false);
+  }
+
+  const datosConfirmacionBase = [
+    { etiqueta: "Nro. de trámite", valor: atencion.tramite.nro_tramite },
+    { etiqueta: "Liquidación", valor: liquidacion.nro_liquidacion },
+    {
+      etiqueta: "Cuenta bancaria",
+      valor: cuentas.find((item) => item.id === cuenta)?.nombre_cuenta ?? "—",
+    },
+    { etiqueta: "Fecha de pago", valor: fecha },
+  ];
+
+  /* ─────────── Render ─────────── */
+  return (
+    <>
+      <Box
+        sx={{
+          width: "100%",
+          minWidth: 0,
+          mx: "auto",
+        }}
+      >
+        {/* Stepper */}
+        <Paper
+          variant="outlined"
+          sx={{
+            p: { xs: 1, sm: 1.5, md: 2 },
+            mb: { xs: 2, md: 3 },
+            borderRadius: 2,
+            overflowX: "auto",
+          }}
         >
-          PASO 4 DE 5
-        </Typography>
-        <Typography variant="h5" sx={{ fontWeight: 750, mb: 1.5 }}>
-          Pago
-        </Typography>
-        {pago ? (
-          <Paper
-            variant="outlined"
-            sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}
+          <Stepper
+            activeStep={3}
+            alternativeLabel
+            sx={{ minWidth: { xs: 520, sm: "auto" } }}
           >
-            <Alert
-              severity={pago.estado_pago === "PAGADO" ? "success" : "warning"}
-            >
-              {pago.estado_pago === "PAGADO"
-                ? "Pago confirmado en modo demostración."
-                : `Estado del pago: ${pago.estado_pago}`}
-            </Alert>
-            <Typography variant="h6">Pago registrado</Typography>
-            <Typography sx={{ mt: 1 }}>
-              Monto: Bs {moneda(pago.monto)}
+            {PASOS.map((paso) => (
+              <Step key={paso}>
+                <StepLabel>{paso}</StepLabel>
+              </Step>
+            ))}
+          </Stepper>
+        </Paper>
+
+        {/* Header */}
+        <Stack
+          direction={{ xs: "column", sm: "row" }}
+          sx={{
+            justifyContent: "space-between",
+            alignItems: { sm: "center" },
+            gap: 1.5,
+            mb: 2,
+          }}
+        >
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h5" sx={{ fontWeight: 750, mt: 0.5 }}>
+              Trámite {atencion.tramite.nro_tramite}
             </Typography>
-            <Typography>Fecha: {pago.fecha}</Typography>
-            <Typography>Comprobante: {pago.nro_comprobante || "—"}</Typography>
-            <Typography>Transacción: {pago.nro_transaccion || "—"}</Typography>
-            <Typography>Estado del pago: {pago.estado_pago}</Typography>
-            <Typography>Estado del registro: {pago.estado}</Typography>
-            {pago.estado_pago === "PENDIENTE" ? (
-              <>
-                <Alert severity="info" sx={{ mt: 2 }}>
-                  Modo demostración: genera referencias ficticias y no contacta
-                  a Banco Unión.
-                </Alert>
-                <Stack
-                  direction="row"
-                  sx={{ justifyContent: "flex-end", mt: 2 }}
-                >
-                  <Button
-                    variant="outlined"
-                    onClick={() => void simularConfirmacion()}
-                    disabled={simulando}
-                  >
-                    {simulando
-                      ? "Simulando confirmación…"
-                      : "Simular confirmación Banco Unión (demo)"}
-                  </Button>
-                </Stack>
-              </>
-            ) : pago.estado_pago === "PAGADO" ? (
-              <Stack direction="row" sx={{ justifyContent: "flex-end", mt: 2 }}>
+            <Typography variant="body2" color="text.secondary">
+              Liquidación {liquidacion.nro_liquidacion} · Total{" "}
+              {formatearMontoConMoneda(liquidacion.monto_total)}
+            </Typography>
+          </Box>
+          {pago?.estado_pago !== "PAGADO" && (
+            <Button
+              component={Link}
+              href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
+              size="small"
+              startIcon={<ArrowBackOutlinedIcon />}
+              sx={{
+                textTransform: "none",
+                alignSelf: { xs: "flex-start", sm: "center" },
+              }}
+            >
+              Ver liquidación
+            </Button>
+          )}
+        </Stack>
+
+        {pago ? (
+          /* ═══════════════ ESTADO: PAGO YA REGISTRADO ═══════════════ */
+          <PagoRegistradoPanel
+            estadoPago={pago.estado_pago}
+            monto={pago.monto}
+            descripcionPagado="El pago está confirmado. Puede continuar a la finalización."
+            descripcionPendiente="El pago está registrado y queda pendiente de verificación."
+            datos={[
+              { etiqueta: "Fecha de pago", valor: pago.fecha },
+              {
+                etiqueta: "Estado",
+                valor: estadoEstilo(pago.estado_pago).label,
+              },
+              {
+                etiqueta: "Comprobante",
+                valor: pago.nro_comprobante || "—",
+              },
+              {
+                etiqueta: "Transacción",
+                valor: pago.nro_transaccion || "—",
+              },
+              {
+                etiqueta: "Registro",
+                valor: pago.estado === "ACTIVO" ? "Activo" : pago.estado,
+              },
+            ]}
+            columnasDetalle={3}
+            accionesPendiente={
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                sx={{ justifyContent: "flex-end", gap: 1 }}
+              >
                 <Button
-                  component={Link}
-                  href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`}
-                  variant="contained"
+                  variant="outlined"
+                  color="warning"
+                  onClick={() => void simularConfirmacion()}
+                  disabled={simulando}
+                  startIcon={
+                    simulando ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : (
+                      <ScienceOutlinedIcon />
+                    )
+                  }
+                  sx={{
+                    textTransform: "none",
+                    fontWeight: 700,
+                    width: { xs: "100%", sm: "auto" },
+                  }}
                 >
-                  Continuar a finalización →
+                  {simulando ? "Confirmando…" : "Simular confirmación (demo)"}
                 </Button>
               </Stack>
-            ) : null}
-          </Paper>
-        ) : (
-          <Paper
-            variant="outlined"
-            sx={{ p: { xs: 2, md: 3 }, borderRadius: 2 }}
-          >
-            <Typography variant="h6" sx={{ mb: 0.5 }}>
-              Pago de la liquidación
-            </Typography>
-            <Typography color="text.secondary" sx={{ mb: 2 }}>
-              Liquidación {liquidacion.nro_liquidacion} · Trámite{" "}
-              {atencion.tramite.nro_tramite}
-            </Typography>
-            <Alert severity="info" sx={{ mb: 2 }}>
-              Total liquidado: Bs {moneda(liquidacion.monto_total)}. El pago
-              quedará pendiente de verificación.
-            </Alert>
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
-                gap: 1.5,
-                mb: 2,
-              }}
-            >
-              <Card
-                variant="outlined"
-                sx={{
-                  borderColor:
-                    modoPago === "MANUAL" ? "primary.main" : "divider",
-                  bgcolor:
-                    modoPago === "MANUAL"
-                      ? "action.selected"
-                      : "background.paper",
-                }}
-              >
-                <CardActionArea onClick={() => setModoPago("MANUAL")}>
-                  <CardContent sx={{ p: 1.5 }}>
-                    <Typography sx={{ fontWeight: 700 }}>
-                      Registrar pago manual
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Ingrese la cuenta, fecha, importe y datos del comprobante.
-                    </Typography>
-                  </CardContent>
-                </CardActionArea>
-              </Card>
-              <Card
-                variant="outlined"
-                sx={{
-                  borderColor:
-                    modoPago === "SIMULACION" ? "primary.main" : "divider",
-                  bgcolor:
-                    modoPago === "SIMULACION"
-                      ? "action.selected"
-                      : "background.paper",
-                }}
-              >
-                <CardActionArea onClick={() => setModoPago("SIMULACION")}>
-                  <CardContent sx={{ p: 1.5 }}>
-                    <Typography sx={{ fontWeight: 700 }}>
-                      Simular pago
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Genera una confirmación demo de Banco Unión para probar el
-                      flujo.
-                    </Typography>
-                  </CardContent>
-                </CardActionArea>
-              </Card>
-            </Box>
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: {
-                  xs: "1fr",
-                  sm: "repeat(2, minmax(0, 1fr))",
-                },
-                gap: 2,
-              }}
-            >
-              <TextField
-                select
-                required
-                label="Cuenta bancaria destino"
-                value={cuenta}
-                onChange={(event) => setCuenta(event.target.value)}
-              >
-                {cuentas.map((item) => (
-                  <MenuItem key={item.id} value={item.id}>
-                    {item.nro_cuenta} · {item.nombre_cuenta}
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField
-                required
-                type="date"
-                label="Fecha de pago"
-                value={fecha}
-                onChange={(event) => setFecha(event.target.value)}
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
-              {modoPago === "MANUAL" ? (
-                <>
-                  <TextField
-                    required
-                    type="number"
-                    label="Monto pagado (Bs)"
-                    value={monto}
-                    onChange={(event) => setMonto(event.target.value)}
-                    slotProps={{ htmlInput: { min: 0.01, step: "0.01" } }}
-                  />
-                  <TextField
-                    label="N.º de comprobante"
-                    value={comprobante}
-                    onChange={(event) => setComprobante(event.target.value)}
-                  />
-                  <TextField
-                    label="N.º de transacción"
-                    value={transaccion}
-                    onChange={(event) => setTransaccion(event.target.value)}
-                  />
-                  <TextField
-                    label="Observaciones"
-                    value={observacion}
-                    onChange={(event) => setObservacion(event.target.value)}
-                  />
-                </>
-              ) : (
-                <Alert severity="warning" sx={{ gridColumn: { sm: "1 / -1" } }}>
-                  La simulación usa el total liquidado y crea referencias
-                  ficticias. No se conecta con Banco Unión ni acredita un pago
-                  real.
-                </Alert>
-              )}
-            </Box>
-            {!cuentas.length ? (
-              <Alert severity="warning" sx={{ mt: 2 }}>
-                No hay cuentas bancarias activas para registrar el pago.
-              </Alert>
-            ) : null}
-            <Stack
-              direction={{ xs: "column-reverse", sm: "row" }}
-              sx={{ justifyContent: "space-between", mt: 3, gap: 1 }}
-            >
+            }
+            accionesPagado={
               <Button
                 component={Link}
-                href={`/tramite-vut/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
-                variant="outlined"
-                startIcon={<ArrowBackOutlinedIcon />}
-              >
-                Volver a liquidación
-              </Button>
-              <Button
+                href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/finalizacion${consultaIngreso}`}
                 variant="contained"
-                onClick={() =>
-                  void (modoPago === "MANUAL"
-                    ? registrar()
-                    : simularPagoCompleto())
-                }
-                disabled={guardando || simulando || !cuentas.length}
+                endIcon={<ArrowForwardOutlinedIcon />}
+                fullWidth
+                sx={{
+                  textTransform: "none",
+                  fontWeight: 700,
+                  py: 1.2,
+                  mt: 1,
+                }}
               >
-                {guardando || simulando
-                  ? modoPago === "MANUAL"
-                    ? "Registrando…"
-                    : "Simulando pago…"
-                  : modoPago === "MANUAL"
-                    ? "Registrar pago manual"
-                    : "Simular pago Banco Unión"}
+                Continuar a finalización
               </Button>
-            </Stack>
-          </Paper>
+            }
+          />
+        ) : (
+          /* ═══════════════ ESTADO: REGISTRAR PAGO ═══════════════ */
+          <Stack spacing={2}>
+            <PagoRegistroForm
+              totalLiquidado={liquidacion.monto_total}
+              etiquetaSecundaria="Estado de la liquidación"
+              valorSecundario={
+                estadoEstilo(liquidacion.estado_liquidacion).label
+              }
+              modoPago={modoPago}
+              onModoPagoChange={(metodo) => {
+                setModoPago(metodo);
+                setErroresPago({});
+                setMontoValido(true);
+              }}
+              cuentas={cuentas}
+              cuenta={cuenta}
+              onCuentaChange={(valor) => {
+                setCuenta(valor);
+                limpiarError("cuenta");
+              }}
+              errorCuenta={erroresPago.cuenta}
+              fecha={fecha}
+              onFechaChange={(valor) => {
+                setFecha(valor);
+                limpiarError("fecha");
+              }}
+              errorFecha={erroresPago.fecha}
+              monto={monto}
+              onMontoChange={(valor) => {
+                setMonto(valor);
+                setMontoValido(true);
+                limpiarError("monto");
+              }}
+              onMontoValidityChange={(valido) => {
+                setMontoValido(valido);
+                if (valido) limpiarError("monto");
+              }}
+              errorMonto={erroresPago.monto}
+              comprobante={comprobante}
+              onComprobanteChange={setComprobante}
+              transaccion={transaccion}
+              onTransaccionChange={setTransaccion}
+              observacion={observacion}
+              onObservacionChange={setObservacion}
+              qrBlock={
+                <PagoQrBlock
+                  tramiteId={atencion.tramite.id}
+                  ingresoTramiteId={atencion.ingreso_tramite_id}
+                  montoTotal={liquidacion.monto_total}
+                  cuentaId={cuenta}
+                  fecha={fecha}
+                  onPagoConfirmado={(nuevoPago) => setPago(nuevoPago)}
+                />
+              }
+            />
+
+            {/* Footer sticky mobile */}
+            <Paper
+              variant="outlined"
+              elevation={0}
+              sx={{
+                p: 1.25,
+                borderRadius: 2,
+                position: { xs: "sticky", md: "static" },
+                bottom: { xs: 0, md: "auto" },
+                bgcolor: "background.paper",
+                borderTop: { xs: "1px solid", md: undefined },
+                borderColor: "divider",
+                zIndex: 2,
+                // En modo QR el botón real vive dentro del bloque QR; el
+                // footer solo estorba con un botón deshabilitado.
+                display: modoPago === "QR" ? "none" : "block",
+              }}
+            >
+              <Stack
+                direction={{ xs: "column-reverse", sm: "row" }}
+                sx={{
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 1,
+                }}
+              >
+                <Button
+                  component={Link}
+                  href={`/tramite-aranceles/expedientes/${encodeURIComponent(atencion.tramite.id)}/liquidacion${consultaIngreso}`}
+                  color="inherit"
+                  size="small"
+                  startIcon={<ArrowBackOutlinedIcon />}
+                  sx={{ textTransform: "none" }}
+                >
+                  Volver a liquidación
+                </Button>
+                <Button
+                  variant={modoPago === "MANUAL" ? "contained" : "outlined"}
+                  color={modoPago === "MANUAL" ? "primary" : "warning"}
+                  onClick={
+                    modoPago === "MANUAL"
+                      ? solicitarConfirmacionManual
+                      : solicitarSimulacion
+                  }
+                  disabled={guardando || simulando || !cuentas.length}
+                  endIcon={
+                    guardando || simulando ? (
+                      <CircularProgress size={16} color="inherit" />
+                    ) : modoPago === "MANUAL" ? (
+                      <AccountBalanceWalletOutlinedIcon />
+                    ) : (
+                      <ScienceOutlinedIcon />
+                    )
+                  }
+                  sx={{
+                    textTransform: "none",
+                    fontWeight: 700,
+                    px: 3,
+                    width: { xs: "100%", sm: "auto" },
+                  }}
+                >
+                  {guardando || simulando
+                    ? modoPago === "MANUAL"
+                      ? "Registrando…"
+                      : "Simulando pago…"
+                    : modoPago === "MANUAL"
+                      ? "Registrar pago manual"
+                      : "Simular pago (demo)"}
+                </Button>
+              </Stack>
+            </Paper>
+          </Stack>
         )}
       </Box>
-    </Box>
+
+      <ConfirmDialog
+        open={confirmacionAbierta}
+        title="Confirmar simulación de pago"
+        maxWidth="md"
+        confirmLabel="Confirmar y simular pago"
+        confirmColor="warning"
+        loading={guardando || simulando}
+        onCancel={() => {
+          if (!guardando && !simulando) setConfirmacionAbierta(false);
+        }}
+        onConfirm={() => void confirmarSimulacion()}
+        message={
+          <PagoConfirmacionResumen
+            mensaje="Revise estos datos. Al confirmar, se registrará el pago en modo demostración y se simulará la confirmación de Banco Unión."
+            totalLabel="Total a simular"
+            total={liquidacion.monto_total}
+            datos={datosConfirmacionBase}
+            alerta="La simulación genera referencias ficticias, no se conecta con Banco Unión y no acredita un pago real. Después de confirmar, el pago quedará registrado y pendiente de verificación."
+          />
+        }
+      />
+
+      <ConfirmDialog
+        open={confirmacionManualAbierta}
+        title="Confirmar pago manual"
+        maxWidth="sm"
+        confirmLabel="Confirmar y registrar pago"
+        confirmColor="primary"
+        loading={guardando}
+        onCancel={() => {
+          if (!guardando) setConfirmacionManualAbierta(false);
+        }}
+        onConfirm={() => void confirmarRegistroManual()}
+        message={
+          <PagoConfirmacionResumen
+            mensaje="Revise los datos. Al confirmar, el pago quedará registrado para verificación."
+            totalLabel="Total a registrar"
+            total={monto ?? 0}
+            datos={[
+              ...datosConfirmacionBase,
+              ...(comprobante.trim()
+                ? [
+                    {
+                      etiqueta: "Comprobante",
+                      valor: comprobante.trim(),
+                    },
+                  ]
+                : []),
+            ]}
+            alerta="El pago quedará registrado y pendiente de verificación."
+          />
+        }
+      />
+    </>
   );
 }

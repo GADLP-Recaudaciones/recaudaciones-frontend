@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect -- El formulario se reinicia al abrirse con otro registro. */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Autocomplete,
   Box,
@@ -13,6 +13,7 @@ import {
   Grid,
   MenuItem,
   TextField,
+  Typography,
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -70,6 +71,7 @@ export function DialogoFormularioArancel({
   esquema,
   erroresServidor,
   textoGuardar = "Guardar",
+  esEdicion = false,
   onCerrar,
   onGuardar,
   opcionesDinamicas,
@@ -86,6 +88,7 @@ export function DialogoFormularioArancel({
   esquema?: EsquemaFormulario;
   erroresServidor?: Record<string, string>;
   textoGuardar?: string;
+  esEdicion?: boolean;
   onCerrar: () => void;
   onGuardar: (valores: ValoresFormulario) => Promise<void>;
   opcionesDinamicas?: Record<string, OpcionSelect[]>;
@@ -121,6 +124,113 @@ export function DialogoFormularioArancel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [abierto, claveValores]);
 
+  /**
+   * Valores iniciales de los campos que son `campoOrigen` de algún
+   * `previewAsync`.
+   */
+  const origenInicial = useMemo(
+    () =>
+      campos
+        .filter((c) => c.previewAsync)
+        .reduce<Record<string, string>>((acc, c) => {
+          acc[c.previewAsync!.campoOrigen] = String(
+            valoresIniciales[c.previewAsync!.campoOrigen] ?? "",
+          );
+          return acc;
+        }, {}),
+    [campos, valoresIniciales],
+  );
+
+  /**
+   * Clave derivada de los valores actuales de los `campoOrigen` de los
+   * `previewAsync`. Cambia solo cuando alguno de esos orígenes cambia.
+   */
+  const claveOrigenes = useMemo(
+    () =>
+      campos
+        .filter((c) => c.previewAsync)
+        .map(
+          (c) =>
+            `${c.nombre}:${c.previewAsync!.campoOrigen}:${
+              valores[c.previewAsync!.campoOrigen] ?? ""
+            }`,
+        )
+        .join("|"),
+    [campos, valores],
+  );
+
+  /**
+   * Dispara los `previewAsync` cuando:
+   * - El `campoOrigen` cambia respecto al valor inicial, o
+   * - El campo destino está vacío (creación / DialogoNuevoDetalleArancel).
+   *
+   * Se ejecuta al abrir el formulario y cuando `claveOrigenes` cambia.
+   * Sin `previewsDisparados`: el `useEffect` ya se encarga de no
+   * re-dispararse en re-renders (porque `claveOrigenes` no cambia).
+   */
+  useEffect(() => {
+    if (!abierto) return;
+
+    let cancelado = false;
+
+    const ejecutar = async () => {
+      for (const campo of campos) {
+        if (!campo.previewAsync) continue;
+
+        const origen = campo.previewAsync.campoOrigen;
+        const valorOrigen = String(valores[origen] ?? "");
+        const valorInicial = origenInicial[origen] ?? "";
+        const valorDestino = String(valores[campo.nombre] ?? "");
+
+        // Si el origen no tiene valor, limpiar el destino
+        if (!valorOrigen) {
+          if (!cancelado) {
+            setValores((previos) => ({
+              ...previos,
+              [campo.nombre]: "",
+            }));
+          }
+          continue;
+        }
+
+        // Disparar si:
+        // - El origen cambió respecto al inicial
+        // - O el campo destino está vacío (creación / DialogoNuevoDetalleArancel)
+        const origenCambio = valorOrigen !== valorInicial;
+        const destinoVacio = !valorDestino;
+
+        if (!origenCambio && !destinoVacio) {
+          continue;
+        }
+
+        try {
+          const resultado = await campo.previewAsync.calcular(valorOrigen);
+
+          if (!cancelado) {
+            setValores((previos) => ({
+              ...previos,
+              [campo.nombre]: resultado,
+            }));
+          }
+        } catch {
+          if (!cancelado) {
+            setValores((previos) => ({
+              ...previos,
+              [campo.nombre]: "",
+            }));
+          }
+        }
+      }
+    };
+
+    void ejecutar();
+
+    return () => {
+      cancelado = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierto, claveOrigenes, origenInicial]);
+
   useEffect(() => {
     if (erroresServidor && Object.keys(erroresServidor).length > 0) {
       setErroresCampo((previos) => ({
@@ -132,6 +242,9 @@ export function DialogoFormularioArancel({
 
   const cambiar = (nombre: string, valor: ValorFormulario) => {
     const campo = campos.find((c) => c.nombre === nombre);
+
+    // Si es edición y el campo es solo lectura en edición, no permitir cambios
+    if (esEdicion && campo?.soloLecturaEnEdicion === true) return;
 
     const normalizado =
       campo?.mayusculas && typeof valor === "string"
@@ -175,6 +288,8 @@ export function DialogoFormularioArancel({
   };
 
   const buscarCampo = async (nombre: string) => {
+    const campo = campos.find((c) => c.nombre === nombre);
+    if (esEdicion && campo?.soloLecturaEnEdicion === true) return;
     if (!onBuscarCampo || buscandoCampo || guardando) return;
 
     const valor = String(valores[nombre] ?? "").trim();
@@ -227,6 +342,16 @@ export function DialogoFormularioArancel({
   };
 
   const errorDeCampo = (nombre: string) => erroresCampo[nombre];
+
+  // En edición, solo se deshabilitan los campos con `soloLecturaEnEdicion: true`
+  const campoDeshabilitado = (nombre: string) => {
+    const campo = campos.find((c) => c.nombre === nombre);
+    return (
+      guardando ||
+      (esEdicion && campo?.soloLecturaEnEdicion === true) ||
+      (buscandoCampo !== null && buscandoCampo !== nombre)
+    );
+  };
 
   return (
     <FormModal
@@ -301,6 +426,7 @@ export function DialogoFormularioArancel({
                       control={
                         <Checkbox
                           checked={valor === true}
+                          disabled={campoDeshabilitado(campo.nombre)}
                           onChange={(evento) =>
                             cambiar(campo.nombre, evento.target.checked)
                           }
@@ -341,18 +467,90 @@ export function DialogoFormularioArancel({
                         options={opciones}
                         value={opcionSeleccionada}
                         loading={cargandoOpciones?.[campo.nombre] ?? false}
+                        disabled={campoDeshabilitado(campo.nombre)}
                         getOptionLabel={(opcion) => opcion.etiqueta}
+                        // La key debe ser el id: las etiquetas pueden repetirse.
+                        getOptionKey={(opcion) => opcion.valor}
                         isOptionEqualToValue={(opcion, seleccionado) =>
                           opcion.valor === seleccionado.valor
                         }
                         onInputChange={(_, busqueda, motivo) => {
+                          if (esEdicion) return;
                           if (motivo === "input") {
                             onBuscarOpciones?.[campo.nombre]?.(busqueda);
+                          } else if (motivo === "reset" || motivo === "clear") {
+                            onBuscarOpciones?.[campo.nombre]?.("");
                           }
                         }}
                         onChange={(_, nuevaOpcion) =>
                           cambiar(campo.nombre, nuevaOpcion?.valor ?? "")
                         }
+                        renderOption={(props, opcion) => {
+                          const { key, ...opcionProps } = props;
+                          const datos = opcion as OpcionSelect & {
+                            nro_arancel?: string;
+                            descripcion?: string;
+                            grupo?: string;
+                          };
+                          return (
+                            <Box
+                              component="li"
+                              key={key}
+                              {...opcionProps}
+                              sx={{
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "flex-start",
+                                justifyContent: "flex-start",
+                                textAlign: "left",
+                                width: "100%",
+                                gap: 0.25,
+                                py: 1,
+                                px: 1.5,
+                                "& .MuiTypography-root": { textAlign: "left" },
+                              }}
+                            >
+                              {datos.nro_arancel ? (
+                                <Typography
+                                  sx={{
+                                    fontWeight: 800,
+                                    fontSize: 14,
+                                    color: "primary.main",
+                                    lineHeight: 1.3,
+                                    textAlign: "left",
+                                    width: "100%",
+                                  }}
+                                >
+                                  {datos.nro_arancel}
+                                </Typography>
+                              ) : null}
+                              <Typography
+                                variant="body2"
+                                color="text.primary"
+                                sx={{
+                                  lineHeight: 1.35,
+                                  textAlign: "left",
+                                  width: "100%",
+                                }}
+                              >
+                                {datos.descripcion ?? opcion.etiqueta}
+                              </Typography>
+                              {datos.grupo ? (
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  sx={{
+                                    lineHeight: 1.2,
+                                    textAlign: "left",
+                                    width: "100%",
+                                  }}
+                                >
+                                  {datos.grupo}
+                                </Typography>
+                              ) : null}
+                            </Box>
+                          );
+                        }}
                         renderInput={(params) => (
                           <TextField
                             {...params}
@@ -389,6 +587,7 @@ export function DialogoFormularioArancel({
                         required={campo.requerido}
                         error={Boolean(errorDeCampo(campo.nombre))}
                         helperText={errorDeCampo(campo.nombre) ?? campo.ayuda}
+                        disabled={campoDeshabilitado(campo.nombre)}
                       >
                         <MenuItem value="">
                           <em>Sin seleccionar</em>
@@ -429,10 +628,7 @@ export function DialogoFormularioArancel({
                           required: campo.requerido,
                           error: Boolean(errorDeCampo(campo.nombre)),
                           helperText: errorDeCampo(campo.nombre) ?? campo.ayuda,
-                          disabled:
-                            guardando ||
-                            (buscandoCampo !== null &&
-                              buscandoCampo !== campo.nombre),
+                          disabled: campoDeshabilitado(campo.nombre),
                         },
                       }}
                     />
@@ -472,17 +668,16 @@ export function DialogoFormularioArancel({
                     multiline={campo.tipo === "multiline"}
                     rows={campo.tipo === "multiline" ? 3 : undefined}
                     error={Boolean(errorDeCampo(campo.nombre))}
-                    disabled={
-                      guardando ||
-                      (buscandoCampo !== null && buscandoCampo !== campo.nombre)
-                    }
+                    disabled={campoDeshabilitado(campo.nombre)}
                     slotProps={{
                       htmlInput: {
                         maxLength: campo.maxLength,
                         min: campo.min,
                         max: campo.max,
                         step: campo.step,
-                        readOnly: campo.soloLectura,
+                        readOnly:
+                          campo.soloLectura ||
+                          (esEdicion && campo.soloLecturaEnEdicion === true),
                       },
                       input: {
                         endAdornment:

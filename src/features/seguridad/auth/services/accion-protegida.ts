@@ -45,8 +45,7 @@ export async function ejecutarAccionConDato<T>(
   tarea: (sesion: SesionServidor) => Promise<{ dato: T; mensaje: string }>,
   rutas: readonly string[],
 ): Promise<
-  | { ok: true; dato: T; mensaje: string }
-  | { ok: false; mensaje: string }
+  { ok: true; dato: T; mensaje: string } | { ok: false; mensaje: string }
 > {
   try {
     const sesion = await sesionParaAccion(permiso);
@@ -54,6 +53,7 @@ export async function ejecutarAccionConDato<T>(
     for (const ruta of rutas) revalidatePath(ruta);
     return { ok: true, ...resultado };
   } catch (error) {
+    console.error("[ejecutarAccionConDato] permiso:", permiso, "error:", error);
     return { ok: false, mensaje: mensajeSeguro(error) };
   }
 }

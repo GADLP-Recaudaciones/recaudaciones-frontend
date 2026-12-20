@@ -20,8 +20,10 @@ import type { ValorFormulario } from "@/features/shared/crud/tipos";
 import { texto, opcional } from "@/features/shared/schemas/campos";
 
 import type {
+  ArancelesGeneralesPorUnidadesResponse,
   ArancelGeneral,
   ArancelGeneralCompletoResponse,
+  PreviewCodigoResponse,
 } from "./tipos";
 
 import {
@@ -30,6 +32,8 @@ import {
   actualizarArancelGeneral,
   cambiarEstadoArancelGeneral,
   obtenerArancelGeneralPorId,
+  listarArancelesGeneralesPorUnidades,
+  previewCodigoArancelGeneral,
 } from "./services/servicio-aranceles-generales";
 
 /* --------------------------------------------------------
@@ -37,7 +41,12 @@ import {
 -------------------------------------------------------- */
 
 export async function listarArancelesGeneralesAction(
-  parametros: ParametrosListado,
+  parametros: ParametrosListado & {
+    estado?: "TODOS" | "ACTIVOS" | "INACTIVOS";
+    unidad_ejecutora_id?: string;
+    nombre?: string;
+    codigo?: string;
+  },
 ): Promise<ResultadoListado<ArancelGeneral>> {
   const resultado = await ejecutarLectura(
     PERMISOS.arancelGeneralVer,
@@ -67,10 +76,17 @@ export async function crearArancelGeneralAction(
   }
 
   const datos = {
+    unidad_ejecutora_id: texto(valores.unidad_ejecutora_id),
     nombre: texto(valores.nombre),
     descripcion: opcional(valores.descripcion),
-    codigo: texto(valores.codigo),
   };
+
+  if (!datos.unidad_ejecutora_id) {
+    return {
+      ok: false,
+      mensaje: "La unidad ejecutora es obligatoria.",
+    };
+  }
 
   if (!datos.nombre) {
     return {
@@ -108,13 +124,17 @@ export async function actualizarArancelGeneralAction(
     };
   }
 
+  // ⚠️ `codigo` NO se envía: el backend lo recalcula si cambia la UE.
+  const datos = {
+    unidad_ejecutora_id: texto(valores.unidad_ejecutora_id),
+    nombre: texto(valores.nombre),
+    descripcion: opcional(valores.descripcion),
+  };
+
   return ejecutarAccion(
     PERMISOS.arancelGeneralGestionar,
     async ({ token }) => {
-      const respuesta = await actualizarArancelGeneral(token, id, {
-        nombre: texto(valores.nombre),
-        descripcion: opcional(valores.descripcion),
-      });
+      const respuesta = await actualizarArancelGeneral(token, id, datos);
 
       return respuesta.message || "Arancel general actualizado correctamente.";
     },
@@ -140,6 +160,10 @@ export async function cambiarEstadoArancelGeneralAction(
   );
 }
 
+/* --------------------------------------------------------
+   Obtener por ID
+-------------------------------------------------------- */
+
 export async function obtenerArancelGeneralPorIdAction(id: string): Promise<
   | {
       ok: true;
@@ -164,4 +188,58 @@ export async function obtenerArancelGeneralPorIdAction(id: string): Promise<
         ok: false,
         mensaje: resultado.mensaje,
       };
+}
+
+export async function listarArancelesGeneralesPorUnidadesAction(
+  unidadesIds: string[],
+): Promise<
+  | {
+      ok: true;
+      aranceles: ArancelesGeneralesPorUnidadesResponse;
+    }
+  | {
+      ok: false;
+      mensaje: string;
+    }
+> {
+  if (!unidadesIds.length) {
+    return {
+      ok: true,
+      aranceles: [],
+    };
+  }
+
+  const resultado = await ejecutarLectura(
+    PERMISOS.arancelGeneralVer,
+    ({ token }) => listarArancelesGeneralesPorUnidades(token, unidadesIds),
+  );
+
+  return resultado.ok
+    ? {
+        ok: true,
+        aranceles: resultado.datos,
+      }
+    : {
+        ok: false,
+        mensaje: resultado.mensaje,
+      };
+}
+
+export async function previewCodigoArancelGeneralAction(
+  unidadEjecutoraId: string,
+): Promise<
+  { ok: true; datos: PreviewCodigoResponse } | { ok: false; mensaje: string }
+> {
+  if (!unidadEjecutoraId) {
+    return { ok: false, mensaje: "Debe seleccionar una unidad ejecutora." };
+  }
+
+  const resultado = await ejecutarLectura(
+    PERMISOS.arancelGeneralVer,
+    ({ token }) => previewCodigoArancelGeneral(token, unidadEjecutoraId),
+  );
+
+  return resultado.ok
+    ? { ok: true, datos: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
 }

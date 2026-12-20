@@ -1,31 +1,18 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import type { GridColDef } from '@mui/x-data-grid';
-import { Alert, Chip, IconButton, MenuItem, TextField } from '@mui/material';
+import { Alert, Chip, IconButton, MenuItem, TextField, Tooltip, Typography } from '@mui/material';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import { DataTable } from '@/common/components/DataTable';
-import { RUTAS } from '@/features/seguridad/comun/constantes';
+import { ActiveFilters } from '@/common/components/ActiveFilters';
+import { DateField } from '@/common/components/DateField';
 import { useListadoSeguridad } from '@/features/seguridad/comun/hooks/useListadoSeguridad';
 import type { ParametrosListado } from '@/features/seguridad/comun/tipos';
+import { estadoEstilo } from '@/theme/tokens';
 import { listarPagosTramitesAction } from '../acciones';
 import type { PagoTramite } from '../tipos';
-
-const ESTADOS_PAGO = [
-  'PENDIENTE',
-  'PAGADO',
-] as const;
-
-const GRUPOS = ['TODOS', 'VUT', 'TRIBUTARIO'] as const;
-
-function colorEstado(estado: string): 'success' | 'warning' | 'error' | 'default' {
-  const e = estado.toUpperCase();
-  if (['PAGADO', 'CONFIRMADO'].includes(e)) return 'success';
-  if (['PENDIENTE', 'EN_VERIFICACION'].includes(e)) return 'warning';
-  if (['RECHAZADO', 'ANULADO'].includes(e)) return 'error';
-  return 'default';
-}
 
 function monto(valor: string | number | null | undefined, moneda: string | null | undefined) {
   if (valor == null) return '—';
@@ -40,124 +27,186 @@ function fechaCorta(valor: string | Date | null | undefined) {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('es-BO');
 }
 
-export function TablaPagos() {
-  const [grupo, setGrupo] = useState<(typeof GRUPOS)[number]>('TODOS');
-  const [estadoPago, setEstadoPago] = useState<string>('TODOS');
+function TextoCelda({ texto, destacado = false }: { texto: string; destacado?: boolean }) {
+  return (
+    <Tooltip title={texto} placement="top-start">
+      <Typography
+        variant="body2"
+        noWrap
+        sx={{ width: "100%", minWidth: 0, fontWeight: destacado ? 700 : 400, lineHeight: 1.35 }}
+      >
+        {texto}
+      </Typography>
+    </Tooltip>
+  );
+}
 
+export function TablaPagos() {
   const cargar = useCallback(
     (params: ParametrosListado) =>
       listarPagosTramitesAction(params, {
-        status: estadoPago === 'TODOS' ? undefined : estadoPago,
+        status: params.estado_pago === 'TODOS' ? undefined : params.estado_pago,
+        startDate: params.startDate,
+        endDate: params.endDate,
       }),
-    [estadoPago],
+    [],
   );
 
   const listado = useListadoSeguridad<PagoTramite>(cargar, {
-    limit: 10,
+    limit: 20,
     sortBy: 'fecha',
     sortOrder: 'DESC',
   });
 
-  const filas = useMemo(() => {
-    if (grupo === 'TODOS') return listado.filas;
-    return listado.filas.filter((fila) => (fila.tramite?.tipo_tramite?.grupo ?? '').toUpperCase() === grupo);
-  }, [grupo, listado.filas]);
+  const estadoPago = listado.parametros.estado_pago ?? 'TODOS';
+  const desde = listado.parametros.startDate ?? '';
+  const hasta = listado.parametros.endDate ?? '';
+  const busqueda = listado.busqueda.trim();
+  const hayFiltros =
+    busqueda !== '' || estadoPago !== 'TODOS' || Boolean(desde) || Boolean(hasta);
 
-  const columnas = useMemo<GridColDef<PagoTramite>[]>(() => [
-    {
-      field: 'fecha',
-      headerName: 'Fecha',
-      minWidth: 120,
-      flex: 0.5,
-      valueFormatter: (value) => fechaCorta(value as string),
-    },
-    {
-      field: 'nro_tramite',
-      headerName: 'N.º trámite',
-      minWidth: 160,
-      flex: 0.8,
-      valueGetter: (_value, row) => row.tramite?.nro_tramite ?? '—',
-    },
-    {
-      field: 'tipo_tramite',
-      headerName: 'Tipo de trámite',
-      minWidth: 180,
-      flex: 1,
-      valueGetter: (_value, row) => {
-        const tipo = row.tramite?.tipo_tramite;
-        return tipo ? `${tipo.nombre} (${tipo.grupo})` : '—';
+  const filtrosActivos = [
+    ...(busqueda
+      ? [
+          {
+            key: 'busqueda',
+            label:
+              busqueda.length > 32
+                ? `Búsqueda: “${busqueda.slice(0, 32)}…”`
+                : `Búsqueda: “${busqueda}”`,
+            onRemove: () => listado.setBusqueda(''),
+          },
+        ]
+      : []),
+    ...(estadoPago !== 'TODOS'
+      ? [
+          {
+            key: 'estado_pago',
+            label: `Estado: ${estadoEstilo(estadoPago).label}`,
+            onRemove: () => listado.actualizarFiltro('estado_pago', undefined),
+          },
+        ]
+      : []),
+    ...(desde
+      ? [
+          {
+            key: 'startDate',
+            label: `Pago desde: ${fechaCorta(desde)}`,
+            onRemove: () => listado.actualizarFiltro('startDate', undefined),
+          },
+        ]
+      : []),
+    ...(hasta
+      ? [
+          {
+            key: 'endDate',
+            label: `Pago hasta: ${fechaCorta(hasta)}`,
+            onRemove: () => listado.actualizarFiltro('endDate', undefined),
+          },
+        ]
+      : []),
+  ];
+
+  const columnas = useMemo<GridColDef<PagoTramite>[]>(
+    () => [
+      {
+        field: 'fecha',
+        headerName: 'Fecha',
+        minWidth: 120,
+        flex: 0.5,
+        sortable: false,
+        valueFormatter: (value) => fechaCorta(value as string),
       },
-    },
-    {
-      field: 'nro_comprobante',
-      headerName: 'Comprobante',
-      minWidth: 160,
-      flex: 0.8,
-      valueGetter: (_value, row) => row.nro_comprobante ?? row.referencia_pago ?? '—',
-    },
-    {
-      field: 'tipo_pago',
-      headerName: 'Tipo',
-      minWidth: 130,
-      flex: 0.6,
-    },
-    {
-      field: 'monto',
-      headerName: 'Monto',
-      minWidth: 130,
-      flex: 0.6,
-      align: 'right',
-      headerAlign: 'right',
-      valueGetter: (_value, row) => monto(row.monto, row.moneda),
-    },
-    {
-      field: 'estado_pago',
-      headerName: 'Estado',
-      minWidth: 140,
-      flex: 0.6,
-      renderCell: ({ row }) => (
-        <Chip size="small" label={row.estado_pago} color={colorEstado(row.estado_pago)} />
-      ),
-    },
-    {
-      field: 'fecha_confirmacion',
-      headerName: 'Confirmación',
-      minWidth: 160,
-      flex: 0.8,
-      valueGetter: (_value, row) =>
-        row.fecha_confirmacion
-          ? new Date(row.fecha_confirmacion).toLocaleString('es-BO')
-          : '—',
-    },
-    {
-      field: 'acciones',
-      headerName: 'Detalle',
-      minWidth: 90,
-      sortable: false,
-      filterable: false,
-      renderCell: ({ row }) => {
-        const grupoTramite = row.tramite?.tipo_tramite?.grupo?.toUpperCase();
-        if (grupoTramite !== 'VUT' || !row.tramite?.id) return null;
-        return (
+      {
+        field: 'nro_tramite',
+        headerName: 'N.º trámite',
+        minWidth: 160,
+        flex: 0.8,
+        sortable: false,
+        valueGetter: (_value, row) => row.tramite?.nro_tramite ?? '—',
+        renderCell: ({ value }) => <TextoCelda texto={String(value ?? '—')} destacado />,
+      },
+      {
+        field: 'nombre_pagador',
+        headerName: 'Pagador',
+        minWidth: 190,
+        flex: 1,
+        sortable: false,
+        valueGetter: (_value, row) => row.nombre_pagador ?? '—',
+        renderCell: ({ value }) => <TextoCelda texto={String(value ?? '—')} />,
+      },
+      {
+        field: 'nro_comprobante',
+        headerName: 'Comprobante',
+        minWidth: 160,
+        flex: 0.8,
+        sortable: false,
+        valueGetter: (_value, row) => row.nro_comprobante ?? row.referencia_pago ?? '—',
+        renderCell: ({ value }) => <TextoCelda texto={String(value ?? '—')} destacado />,
+      },
+      {
+        field: 'monto',
+        headerName: 'Monto',
+        minWidth: 130,
+        flex: 0.6,
+        sortable: false,
+        align: 'right',
+        headerAlign: 'right',
+        valueGetter: (_value, row) => monto(row.monto, row.moneda),
+        renderCell: ({ value }) => <TextoCelda texto={String(value ?? '—')} destacado />,
+      },
+      {
+        field: 'estado_pago',
+        headerName: 'Estado',
+        minWidth: 120,
+        flex: 0.55,
+        sortable: false,
+        renderCell: ({ row }) => {
+          const estado = estadoEstilo(row.estado_pago);
+          return (
+            <Chip
+              size="small"
+              label={estado.label}
+              sx={{
+                color: estado.color,
+                bgcolor: estado.background,
+                fontWeight: 600,
+              }}
+            />
+          );
+        },
+      },
+      {
+        field: 'acciones',
+        headerName: 'Detalle',
+        minWidth: 72,
+        flex: 0,
+        sortable: false,
+        filterable: false,
+        renderCell: ({ row }) => (
           <IconButton
             size="small"
             component={Link}
-            href={`${RUTAS.tramitesVut}/expedientes/${encodeURIComponent(row.tramite.id)}/resumen`}
-            aria-label={`Ver resumen del trámite ${row.tramite.nro_tramite}`}
-            title="Ver resumen del expediente"
+            href={`/tramites/pagos/${encodeURIComponent(row.id)}`}
+            aria-label={`Ver detalle del pago ${row.nro_comprobante ?? row.referencia_pago}`}
+            title="Ver detalle del pago"
           >
             <VisibilityOutlinedIcon fontSize="small" />
           </IconButton>
-        );
+        ),
       },
-    },
-  ], []);
+    ],
+    [],
+  );
 
   return (
     <>
       {listado.error ? <Alert severity="error" sx={{ mb: 2 }}>{listado.error}</Alert> : null}
+
+      <ActiveFilters filters={filtrosActivos} />
+
       <DataTable<PagoTramite>
-        rows={filas}
+        rows={listado.filas}
         columns={columnas}
         loading={listado.cargando}
         meta={listado.paginacion}
@@ -165,33 +214,47 @@ export function TablaPagos() {
         onSearchChange={listado.setBusqueda}
         searchPlaceholder="Buscar por trámite, comprobante, referencia o pagador…"
         onPaginationChange={listado.cambiarPagina}
-        onSortChange={(model) => listado.cambiarOrden(model[0]?.field, model[0]?.sort === 'asc' ? 'ASC' : 'DESC')}
         onRefresh={listado.limpiarFiltrosYRecargar}
+        filtersActive={hayFiltros}
+        ariaLabel="Pagos de trámites"
+        density="compact"
         extraToolbar={
           <>
             <TextField
               select
-              size="small"
-              label="Tipo de trámite"
-              value={grupo}
-              onChange={(event) => setGrupo(event.target.value as (typeof GRUPOS)[number])}
-            >
-              {GRUPOS.map((opcion) => (
-                <MenuItem key={opcion} value={opcion}>{opcion === 'TODOS' ? 'Todos' : opcion}</MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              select
+              fullWidth
               size="small"
               label="Estado de pago"
               value={estadoPago}
-              onChange={(event) => setEstadoPago(event.target.value)}
+              onChange={(event) =>
+                listado.actualizarFiltro(
+                  'estado_pago',
+                  event.target.value === 'TODOS' ? undefined : event.target.value,
+                )
+              }
             >
               <MenuItem value="TODOS">Todos</MenuItem>
-              {ESTADOS_PAGO.map((opcion) => (
-                <MenuItem key={opcion} value={opcion}>{opcion}</MenuItem>
-              ))}
+              <MenuItem value="PENDIENTE">Pendiente</MenuItem>
+              <MenuItem value="PAGADO">Pagado</MenuItem>
             </TextField>
+            <DateField
+              label="Pago desde"
+              size="small"
+              value={desde}
+              maxDate={hasta || undefined}
+              onChange={(valor) =>
+                listado.actualizarFiltro('startDate', valor || undefined)
+              }
+            />
+            <DateField
+              label="Pago hasta"
+              size="small"
+              value={hasta}
+              minDate={desde || undefined}
+              onChange={(valor) =>
+                listado.actualizarFiltro('endDate', valor || undefined)
+              }
+            />
           </>
         }
         minHeight={430}

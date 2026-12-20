@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import {
   Dialog, DialogActions, DialogContent, DialogTitle,
   IconButton, Divider, Box,
@@ -22,13 +23,24 @@ interface Props {
 export function FormModal({
   open, title, onClose, children, actions, maxWidth = "sm",
 }: Props) {
+  const titleId = useId();
+
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth={maxWidth}>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullWidth
+      maxWidth={maxWidth}
+      aria-labelledby={titleId}
+    >
       <DialogTitle sx={{ pr: 6 }}>
-        {title}
+        <Box component="span" id={titleId}>
+          {title}
+        </Box>
         <IconButton
           onClick={onClose}
-          sx={{ position: "absolute", right: 8, top: 8 }}
+          aria-label="Cerrar"
+          sx={{ position: "absolute", right: 8, top: 8, width: 36, height: 36 }}
           size="small"
         >
           <CloseIcon fontSize="small" />

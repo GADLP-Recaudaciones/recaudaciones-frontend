@@ -8,6 +8,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CheckCircleOutlineOutlinedIcon from "@mui/icons-material/CheckCircleOutlineOutlined";
 import { DataTable } from "@/common/components/DataTable";
+import { AccionConTooltip } from "./AccionConTooltip";
 import { ConfirmDialog } from "@/common/components/ConfirmDialog";
 import { useToast } from "@/common/components/ToastProvider";
 import { useSession } from "@/features/seguridad/auth/components/SessionProvider";
@@ -80,7 +81,10 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
     id: string,
     valores: ValoresFormulario,
   ) => Promise<ResultadoAccion>;
-  cambiarEstado: (id: string) => Promise<ResultadoAccion>;
+  cambiarEstado: (
+    id: string,
+    accion: "ACTIVAR" | "INACTIVAR",
+  ) => Promise<ResultadoAccion>;
   permisos: PermisosRecurso;
   etiquetaCrear: string;
   etiquetaEntidad: string;
@@ -119,10 +123,7 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
       valor: string,
     ) => Promise<Partial<Record<string, ValorFormulario>> | void>;
   };
-  accionesExtra?: (
-    fila: T,
-    recargar: () => void,
-  ) => React.ReactNode[];
+  accionesExtra?: (fila: T, recargar: () => void) => React.ReactNode[];
   abrirCreacionEnBloque?: () => void;
   onRowClick?: (parametros: GridRowParams<T>) => void;
 }) {
@@ -144,13 +145,17 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
 
   const [porCambiarEstado, setPorCambiarEstado] = useState<T | null>(null);
   const [cambiandoEstado, setCambiandoEstado] = useState(false);
-
+  const permisoActivar = permisos.activar ?? permisos.estado;
+  const permisoDesactivar = permisos.desactivar ?? permisos.estado;
   const columnasConAcciones = useMemo<GridColDef<T>[]>(() => {
     const hayAccionesFijas =
       (!ocultarEditar && puede(permisos.editar)) ||
-      (!ocultarEstado && puede(permisos.estado));
-    const hayAcciones =
-      hayAccionesFijas || Boolean(accionesExtra);
+      (!ocultarEstado &&
+        Boolean(
+          (permisoActivar && puede(permisoActivar)) ||
+          (permisoDesactivar && puede(permisoDesactivar)),
+        ));
+    const hayAcciones = hayAccionesFijas || Boolean(accionesExtra);
 
     if (!hayAcciones) {
       return columnas;
@@ -162,13 +167,13 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         field: "acciones",
         type: "actions",
         headerName: "Acciones",
-        width: 100,
+        width: accionesExtra ? 140 : 100,
         sortable: false,
         filterable: false,
         getActions: (parametros) => {
           const acciones: React.ReactNode[] = [];
 
-                    if (
+          if (
             !ocultarEditar &&
             puede(permisos.editar) &&
             parametros.row.estado === "ACTIVO"
@@ -176,7 +181,12 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
             acciones.push(
               <GridActionsCellItem
                 key="editar"
-                icon={<EditOutlinedIcon />}
+                icon={
+                  <AccionConTooltip
+                    titulo={`Editar ${etiquetaEntidad}`}
+                    icono={<EditOutlinedIcon />}
+                  />
+                }
                 label="Editar"
                 onClick={() => {
                   setErrorFormulario(null);
@@ -187,29 +197,40 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
             );
           }
 
-          if (!ocultarEstado && puede(permisos.estado)) {
-            acciones.push(
-              <GridActionsCellItem
-                key="estado"
-                icon={
-                  parametros.row.estado === "ACTIVO" ? (
-                    <BlockOutlinedIcon />
-                  ) : (
-                    <CheckCircleOutlineOutlinedIcon />
-                  )
-                }
-                label={
-                  parametros.row.estado === "ACTIVO" ? "Desactivar" : "Activar"
-                }
-                onClick={() => setPorCambiarEstado(parametros.row)}
-              />,
-            );
+          if (!ocultarEstado) {
+            const estaActivo = parametros.row.estado === "ACTIVO";
+
+            const permisoEstado = estaActivo
+              ? permisoDesactivar
+              : permisoActivar;
+
+            if (permisoEstado && puede(permisoEstado)) {
+              const etiquetaEstado = estaActivo ? "Desactivar" : "Activar";
+
+              acciones.push(
+                <GridActionsCellItem
+                  key="estado"
+                  icon={
+                    <AccionConTooltip
+                      titulo={`${etiquetaEstado} ${etiquetaEntidad}`}
+                      icono={
+                        estaActivo ? (
+                          <BlockOutlinedIcon />
+                        ) : (
+                          <CheckCircleOutlineOutlinedIcon />
+                        )
+                      }
+                    />
+                  }
+                  label={etiquetaEstado}
+                  onClick={() => setPorCambiarEstado(parametros.row)}
+                />,
+              );
+            }
           }
 
           if (accionesExtra) {
-            acciones.push(
-              ...accionesExtra(parametros.row, listado.recargar),
-            );
+            acciones.push(...accionesExtra(parametros.row, listado.recargar));
           }
 
           return acciones;
@@ -253,9 +274,16 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
 
   const confirmarEstado = async () => {
     if (!porCambiarEstado) return;
+
     setCambiandoEstado(true);
-    const resultado = await cambiarEstado(porCambiarEstado.id);
+
+    const accion =
+      porCambiarEstado.estado === "ACTIVO" ? "INACTIVAR" : "ACTIVAR";
+
+    const resultado = await cambiarEstado(porCambiarEstado.id, accion);
+
     setCambiandoEstado(false);
+
     if (resultado.ok) {
       toast.success(resultado.mensaje);
       setPorCambiarEstado(null);
@@ -341,12 +369,8 @@ export function TablaRecurso<T extends { id: string; estado: string }>({
         opcionesDinamicas={
           formularioProps?.opcionesDinamicas ?? opcionesDinamicas
         }
-        cargandoOpciones={
-          formularioProps?.cargandoOpciones ?? cargandoOpciones
-        }
-        onBuscarOpciones={
-          formularioProps?.onBuscarOpciones ?? onBuscarOpciones
-        }
+        cargandoOpciones={formularioProps?.cargandoOpciones ?? cargandoOpciones}
+        onBuscarOpciones={formularioProps?.onBuscarOpciones ?? onBuscarOpciones}
         onBuscarCampo={formularioProps?.onBuscarCampo}
         textoGuardar={formulario.fila ? "Guardar cambios" : "Registrar"}
         esEdicion={formulario.fila !== null}

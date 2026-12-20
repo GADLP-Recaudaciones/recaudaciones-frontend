@@ -5,6 +5,7 @@ import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import type { ResultadoAccion } from "@/features/seguridad/comun/tipos";
 import type { AdjuntoTributario, AtencionIniciada, CalculoPagoTributario, CrearPagoTributario, IniciarAtencionTributariaDto, PagoTributario, RequisitoAtencion, SujetoAtencion } from "./tipos-wizard";
 import {
+  actualizarParticipanteAtencion,
   actualizarRequisitoAtencion,
   listarAdjuntosTributarios,
   agregarParticipanteAtencion,
@@ -19,10 +20,11 @@ import {
   obtenerImpresionLiquidacionTributaria,
   listarPagosTributarios,
   obtenerCalculoVigenteTributario,
+  previsualizarTributaria,
   registrarPagoTributario,
   simularConfirmacionPagoTributario,
 } from "./services/servicio-pago-tributario";
-import type { CalculoTributarioResultado, TipoTransmisionTributaria } from "./services/servicio-pago-tributario";
+import type { CalculoTributarioRegistrado, CalculoTributarioResultado, TipoTransmisionTributaria } from "./services/servicio-pago-tributario";
 
 export async function iniciarAtencionTributariaAction(datos: IniciarAtencionTributariaDto): Promise<
   | { ok: true; atencion: AtencionIniciada; mensaje: string }
@@ -108,6 +110,16 @@ export async function agregarParticipanteAtencionAction(datos: {
   }, ["/tributaria/atencion"]);
 }
 
+export async function actualizarParticipanteAtencionAction(
+  id: string,
+  datos: { participacion?: string; parentesco?: string },
+): Promise<ResultadoAccion> {
+  return ejecutarAccion(PERMISOS.tramiteEditar, async ({ token }) => {
+    const resultado = await actualizarParticipanteAtencion(token, id, datos);
+    return resultado.message || "Participante actualizado.";
+  }, ["/tributaria/atencion"]);
+}
+
 export async function quitarParticipanteAtencionAction(id: string): Promise<ResultadoAccion> {
   return ejecutarAccion(PERMISOS.tramiteEditar, async ({ token }) => {
     const resultado = await quitarParticipanteAtencion(token, id);
@@ -132,7 +144,7 @@ export async function calcularTributariaAction(datos: {
   alicuota_id: string;
   tipo_transmision: TipoTransmisionTributaria;
 }): Promise<
-  | { ok: true; calculo: CalculoTributarioResultado; mensaje: string }
+  | { ok: true; calculo: CalculoTributarioRegistrado; mensaje: string }
   | { ok: false; mensaje: string }
 > {
   const resultado = await ejecutarAccionConDato(PERMISOS.tramiteEditar, async ({ token }) => {
@@ -149,15 +161,31 @@ export async function calcularTributariaAction(datos: {
     : { ok: false, mensaje: resultado.mensaje };
 }
 
+export async function previsualizarTributariaAction(datos: {
+  transmision_id: string;
+  alicuota_id: string;
+  tipo_transmision: TipoTransmisionTributaria;
+}): Promise<
+  | { ok: true; calculo: CalculoTributarioResultado; mensaje: string }
+  | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(PERMISOS.transmisionVer, async ({ token }) =>
+    previsualizarTributaria(token, datos),
+  );
+  return resultado.ok
+    ? { ok: true, calculo: resultado.datos, mensaje: "Vista previa calculada. Aún no se registró la liquidación." }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
 export async function obtenerImpresionLiquidacionTributariaAction(transmisionId: string): Promise<
-  | { ok: true; html: string }
+  | { ok: true; pdfBase64: string }
   | { ok: false; mensaje: string }
 > {
   const resultado = await ejecutarLectura(PERMISOS.transmisionVer, ({ token }) =>
     obtenerImpresionLiquidacionTributaria(token, transmisionId),
   );
   return resultado.ok
-    ? { ok: true, html: resultado.datos.html }
+    ? { ok: true, pdfBase64: Buffer.from(await resultado.datos.arrayBuffer()).toString("base64") }
     : { ok: false, mensaje: resultado.mensaje };
 }
 

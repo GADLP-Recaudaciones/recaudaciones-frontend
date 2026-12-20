@@ -3,10 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
 
-import type {
-  CampoFormulario,
-  OpcionSelect,
-} from "@/features/shared/crud/tipos";
+import { CampoFormulario, OpcionSelect } from "../../comun/components/tipos";
 
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
@@ -14,7 +11,6 @@ import { useToast } from "@/common/components/ToastProvider";
 
 import { GrupoArancelDetalle, type ArancelDetalle } from "../tipos";
 import type { ArancelGeneral } from "../../arancel-general/tipos";
-import type { UnidadEjecutora } from "../../unidad-ejecutora/tipos";
 import { useRouter } from "next/navigation";
 import { arancelDetalleSchema } from "../schemas/arancel-detalle.schema";
 import { DialogoConfigurarCalculo } from "../../arancel-calculo/components/DialogoConfigurarCalculo";
@@ -23,10 +19,10 @@ import {
   cambiarEstadoArancelDetalleAction,
   crearArancelDetalleAction,
   listarArancelesDetalleAction,
+  previewNroArancelDetalleAction,
 } from "../acciones";
 
 import { listarArancelesGeneralesAction } from "../../arancel-general/acciones";
-import { listarUnidadesEjecutorasAction } from "../../unidad-ejecutora/acciones";
 import { IconButton, MenuItem, TextField, Tooltip } from "@mui/material";
 import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 import { AccountTree } from "@mui/icons-material";
@@ -40,10 +36,8 @@ export function TablaArancelesDetalle() {
     [],
   );
   const [filtroEstado, setFiltroEstado] = useState("TODOS");
-  const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
 
   const [cargandoAranceles, setCargandoAranceles] = useState(false);
-  const [cargandoUnidades, setCargandoUnidades] = useState(false);
   const [opcionesPadres, setOpcionesPadres] = useState<OpcionSelect[]>([]);
   const [cargandoPadres, setCargandoPadres] = useState(false);
   const [filaRelaciones, setFilaRelaciones] = useState<ArancelDetalle | null>(
@@ -63,6 +57,12 @@ export function TablaArancelesDetalle() {
     [],
   );
 
+  /**
+   * Campos del formulario.
+   * - `nro_arancel` es solo lectura y se calcula con `previewAsync`
+   *   al cambiar el arancel general.
+   * - `codigo_anterior` es opcional y solo se envía en creación.
+   */
   const campos = useMemo<CampoFormulario[]>(
     () => [
       {
@@ -75,21 +75,19 @@ export function TablaArancelesDetalle() {
         placeholderBusqueda: "Buscar arancel general...",
       },
       {
-        nombre: "unidad_ejecutora_id",
-        etiqueta: "Unidad ejecutora",
-        tipo: "select",
-        requerido: true,
-        opcionesDinamicas: true,
-        buscarOpciones: true,
-        placeholderBusqueda: "Buscar unidad ejecutora...",
-      },
-
-      {
         nombre: "nro_arancel",
         etiqueta: "N° arancel",
-        requerido: true,
-        maxLength: 50,
-        soloNumeros: true,
+        soloLectura: true,
+        ayuda: "Se genera automáticamente al guardar.",
+        previewAsync: {
+          campoOrigen: "arancel_general_id",
+          calcular: async (arancelGeneralId: string): Promise<string> => {
+            const resultado =
+              await previewNroArancelDetalleAction(arancelGeneralId);
+            if (!resultado.ok || !resultado.datos) return "";
+            return resultado.datos.nro_arancel;
+          },
+        },
       },
       {
         nombre: "grupo",
@@ -106,23 +104,11 @@ export function TablaArancelesDetalle() {
         maxLength: 250,
       },
       {
-        nombre: "monto_variable",
-        etiqueta: "Monto variable",
-        tipo: "boolean",
-        ayuda: "Activa esta opción para habilitar el campo de monto.",
-      },
-      {
-        nombre: "monto",
-        etiqueta: "Monto",
-        tipo: "number",
-        requerido: true,
-        min: 0,
-        step: 0.01,
-        ancho: 12,
-        mostrarSi: {
-          campo: "monto_variable",
-          valor: true,
-        },
+        nombre: "codigo_anterior",
+        etiqueta: "Código anterior",
+        maxLength: 50,
+        ayuda: "Opcional. Solo se registra al crear el detalle.",
+        soloLecturaEnEdicion: true,
       },
     ],
     [gruposArancel],
@@ -165,6 +151,7 @@ export function TablaArancelesDetalle() {
 
   /**
    * Carga aranceles generales activos.
+   * 👇 Etiqueta del SELECT: código - nombre - descripción
    */
   const cargarAranceles = useCallback(
     async (search = "") => {
@@ -184,10 +171,18 @@ export function TablaArancelesDetalle() {
         }
 
         setOpcionesAranceles(
-          resultado.pagina.items.map((arancel: ArancelGeneral) => ({
-            valor: arancel.id,
-            etiqueta: arancel.nombre,
-          })),
+          resultado.pagina.items.map((arancel: ArancelGeneral) => {
+            const partes = [
+              arancel.codigo,
+              arancel.nombre,
+              arancel.descripcion,
+            ].filter(Boolean);
+
+            return {
+              valor: arancel.id,
+              etiqueta: partes.join(" - "),
+            };
+          }),
         );
       } catch {
         toast.error("No fue posible cargar los aranceles generales.");
@@ -198,62 +193,18 @@ export function TablaArancelesDetalle() {
     [toast],
   );
 
-  /**
-   * Carga unidades ejecutoras activas.
-   */
-  const cargarUnidades = useCallback(
-    async (search = "") => {
-      setCargandoUnidades(true);
-
-      try {
-        const resultado = await listarUnidadesEjecutorasAction({
-          page: 1,
-          limit: 50,
-          search,
-          status: "ACTIVO",
-        });
-
-        if (!resultado.ok) {
-          toast.error(resultado.mensaje);
-          return;
-        }
-
-        setOpcionesUnidades(
-          resultado.pagina.items.map((unidad: UnidadEjecutora) => ({
-            valor: unidad.id,
-            etiqueta: `${unidad.codigo} - ${unidad.nombre}`,
-          })),
-        );
-      } catch {
-        toast.error("No fue posible cargar las unidades ejecutoras.");
-      } finally {
-        setCargandoUnidades(false);
-      }
-    },
-    [toast],
-  );
-
-  /**
-   * Carga las opciones al iniciar el componente.
-   */
   useEffect(() => {
     const ejecutarCargaInicial = async () => {
-      await Promise.all([cargarAranceles(), cargarUnidades(), cargarPadres()]);
+      await Promise.all([cargarAranceles(), cargarPadres()]);
     };
 
     void ejecutarCargaInicial();
-  }, [cargarAranceles, cargarUnidades, cargarPadres]);
+  }, [cargarAranceles, cargarPadres]);
 
-  /**
-   * Cerrar el diálogo de relaciones.
-   */
   const cerrarRelaciones = useCallback(() => {
     setFilaRelaciones(null);
   }, []);
 
-  /**
-   * Columnas de la tabla.
-   */
   const columnas = useMemo<GridColDef<ArancelDetalle>[]>(
     () => [
       {
@@ -269,20 +220,20 @@ export function TablaArancelesDetalle() {
         flex: 1.4,
       },
       {
+        field: "codigo_anterior",
+        headerName: "Código anterior",
+        minWidth: 130,
+        flex: 0.6,
+        sortable: false,
+        valueGetter: (_valor, fila) => fila.codigo_anterior || "—",
+      },
+      {
         field: "arancel_general",
         headerName: "Arancel general",
         minWidth: 220,
         flex: 1,
         sortable: false,
         valueGetter: (_valor, fila) => fila.arancel_general ?? "—",
-      },
-      {
-        field: "unidad_ejecutora",
-        headerName: "Unidad ejecutora",
-        minWidth: 220,
-        flex: 1,
-        sortable: false,
-        valueGetter: (_valor, fila) => fila.unidad_ejecutora ?? "—",
       },
       {
         field: "grupo",
@@ -294,21 +245,6 @@ export function TablaArancelesDetalle() {
           fila.grupo === GrupoArancelDetalle.REQUISITOS
             ? "REQUISITOS"
             : "VALORES",
-      },
-      {
-        field: "monto_variable",
-        headerName: "Monto variable",
-        minWidth: 120,
-        flex: 0.5,
-        sortable: false,
-        valueGetter: (_valor, fila) => (fila.monto_variable ? "Sí" : "No"),
-      },
-      {
-        field: "monto",
-        headerName: "Monto",
-        minWidth: 120,
-        flex: 0.5,
-        valueGetter: (_valor, fila) => fila.monto ?? "—",
       },
       {
         field: "estado",
@@ -379,11 +315,9 @@ export function TablaArancelesDetalle() {
         ocultarEditar={(fila) => fila.estado === "INACTIVO"}
         valoresIniciales={(fila) => ({
           arancel_general_id: fila?.arancel_general_id ?? "",
-          unidad_ejecutora_id: fila?.unidad_ejecutora_id ?? "",
           nro_arancel: fila?.nro_arancel ?? "",
+          codigo_anterior: fila?.codigo_anterior ?? "",
           descripcion: fila?.descripcion ?? "",
-          monto_variable: fila?.monto_variable ?? true,
-          monto: fila?.monto ?? null,
           grupo: fila?.grupo ?? GrupoArancelDetalle.VALORES,
         })}
         crear={crearArancelDetalleAction}
@@ -400,17 +334,14 @@ export function TablaArancelesDetalle() {
         mostrarRefrescar
         opcionesDinamicas={{
           arancel_general_id: opcionesAranceles,
-          unidad_ejecutora_id: opcionesUnidades,
           padre_id: opcionesPadres,
         }}
         cargandoOpciones={{
           arancel_general_id: cargandoAranceles,
-          unidad_ejecutora_id: cargandoUnidades,
           padre_id: cargandoPadres,
         }}
         onBuscarOpciones={{
           arancel_general_id: cargarAranceles,
-          unidad_ejecutora_id: cargarUnidades,
           padre_id: cargarPadres,
         }}
         erroresServidorComoToast

@@ -56,6 +56,8 @@ export function TablaInmuebles() {
   const columnasConAcciones = useMemo<GridColDef<Inmueble>[]>(
     () => [
       { field: "numero_inmueble", headerName: "N.º de inmueble", minWidth: 140 },
+      { field: "provincia_nombre", headerName: "Provincia", minWidth: 145, valueGetter: (_value, row) => row.provincia_nombre ?? "—" },
+      { field: "municipio_nombre", headerName: "Municipio", minWidth: 150, valueGetter: (_value, row) => row.municipio_nombre ?? "—" },
       { field: "codigo_catastral", headerName: "Cód. catastral", minWidth: 130 },
       { field: "folio_real", headerName: "Folio real", minWidth: 120 },
       { field: "direccion", headerName: "Dirección", minWidth: 220, flex: 1.5 },
@@ -213,6 +215,10 @@ export function TablaInmuebles() {
             m[0]?.sort === "asc" ? "ASC" : "DESC",
           )
         }
+        onRefresh={() => {
+          setFiltroGestion("");
+          listado.limpiarFiltrosYRecargar();
+        }}
         onCreate={
           puede(PERMISOS.inmuebleCrear)
             ? () => {

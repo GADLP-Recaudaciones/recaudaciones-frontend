@@ -1,10 +1,12 @@
 import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
+import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
 import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined";
 import QueryStatsOutlinedIcon from "@mui/icons-material/QueryStatsOutlined";
 import SavingsOutlinedIcon from "@mui/icons-material/SavingsOutlined";
+import LocationCityOutlinedIcon from "@mui/icons-material/LocationCityOutlined";
 import { PageHeader } from "@/common/components/PageHeader";
 import { DashboardCardGrid } from "@/common/components/DashboardCardGrid";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
@@ -26,6 +28,13 @@ const SECCIONES = [
     descripcion: "Entidades financieras y su código BC.",
     permiso: PERMISOS.bancoVer,
     icono: <AccountBalanceOutlinedIcon fontSize="large" />,
+  },
+  {
+    ruta: RUTAS.catalogoSucursales,
+    titulo: "Sucursales",
+    descripcion: "Sedes operativas de la institución y sus ventanillas.",
+    permiso: PERMISOS.sucursalVer,
+    icono: <StorefrontOutlinedIcon fontSize="large" />,
   },
   {
     ruta: RUTAS.catalogoCuentas,
@@ -68,6 +77,13 @@ const SECCIONES = [
     descripcion: "Valores de la Unidad de Fomento a la Vivienda.",
     permiso: PERMISOS.ufvVer,
     icono: <QueryStatsOutlinedIcon fontSize="large" />,
+  },
+  {
+    ruta: RUTAS.catalogoMunicipios,
+    titulo: "Municipios",
+    descripcion: "Municipios asociados a provincias y departamentos.",
+    permiso: PERMISOS.municipioVer,
+    icono: <LocationCityOutlinedIcon fontSize="large" />,
   },
 ];
 

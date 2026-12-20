@@ -1,17 +1,23 @@
 "use server";
 
 import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { datosConexionDesde } from "@/lib/http/conexion";
 import { validarFormulario } from "@/features/shared/schemas/zod";
 import { MENSAJES, RUTAS } from "../comun/constantes";
 import type { ResultadoLogin } from "./tipos";
-import { loginSchema } from "./schemas/login.schema";
+import {
+  loginSchema,
+  loginSoloUsuarioSchema,
+  permitirLoginDesarrolloSoloUsuario,
+} from "./schemas/login.schema";
 import { mensajeSeguro } from "./services/errores";
 import {
   cerrarSesionEnBackend,
   iniciarSesionEnBackend,
   registrarSesionEnBackend,
+  validarTokenEnBackend,
 } from "./services/servicio-autenticacion";
 import {
   ErrorUsuarioSinAcceso,
@@ -22,6 +28,7 @@ import {
   construirContexto,
   guardarSesion,
   leerSesion,
+  actualizarContexto,
 } from "./services/sesion";
 
 /**
@@ -60,8 +67,18 @@ export async function iniciarSesionAction(
   username: string,
   password: string,
   destino?: string,
+  soloUsuarioDesarrollo = false,
 ): Promise<ResultadoLogin> {
-  const validacion = validarFormulario(loginSchema, { username, password });
+  if (soloUsuarioDesarrollo && !permitirLoginDesarrolloSoloUsuario) {
+    return {
+      ok: false,
+      mensaje: "El acceso temporal solo por usuario está deshabilitado.",
+    };
+  }
+
+  const validacion = soloUsuarioDesarrollo
+    ? validarFormulario(loginSoloUsuarioSchema, { username })
+    : validarFormulario(loginSchema, { username, password });
   if (!validacion.ok) {
     return {
       ok: false,
@@ -76,6 +93,7 @@ export async function iniciarSesionAction(
     const sesionBackend = await iniciarSesionEnBackend(
       usuarioNormalizado,
       password,
+      soloUsuarioDesarrollo,
     );
     if (!sesionBackend) {
       return { ok: false, mensaje: MENSAJES.credenciales };
@@ -95,6 +113,7 @@ export async function iniciarSesionAction(
     const contexto = construirContexto({
       usuario: autorizacion.usuario,
       roles: autorizacion.roles,
+      rolActivoId: autorizacion.rolActivoId,
       permisos: autorizacion.permisos,
       modulos: autorizacion.modulos,
       sesionId,
@@ -108,6 +127,75 @@ export async function iniciarSesionAction(
     if (error instanceof ErrorUsuarioSinAcceso) {
       return { ok: false, mensaje: MENSAJES.sinAcceso };
     }
+    return { ok: false, mensaje: mensajeSeguro(error) };
+  }
+}
+
+/**
+ * Respaldo progresivo del formulario: si el navegador aún no hidrató React,
+ * procesa el envío POST en el servidor. Las credenciales nunca van en query.
+ */
+export async function iniciarSesionFormularioAction(
+  formulario: FormData,
+): Promise<void> {
+  const username = String(formulario.get("username") ?? "");
+  const password = String(formulario.get("current-password") ?? "");
+  const destino = String(formulario.get("destino") ?? "") || undefined;
+  const soloUsuarioDesarrollo =
+    formulario.get("soloUsuarioDesarrollo") === "true";
+
+  const resultado = await iniciarSesionAction(
+    username,
+    password,
+    destino,
+    soloUsuarioDesarrollo,
+  );
+
+  if (!resultado.ok) redirect(`${RUTAS.login}?error=1`);
+  redirect(resultado.redireccion);
+}
+
+/** Cambia el rol activo de la sesión y recalcula sus permisos efectivos. */
+export async function cambiarRolActivoAction(
+  rolId: string,
+): Promise<{ ok: boolean; mensaje: string }> {
+  const sesion = await leerSesion();
+  if (!sesion) {
+    return { ok: false, mensaje: "La sesión expiró. Inicie sesión nuevamente." };
+  }
+
+  if (!sesion.contexto.roles.some((rol) => rol.id === rolId)) {
+    return { ok: false, mensaje: "El rol seleccionado no está asignado a este usuario." };
+  }
+
+  try {
+    const identidad = await validarTokenEnBackend(sesion.token);
+    if (!identidad) {
+      return { ok: false, mensaje: "La sesión expiró. Inicie sesión nuevamente." };
+    }
+
+    const autorizacion = await resolverAutorizacion(
+      sesion.token,
+      identidad.username,
+      rolId,
+    );
+    if (autorizacion.rolActivoId !== rolId) {
+      return { ok: false, mensaje: "El rol ya no está disponible para este usuario." };
+    }
+
+    const contexto = construirContexto({
+      usuario: autorizacion.usuario,
+      roles: autorizacion.roles,
+      rolActivoId: autorizacion.rolActivoId,
+      permisos: autorizacion.permisos,
+      modulos: autorizacion.modulos,
+      sesionId: sesion.contexto.sesion_id,
+      expiraEn: new Date(sesion.contexto.expira_en),
+    });
+    await actualizarContexto(contexto);
+    revalidatePath("/", "layout");
+    return { ok: true, mensaje: "Rol activo actualizado." };
+  } catch (error) {
     return { ok: false, mensaje: mensajeSeguro(error) };
   }
 }

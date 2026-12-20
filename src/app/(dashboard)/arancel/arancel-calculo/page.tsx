@@ -1,12 +1,10 @@
-import Link from "next/link";
-
-import { Box, Button, Stack } from "@mui/material";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { Box, Stack } from "@mui/material";
 
 import { PageHeader } from "@/common/components/PageHeader";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
 import { exigirPermiso } from "@/features/seguridad/auth/services/guardias";
 import { ConfiguracionArancelCalculo } from "@/features/aranceles/arancel-calculo/components/ConfiguracionArancelCalculo";
+import { BotonVolver } from "@/features/aranceles/comun/components/BotonVolver";
 
 interface Props {
   searchParams: Promise<{
@@ -31,11 +29,7 @@ export default async function ConfiguracionArancelCalculoPage({
       />
 
       <Box>
-        <Link href="/arancel/detalle">
-          <Button variant="outlined" startIcon={<ArrowBackIcon />}>
-            Volver a detalles de arancel
-          </Button>
-        </Link>
+        <BotonVolver />
       </Box>
 
       {arancel_detalle_id ? (

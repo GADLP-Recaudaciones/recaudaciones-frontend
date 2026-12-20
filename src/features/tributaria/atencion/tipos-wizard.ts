@@ -19,6 +19,8 @@ export interface CalculoPagoTributario {
   id: string;
   transmision_id: string;
   alicuota_id?: string;
+  version_formula?: string;
+  fecha_calculo?: string;
   total_pagar: string;
   vigente: boolean;
   estado: string;

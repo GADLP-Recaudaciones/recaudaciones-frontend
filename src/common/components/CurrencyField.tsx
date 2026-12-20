@@ -7,6 +7,8 @@ import { formatearMonto, parsearMonto } from "../lib/money";
 type Props = Omit<TextFieldProps, "value" | "onChange" | "type" | "select"> & {
   value?: number | null;
   onValueChange: (valor: number | null) => void;
+  /** Avisa si el texto del campo es un monto interpretable al salir de él. */
+  onValidityChange?: (valido: boolean) => void;
   moneda?: string;
   min?: number;
   max?: number;
@@ -23,6 +25,7 @@ type Props = Omit<TextFieldProps, "value" | "onChange" | "type" | "select"> & {
 export function CurrencyField({
   value,
   onValueChange,
+  onValidityChange,
   moneda = "Bs",
   min,
   max,
@@ -50,25 +53,30 @@ export function CurrencyField({
       setErrorLocal(null);
       setValorSincronizado(null);
       onValueChange(null);
+      onValidityChange?.(true);
       return;
     }
 
     const numero = parsearMonto(texto);
     if (numero === null) {
       setErrorLocal("Monto inválido");
+      onValidityChange?.(false);
       return;
     }
     if (min !== undefined && numero < min) {
       setErrorLocal(`El monto no puede ser menor a ${formatearMonto(min)}`);
+      onValidityChange?.(false);
       return;
     }
     if (max !== undefined && numero > max) {
       setErrorLocal(`El monto no puede superar ${formatearMonto(max)}`);
+      onValidityChange?.(false);
       return;
     }
 
     setErrorLocal(null);
     onValueChange(numero);
+    onValidityChange?.(true);
     setValorSincronizado(numero);
     setTexto(formatearMonto(numero));
   };

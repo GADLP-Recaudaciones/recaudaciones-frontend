@@ -1,7 +1,12 @@
 import "server-only";
 
 import { solicitar } from "@/lib/http/cliente-seguridad";
-import type { DatosBienTransmisionDto, Transmision, PaginaTransmisiones } from "../tipos";
+import type {
+  DatosBienTransmisionDto,
+  Transmision,
+  PaginaTransmisiones,
+  VerificacionFormularioResponse,
+} from "../tipos";
 
 export interface ParametrosTransmisiones {
   page?: number;
@@ -11,7 +16,9 @@ export interface ParametrosTransmisiones {
   sortBy?: string;
   sortOrder?: "ASC" | "DESC";
   subtipo_tramite_id?: string;
+  tipo_tramite_id?: string;
   estado_transmision?: string;
+  tipo_bien?: "INMUEBLE" | "MUEBLE";
 }
 
 /** Lista usando únicamente filtros soportados por QueryTransmisionDto. */
@@ -29,21 +36,33 @@ export function listarTransmisiones(
       sortBy: parametros.sortBy ?? "createdAt",
       sortOrder: parametros.sortOrder ?? "DESC",
       subtipo_tramite_id: parametros.subtipo_tramite_id,
+      tipo_tramite_id: parametros.tipo_tramite_id,
       estado_transmision: parametros.estado_transmision,
+      tipo_bien: parametros.tipo_bien,
     },
   });
 }
 
 export function obtenerTransmision(token: string, id: string) {
-  return solicitar<Transmision>(`/tributaria/transmision/${encodeURIComponent(id)}`, { token });
+  return solicitar<Transmision>(
+    `/tributaria/transmision/${encodeURIComponent(id)}`,
+    { token },
+  );
 }
 
-export function guardarPasoTransmision(token: string, id: string, estado_tramite: string) {
-  return solicitar<Transmision>(`/tributaria/transmision/${encodeURIComponent(id)}/progreso`, {
-    method: "PATCH",
-    token,
-    body: { estado_tramite },
-  });
+export function guardarPasoTransmision(
+  token: string,
+  id: string,
+  estado_tramite: string,
+) {
+  return solicitar<Transmision>(
+    `/tributaria/transmision/${encodeURIComponent(id)}/progreso`,
+    {
+      method: "PATCH",
+      token,
+      body: { estado_tramite },
+    },
+  );
 }
 
 export function actualizarDatosBienTransmision(
@@ -51,11 +70,39 @@ export function actualizarDatosBienTransmision(
   id: string,
   datos: DatosBienTransmisionDto,
 ) {
-  return solicitar<{ message: string }>(`/tributaria/transmision/${encodeURIComponent(id)}`, {
-    method: "PATCH",
+  return solicitar<{ message: string }>(
+    `/tributaria/transmision/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      token,
+      body: datos,
+    },
+  );
+}
+export function obtenerTransmisionPorTramite(token: string, tramiteId: string) {
+  return solicitar<PaginaTransmisiones>("/tributaria/transmision", {
     token,
-    body: datos,
+    query: { tramite_id: tramiteId, page: 1, limit: 1, status: "TODOS" },
   });
 }
-
 export type { Transmision };
+export function obtenerFormularioVerificacion(idTransmision: string) {
+  if (!idTransmision || idTransmision === "undefined") {
+    return Promise.reject(new Error("ID de transmisión inválido"));
+  }
+  return solicitar<{ html: string }>(
+    `/tributaria/transmision/verificacion/${encodeURIComponent(idTransmision)}/formulario`,
+    {},
+  );
+}
+
+export function verificarFormularioTransmision(idTransmision: string) {
+  if (!idTransmision || idTransmision === "undefined") {
+    return Promise.reject(new Error("ID de transmisión inválido"));
+  }
+
+  return solicitar<VerificacionFormularioResponse>(
+    `/tributaria/transmision/verificacion/${encodeURIComponent(idTransmision)}`,
+    {},
+  );
+}

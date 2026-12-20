@@ -17,7 +17,7 @@ export const personaNaturalSchema = z.object({
   apellido_materno: textoOpcional("El apellido materno", 150),
   apellido_casada: textoOpcional("El apellido de casada", 150),
   fecha_nacimiento: fechaRequerida("La fecha de nacimiento"),
-  telefono: textoRequerido("El teléfono", 20),
+  telefono: textoOpcional("El teléfono", 20),
   email: emailOpcional(),
   domicilio: textoOpcional("El domicilio", 250),
 });

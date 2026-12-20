@@ -14,6 +14,7 @@ import {
   Grid,
   MenuItem,
   TextField,
+  Typography,
 } from "@mui/material";
 import { FormModal } from "@/common/components/FormModal";
 import { LoadingButton } from "@/common/components/LoadingButton";
@@ -472,6 +473,82 @@ export function DialogoFormulario({
                       onChange={(_, nuevaOpcion) =>
                         cambiar(campo.nombre, nuevaOpcion?.valor ?? "")
                       }
+                      renderOption={(props, opcion) => {
+                        const { key, ...opcionProps } = props;
+                        const datos = opcion as OpcionSelect & {
+                          nro_arancel?: string;
+                          descripcion?: string;
+                          grupo?: string;
+                        };
+                        const tieneDetalle = Boolean(
+                          datos.nro_arancel || datos.descripcion || datos.grupo,
+                        );
+                        if (!tieneDetalle) {
+                          return (
+                            <li key={key} {...opcionProps}>
+                              {opcion.etiqueta}
+                            </li>
+                          );
+                        }
+                        return (
+                          <Box
+                            component="li"
+                            key={key}
+                            {...opcionProps}
+                            sx={{
+                              display: "flex",
+                              flexDirection: "column",
+                              alignItems: "flex-start",
+                              justifyContent: "flex-start",
+                              textAlign: "left",
+                              width: "100%",
+                              gap: 0.25,
+                              py: 1,
+                              px: 1.5,
+                              "& .MuiTypography-root": { textAlign: "left" },
+                            }}
+                          >
+                            {datos.nro_arancel ? (
+                              <Typography
+                                sx={{
+                                  fontWeight: 800,
+                                  fontSize: 14,
+                                  color: "primary.main",
+                                  lineHeight: 1.3,
+                                  textAlign: "left",
+                                  width: "100%",
+                                }}
+                              >
+                                {datos.nro_arancel}
+                              </Typography>
+                            ) : null}
+                            <Typography
+                              variant="body2"
+                              color="text.primary"
+                              sx={{
+                                lineHeight: 1.35,
+                                textAlign: "left",
+                                width: "100%",
+                              }}
+                            >
+                              {datos.descripcion ?? opcion.etiqueta}
+                            </Typography>
+                            {datos.grupo ? (
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{
+                                  lineHeight: 1.2,
+                                  textAlign: "left",
+                                  width: "100%",
+                                }}
+                              >
+                                {datos.grupo}
+                              </Typography>
+                            ) : null}
+                          </Box>
+                        );
+                      }}
                       renderInput={(params) => (
                         <TextField
                           {...params}

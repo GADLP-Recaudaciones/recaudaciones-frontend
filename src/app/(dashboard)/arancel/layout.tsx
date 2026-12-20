@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
+import { ModuleTabs } from "@/common/components/ModuleTabs";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
-import { puedeAlguno } from "@/features/seguridad/auth/contexto";
+import { puedeAlguno, puedePermiso } from "@/features/seguridad/auth/contexto";
 import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 import { opcionesCuentasBancarias } from "@/features/catalogos/cuentas-bancarias/services/servicio-cuentas-bancarias";
 import { opcionesUnidadesOrganizacionales } from "@/features/seguridad/unidad-organizacional/services/servicios.unidad-organizacional";
@@ -25,6 +26,19 @@ const PERMISOS_AREA = [
   PERMISOS.arancelDetalleVer,
   PERMISOS.arancelTarifaVer,
   PERMISOS.arancelRequisitoVer,
+];
+
+const SECCIONES_TABS = [
+  { href: RUTAS.arancelTipos, label: "Tipos", permiso: PERMISOS.arancelTipoVer },
+  {
+    href: RUTAS.unidadesEjecutoras,
+    label: "Unidades ejecutoras",
+    permiso: PERMISOS.unidadEjecutoraVer,
+  },
+  { href: RUTAS.arancelGeneral, label: "Generales", permiso: PERMISOS.arancelGeneralVer },
+  { href: RUTAS.arancelDetalles, label: "Detalles", permiso: PERMISOS.arancelDetalleVer },
+  { href: RUTAS.arancelRequisitos, label: "Requisitos", permiso: PERMISOS.arancelRequisitoVer },
+  { href: RUTAS.arancelTarifas, label: "Tarifas", permiso: PERMISOS.arancelTarifaVer },
 ];
 
 export default async function ArancelLayout({
@@ -63,6 +77,11 @@ export default async function ArancelLayout({
       requisitosCatalogo={requisitosCatalogo}
       unidadEjecutora={unidadEjecutora}
     >
+      <ModuleTabs
+        basePath={RUTAS.arancel}
+        items={SECCIONES_TABS.filter((item) => puedePermiso(contexto, item.permiso))}
+        ariaLabel="Secciones de Aranceles"
+      />
       {children}
     </ArancelOpcionesProvider>
   );

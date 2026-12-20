@@ -42,7 +42,17 @@ export interface ParametrosListado {
   sortBy?: string;
   sortOrder?: "ASC" | "DESC";
   status?: FiltroEstado;
+
+  usuario_id?: string;
+  tipo_tramite_id?: string;
+  estado_tramite?: string;
+  /** Estado financiero del pago (PENDIENTE, PAGADO, etc.). */
+  estado_pago?: string;
+  startDate?: string;
+  endDate?: string;
+
   unidad_organizacional_id?: string;
+  provincia_id?: string;
   fecha?: string;
 }
 

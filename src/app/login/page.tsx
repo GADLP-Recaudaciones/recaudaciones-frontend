@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { leerSesion } from "@/features/seguridad/auth/services/sesion";
 import { LoginForm } from "./login-form";
+
+export const metadata: Metadata = {
+  title: "Iniciar sesión",
+};
 
 /**
  * Módulo: Seguridad / Autenticación
@@ -15,10 +20,16 @@ export const instant = false;
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; motivo?: string }>;
+  searchParams: Promise<{ next?: string; motivo?: string; error?: string }>;
 }) {
   if (await leerSesion()) redirect("/");
 
   const parametros = await searchParams;
-  return <LoginForm destino={parametros.next} motivo={parametros.motivo} />;
+  return (
+    <LoginForm
+      destino={parametros.next}
+      motivo={parametros.motivo}
+      errorInicial={parametros.error === "1"}
+    />
+  );
 }

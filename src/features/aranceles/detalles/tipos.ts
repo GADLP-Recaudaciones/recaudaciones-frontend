@@ -19,27 +19,30 @@ export interface ArancelDetalleRelacion {
   estado: string;
 }
 
+/**
+ * Información resumida de una relación jerárquica.
+ * Se conserva para los servicios existentes.
+ */
 export interface ArancelDetalleRelacionItem {
   id: string;
   relacion_id: string;
   nro_arancel: string;
   descripcion: string;
-  estado: string;
+  grupo: string;
+  codigo_anterior: string | null;
   tipo_relacion: TipoRelacionArancel;
+  estado: string;
 }
 
 export interface ArancelDetalle {
   id: string;
   arancel_general_id: string;
   arancel_general: string;
-  unidad_ejecutora_id: string;
-  unidad_ejecutora: string;
 
   nro_arancel: string;
   grupo: string;
   descripcion: string;
-  monto_variable: boolean;
-  monto: number | null;
+  codigo_anterior: string | null;
   estado: string;
 
   padres?: ArancelDetalleRelacionItem[];
@@ -49,23 +52,33 @@ export interface ArancelDetalle {
   responsable_actualizacion: string | null;
 }
 
+/**
+ * DTO para crear/actualizar detalle.
+ * ⚠️ `nro_arancel` NO se envía: el backend lo genera.
+ * ⚠️ `codigo_anterior` solo se envía en creación; en update se ignora.
+ */
 export interface ArancelDetalleDto {
   arancel_general_id: string;
-  unidad_ejecutora_id: string;
-  nro_arancel: string;
-  descripcion: string;
-  monto_variable: boolean;
   grupo: string;
-  monto: number | null;
+  descripcion: string;
+  codigo_anterior?: string | null;
 }
 
+/** Respuesta del endpoint de preview de nro_arancel. */
+export interface PreviewNroArancelResponse {
+  nro_arancel: string;
+}
+
+/**
+ * Respuesta original.
+ * Se conserva para no afectar otros servicios.
+ */
 export interface ArancelDetalleIdResponse {
   id: string;
   nro_arancel: string;
   grupo: string;
   descripcion: string;
-  monto_variable: boolean;
-  monto: string | null;
+  codigo_anterior: string | null;
   estado: string;
 
   _created_at: Date;
@@ -79,6 +92,8 @@ export interface ArancelDetalleIdResponse {
     id: string;
     nro_arancel: string;
     descripcion: string;
+    grupo: string;
+    codigo_anterior: string | null;
     tipo_relacion: string;
     estado: string;
   }[];
@@ -87,6 +102,8 @@ export interface ArancelDetalleIdResponse {
     id: string;
     nro_arancel: string;
     descripcion: string;
+    grupo: string;
+    codigo_anterior: string | null;
     tipo_relacion: string;
     estado: string;
   }[];
@@ -103,6 +120,9 @@ export interface ArancelDetalleIdResponse {
     vigente_desde: string;
     vigente_hasta: string | null;
     monto: string;
+    tipo: string;
+    descripcion: string | null;
+    tipo_moneda: string;
     estado: string;
   }[];
 }

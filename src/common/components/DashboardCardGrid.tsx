@@ -32,7 +32,7 @@ export function DashboardCardGrid({ items }: { items: DashboardCardItem[] }) {
           variant="outlined"
           sx={{
             minHeight: 164,
-            borderRadius: 3,
+            borderRadius: 2,
             transition: "transform 0.15s ease, box-shadow 0.15s ease",
             "&:hover": {
               transform: "translateY(-2px)",
@@ -40,7 +40,10 @@ export function DashboardCardGrid({ items }: { items: DashboardCardItem[] }) {
             },
           }}
         >
-          <LinkCardActionArea href={item.href} reiniciarFormulario={item.reiniciarFormulario}>
+          <LinkCardActionArea
+            href={item.href}
+            reiniciarFormulario={item.reiniciarFormulario}
+          >
             <CardContent
               sx={{
                 minHeight: 164,
@@ -56,7 +59,7 @@ export function DashboardCardGrid({ items }: { items: DashboardCardItem[] }) {
                 sx={{
                   width: 52,
                   height: 52,
-                  borderRadius: 2.5,
+                  borderRadius: 2,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",

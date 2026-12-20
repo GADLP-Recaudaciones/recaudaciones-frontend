@@ -39,7 +39,16 @@ export interface CampoFormulario {
 
   /** Presenta el campo como solo lectura cuando su valor es generado. */
   soloLectura?: boolean;
+  /**
+   * Presenta el campo como solo lectura solo cuando el formulario
+   * está en modo edición (no en creación).
+   */
+  soloLecturaEnEdicion?: boolean;
 
+  previewAsync?: {
+    campoOrigen: string;
+    calcular: (valorOrigen: string) => Promise<string>;
+  };
   maxLength?: number;
   min?: number;
   max?: number;

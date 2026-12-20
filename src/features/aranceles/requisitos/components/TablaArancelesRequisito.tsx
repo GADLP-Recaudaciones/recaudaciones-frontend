@@ -86,6 +86,104 @@ export function TablaArancelesRequisito() {
     {},
   );
 
+  /**
+   * Carga TODOS los detalles de arancel del grupo REQUISITOS, paginando.
+   * Así el Autocomplete tiene todas las opciones disponibles y no falla
+   * al editar un requisito cuyo detalle no está en los primeros 50.
+   */
+  const cargarTodosLosDetalles = useCallback(async () => {
+    setCargandoDetalle(true);
+
+    try {
+      const todos: OpcionSelect[] = [];
+      let page = 1;
+      const limit = 100;
+      let hasNext = true;
+
+      while (hasNext) {
+        const resultado = await listarArancelesDetalleAction(
+          {
+            page,
+            limit,
+            search: "",
+            status: "ACTIVO",
+          },
+          { grupo: GrupoArancelDetalle.REQUISITOS },
+        );
+
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          break;
+        }
+
+        todos.push(
+          ...resultado.pagina.items.map((d: ArancelDetalle) => ({
+            valor: d.id,
+            etiqueta: `${d.nro_arancel} - ${d.descripcion}`,
+          })),
+        );
+
+        hasNext = resultado.pagina.pagination.hasNextPage;
+        page += 1;
+      }
+
+      setOpcionesDetalle(todos);
+    } catch {
+      toast.error("No fue posible cargar los detalles del arancel.");
+    } finally {
+      setCargandoDetalle(false);
+    }
+  }, [toast]);
+
+  /**
+   * Carga TODOS los requisitos del catálogo, paginando.
+   * Así el Autocomplete tiene todas las opciones disponibles.
+   */
+  const cargarTodosLosRequisitos = useCallback(async () => {
+    setCargandoRequisitos(true);
+
+    try {
+      const todos: OpcionSelect[] = [];
+      let page = 1;
+      const limit = 100;
+      let hasNext = true;
+
+      while (hasNext) {
+        const resultado = await listarRequisitosCatalogoAction({
+          page,
+          limit,
+          search: "",
+          status: "ACTIVO",
+        });
+
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          break;
+        }
+
+        todos.push(
+          ...resultado.pagina.items.map((r: RequisitoCatalogo) => ({
+            valor: r.id,
+            etiqueta: `${r.descripcion}`,
+          })),
+        );
+
+        hasNext = resultado.pagina.pagination.hasNextPage;
+        page += 1;
+      }
+
+      setOpcionesRequisitos(todos);
+    } catch {
+      toast.error("No fue posible cargar los requisitos.");
+    } finally {
+      setCargandoRequisitos(false);
+    }
+  }, [toast]);
+
+  /**
+   * Carga los detalles bajo demanda (búsqueda).
+   * Mantiene las opciones ya cargadas y añade las nuevas.
+   */
   const cargarDetalle = useCallback(
     async (search = "") => {
       setCargandoDetalle(true);
@@ -97,7 +195,7 @@ export function TablaArancelesRequisito() {
             search,
             status: "ACTIVO",
           },
-          GrupoArancelDetalle.REQUISITOS,
+          { grupo: GrupoArancelDetalle.REQUISITOS },
         );
 
         if (!resultado.ok) {
@@ -105,12 +203,24 @@ export function TablaArancelesRequisito() {
           return;
         }
 
-        setOpcionesDetalle(
-          resultado.pagina.items.map((d: ArancelDetalle) => ({
+        const nuevasOpciones: OpcionSelect[] = resultado.pagina.items.map(
+          (d: ArancelDetalle) => ({
             valor: d.id,
             etiqueta: `${d.nro_arancel} - ${d.descripcion}`,
-          })),
+          }),
         );
+
+        setOpcionesDetalle((actuales) => {
+          const mapa = new Map(
+            actuales.map((opcion) => [String(opcion.valor), opcion]),
+          );
+
+          nuevasOpciones.forEach((opcion) => {
+            mapa.set(String(opcion.valor), opcion);
+          });
+
+          return Array.from(mapa.values());
+        });
       } catch {
         toast.error("No fue posible cargar los detalles del arancel.");
       } finally {
@@ -120,6 +230,10 @@ export function TablaArancelesRequisito() {
     [toast],
   );
 
+  /**
+   * Carga los requisitos bajo demanda (búsqueda).
+   * Mantiene las opciones ya cargadas y añade las nuevas.
+   */
   const cargarRequisitos = useCallback(
     async (search = "") => {
       setCargandoRequisitos(true);
@@ -136,12 +250,24 @@ export function TablaArancelesRequisito() {
           return;
         }
 
-        setOpcionesRequisitos(
-          resultado.pagina.items.map((r: RequisitoCatalogo) => ({
+        const nuevasOpciones: OpcionSelect[] = resultado.pagina.items.map(
+          (r: RequisitoCatalogo) => ({
             valor: r.id,
             etiqueta: `${r.descripcion}`,
-          })),
+          }),
         );
+
+        setOpcionesRequisitos((actuales) => {
+          const mapa = new Map(
+            actuales.map((opcion) => [String(opcion.valor), opcion]),
+          );
+
+          nuevasOpciones.forEach((opcion) => {
+            mapa.set(String(opcion.valor), opcion);
+          });
+
+          return Array.from(mapa.values());
+        });
       } catch {
         toast.error("No fue posible cargar los requisitos.");
       } finally {
@@ -293,11 +419,11 @@ export function TablaArancelesRequisito() {
 
   useEffect(() => {
     const ejecutarCargaInicial = async () => {
-      await Promise.all([cargarRequisitos(), cargarDetalle()]);
+      await Promise.all([cargarTodosLosRequisitos(), cargarTodosLosDetalles()]);
     };
 
     void ejecutarCargaInicial();
-  }, [cargarDetalle, cargarRequisitos]);
+  }, [cargarTodosLosDetalles, cargarTodosLosRequisitos]);
 
   return (
     <>

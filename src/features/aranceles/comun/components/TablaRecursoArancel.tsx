@@ -393,6 +393,7 @@ export function TablaRecursoArancel<T extends { id: string; estado: string }>({
           if (!guardando) setFormulario({ abierto: false, fila: null });
         }}
         onGuardar={guardar}
+        esEdicion={formulario.fila !== null}
       />
 
       <ConfirmDialog

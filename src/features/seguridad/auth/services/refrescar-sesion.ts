@@ -28,11 +28,13 @@ export async function refrescarSesionServidor(): Promise<boolean> {
   const autorizacion = await resolverAutorizacion(
     sesion.token,
     identidad.username,
+    sesion.contexto.rol_activo_id,
   );
 
   const contexto = construirContexto({
     usuario: autorizacion.usuario,
     roles: autorizacion.roles,
+    rolActivoId: autorizacion.rolActivoId,
     permisos: autorizacion.permisos,
     modulos: autorizacion.modulos,
     sesionId: sesion.contexto.sesion_id,

@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
-import { MODULOS, RUTAS } from "@/features/seguridad/comun/constantes";
+import { ModuleTabs } from "@/common/components/ModuleTabs";
+import { MODULOS, PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
+import { puedePermiso } from "@/features/seguridad/auth/contexto";
 import { exigirSesion } from "@/features/seguridad/auth/services/sesion";
 
 /**
@@ -20,6 +22,19 @@ const MODULOS_SEGURIDAD: string[] = [
   MODULOS.sesiones,
 ];
 
+const SECCIONES_TABS = [
+  { href: RUTAS.usuarios, label: "Usuarios", permiso: PERMISOS.usuarioVer },
+  { href: RUTAS.roles, label: "Roles", permiso: PERMISOS.rolVer },
+  { href: RUTAS.modulos, label: "Módulos", permiso: PERMISOS.moduloVer },
+  { href: RUTAS.permisos, label: "Permisos", permiso: PERMISOS.permisoVer },
+  { href: RUTAS.sesiones, label: "Sesiones", permiso: PERMISOS.sesionVer },
+  {
+    href: RUTAS.unidadesOrganizacionales,
+    label: "Unidades organizacionales",
+    permiso: PERMISOS.unidadOrganizacionalVer,
+  },
+];
+
 export default async function SeguridadLayout({
   children,
 }: {
@@ -35,5 +50,14 @@ export default async function SeguridadLayout({
 
   if (!permitido) redirect(RUTAS.denegado);
 
-  return <>{children}</>;
+  return (
+    <>
+      <ModuleTabs
+        basePath={RUTAS.seguridad}
+        items={SECCIONES_TABS.filter((item) => puedePermiso(contexto, item.permiso))}
+        ariaLabel="Secciones de Seguridad"
+      />
+      {children}
+    </>
+  );
 }

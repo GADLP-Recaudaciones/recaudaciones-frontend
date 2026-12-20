@@ -21,9 +21,8 @@ import {
  *
  *   usuario → usuario_rol → rol → rol_modulo_permiso → modulo / permiso
  *
- * La unión de permisos de todos los roles activos se guarda en la sesión.
- * Los módulos visibles son aquellos donde el usuario tiene al menos un
- * permiso activo.
+ * La sesión conserva todos los roles asignados y aplica los permisos del
+ * rol que el usuario seleccionó como activo.
  */
 
 /** Error de negocio cuando el usuario autenticado no puede operar el sistema. */
@@ -42,6 +41,7 @@ export class ErrorUsuarioSinAcceso extends Error {
 export interface AutorizacionUsuario {
   usuario: UsuarioSesion;
   roles: RolSesion[];
+  rolActivoId: string | null;
   permisos: string[];
   modulos: ModuloNavegacion[];
 }
@@ -89,38 +89,40 @@ async function obtenerModulosDeRol(
 export async function resolverAutorizacion(
   token: string,
   username: string,
+  rolActivoSolicitado?: string | null,
 ): Promise<AutorizacionUsuario> {
   const usuario = await obtenerUsuarioPorUsername(token, username);
   if (!usuario) throw new ErrorUsuarioSinAcceso("no-registrado");
   if (usuario.estado !== "ACTIVO") throw new ErrorUsuarioSinAcceso("inactivo");
 
   const roles = await obtenerRolesDeUsuario(token, usuario.id);
-  const permisosPorRol = await Promise.all(
-    roles.map((rol) => obtenerModulosDeRol(token, rol.id)),
-  );
+  const rolActivo =
+    roles.find((rol) => rol.id === rolActivoSolicitado) ?? roles[0] ?? null;
+  const permisosPorRol = rolActivo
+    ? await obtenerModulosDeRol(token, rolActivo.id)
+    : [];
 
   const permisos = new Set<string>();
   const modulos = new Map<string, ModuloNavegacion>();
 
-  for (const listaModulos of permisosPorRol) {
-    for (const modulo of listaModulos) {
-      if (!modulos.has(modulo.id)) {
-        modulos.set(modulo.id, {
-          id: modulo.id,
-          codigo: modulo.codigo,
-          nombre: modulo.nombre,
-          descripcion: null,
-          ruta: modulo.ruta,
-        });
-      }
-      for (const permiso of modulo.permisos) {
-        permisos.add(permiso.codigo);
-      }
+  for (const modulo of permisosPorRol) {
+    if (!modulos.has(modulo.id)) {
+      modulos.set(modulo.id, {
+        id: modulo.id,
+        codigo: modulo.codigo,
+        nombre: modulo.nombre,
+        descripcion: null,
+        ruta: modulo.ruta,
+      });
+    }
+    for (const permiso of modulo.permisos) {
+      permisos.add(permiso.codigo);
     }
   }
 
-  const esSuperusuario = roles.some((rol) =>
-    codigosRolSuperusuario().includes(rol.codigo.trim().toUpperCase()),
+  const esSuperusuario = Boolean(
+    rolActivo &&
+      codigosRolSuperusuario().includes(rolActivo.codigo.trim().toUpperCase()),
   );
   if (esSuperusuario) {
     permisos.add("*");
@@ -151,12 +153,17 @@ export async function resolverAutorizacion(
       apellido_materno: usuario.apellido_materno,
       estado: usuario.estado,
       ultimo_acceso: usuario.ultimo_acceso,
+      sucursal: usuario.sucursal
+        ? { id: usuario.sucursal.id, nombre: usuario.sucursal.nombre }
+        : null,
+      ventanilla: usuario.ventanilla ?? null,
     },
     roles: roles.map((rol) => ({
       id: rol.id,
       codigo: rol.codigo,
       descripcion: rol.descripcion,
     })),
+    rolActivoId: rolActivo?.id ?? null,
     permisos: [...permisos].sort((izquierda, derecha) =>
       izquierda.localeCompare(derecha, "es"),
     ),

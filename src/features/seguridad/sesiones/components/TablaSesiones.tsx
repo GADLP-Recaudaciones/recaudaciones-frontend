@@ -64,7 +64,7 @@ export function TablaSesiones() {
           </Tooltip>
         ),
       },
-      {
+            {
         field: "estado",
         headerName: "Estado",
         minWidth: 110,
@@ -72,45 +72,6 @@ export function TablaSesiones() {
         renderCell: (parametros) => (
           <EtiquetaEstado estado={parametros.row.estado} />
         ),
-      },
-      {
-        field: "responsable_creacion",
-        headerName: "Creado por",
-        minWidth: 150,
-        flex: 0.8,
-        valueGetter: (_valor, fila) => fila.responsable_creacion ?? "—",
-      },
-      {
-        field: "fecha_creacion",
-        headerName: "Fecha de creación",
-        minWidth: 170,
-        flex: 0.8,
-        valueGetter: (_valor, fila) =>
-          fila.fecha_creacion
-            ? new Date(fila.fecha_creacion).toLocaleString("es-BO", {
-                year: "numeric",
-                month: "2-digit",
-                day: "2-digit",
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "—",
-      },
-      {
-        field: "fecha_actualizacion",
-        headerName: "Última actualización",
-        minWidth: 180,
-        flex: 0.8,
-        valueGetter: (_valor, fila) =>
-          fila.fecha_actualizacion
-            ? new Date(fila.fecha_actualizacion).toLocaleString("es-BO", {
-                year: "numeric",
-                month: "2-digit",
-                day: "2-digit",
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "—",
       },
     ],
     [],

@@ -1,6 +1,8 @@
 "use server";
 
 import { PERMISOS } from "../comun/constantes";
+import { obtenerUnidadesDeUsuario } from "../usuarios/services/servicio-usuarios";
+import { UnidadUsuarioResponse } from "../usuarios/tipos";
 import { ejecutarLectura } from "./services/accion-protegida";
 import {
   obtenerUsuarioPorCi,
@@ -107,4 +109,19 @@ export async function obtenerUsuarioPorCiAction(
   }
 
   return normalizarRespuesta(resultado.datos);
+}
+
+export async function obtenerMisUnidadesAction(): Promise<
+  | { ok: true; unidades: UnidadUsuarioResponse[] }
+  | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(
+    PERMISOS.usuarioVer,
+    ({ token, contexto }) =>
+      obtenerUnidadesDeUsuario(token, contexto.usuario.id),
+  );
+
+  return resultado.ok
+    ? { ok: true, unidades: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
 }

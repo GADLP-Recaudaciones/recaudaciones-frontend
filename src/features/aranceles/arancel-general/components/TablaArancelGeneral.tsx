@@ -1,44 +1,121 @@
 "use client";
 
-import { arancelGeneralSchema } from "../schemas/arancel-general.schema";
-
-import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GridColDef } from "@mui/x-data-grid";
+import { useRouter } from "next/navigation";
+import { MenuItem, TextField } from "@mui/material";
 
-import type { CampoFormulario } from "@/features/shared/crud/tipos";
+import type {
+  CampoFormulario,
+  OpcionSelect,
+} from "@/features/shared/crud/tipos";
 
 import { EtiquetaEstado } from "@/features/seguridad/comun/components/EtiquetaEstado";
 import { PERMISOS, RUTAS } from "@/features/seguridad/comun/constantes";
+import { useToast } from "@/common/components/ToastProvider";
 
 import type { ArancelGeneral } from "../tipos";
+import type { UnidadEjecutora } from "../../unidad-ejecutora/tipos";
+
+import { arancelGeneralSchema } from "../schemas/arancel-general.schema";
 
 import {
   actualizarArancelGeneralAction,
   cambiarEstadoArancelGeneralAction,
   crearArancelGeneralAction,
   listarArancelesGeneralesAction,
+  previewCodigoArancelGeneralAction,
 } from "../acciones";
-import { MenuItem, TextField } from "@mui/material";
+
+import { listarUnidadesEjecutorasAction } from "../../unidad-ejecutora/acciones";
+
 import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel";
 
 export function TablaArancelGeneral() {
   const router = useRouter();
+  const toast = useToast();
+
   const [filtroEstado, setFiltroEstado] = useState("TODOS");
+
+  // Opciones dinámicas de unidades ejecutoras.
+  const [opcionesUnidades, setOpcionesUnidades] = useState<OpcionSelect[]>([]);
+  const [cargandoUnidades, setCargandoUnidades] = useState(false);
+
+  const cargarUnidades = useCallback(
+    async (search = "") => {
+      setCargandoUnidades(true);
+
+      try {
+        const resultado = await listarUnidadesEjecutorasAction({
+          page: 1,
+          limit: 50,
+          search,
+          status: "ACTIVO",
+        });
+
+        if (!resultado.ok) {
+          toast.error(resultado.mensaje);
+          return;
+        }
+
+        setOpcionesUnidades(
+          resultado.pagina.items.map((unidad: UnidadEjecutora) => ({
+            valor: unidad.id,
+            etiqueta: `${unidad.codigo} - ${unidad.nombre}`,
+          })),
+        );
+      } catch {
+        toast.error("No fue posible cargar las unidades ejecutoras.");
+      } finally {
+        setCargandoUnidades(false);
+      }
+    },
+    [toast],
+  );
+
+  useEffect(() => {
+    const ejecutarCargaInicial = async () => {
+      await Promise.all([cargarUnidades()]);
+    };
+
+    void ejecutarCargaInicial();
+  }, [cargarUnidades]);
+
+  /**
+   * Campos del formulario.
+   * - `codigo` es solo lectura y se calcula con `previewAsync` al cambiar
+   *   la unidad ejecutora.
+   */
   const campos = useMemo<CampoFormulario[]>(
     () => [
       {
         nombre: "codigo",
         etiqueta: "Código",
-        requerido: true,
-        maxLength: 150,
-        soloNumeros: true,
+        soloLectura: true,
+        ayuda: "Se genera automáticamente al guardar.",
+        previewAsync: {
+          campoOrigen: "unidad_ejecutora_id",
+          calcular: async (unidadEjecutoraId: string): Promise<string> => {
+            const resultado =
+              await previewCodigoArancelGeneralAction(unidadEjecutoraId);
+            return resultado.ok ? resultado.datos.codigo : "";
+          },
+        },
       },
       {
         nombre: "nombre",
         etiqueta: "Nombre",
         requerido: true,
         maxLength: 150,
+      },
+      {
+        nombre: "unidad_ejecutora_id",
+        etiqueta: "Unidad ejecutora",
+        tipo: "select",
+        requerido: true,
+        opcionesDinamicas: true,
+        buscarOpciones: true,
+        placeholderBusqueda: "Buscar unidad ejecutora...",
       },
       {
         nombre: "descripcion",
@@ -69,6 +146,18 @@ export function TablaArancelGeneral() {
         headerName: "Descripción",
         minWidth: 300,
         flex: 1.5,
+        valueGetter: (_valor, fila) => fila.descripcion || "—",
+      },
+      {
+        field: "unidad_ejecutora",
+        headerName: "Unidad ejecutora",
+        minWidth: 250,
+        flex: 1,
+        sortable: false,
+        valueGetter: (_valor, fila) =>
+          fila.unidad_ejecutora
+            ? `${fila.unidad_ejecutora.codigo} - ${fila.unidad_ejecutora.nombre}`
+            : "—",
       },
       {
         field: "estado",
@@ -86,7 +175,7 @@ export function TablaArancelGeneral() {
         minWidth: 150,
         flex: 0.7,
         sortable: false,
-        valueFormatter: (value) => value || "—",
+        valueFormatter: (valor) => valor || "—",
       },
       {
         field: "_created_at",
@@ -94,8 +183,8 @@ export function TablaArancelGeneral() {
         minWidth: 180,
         flex: 0.8,
         sortable: false,
-        valueFormatter: (value) =>
-          value ? new Date(value).toLocaleString("es-BO") : "—",
+        valueFormatter: (valor) =>
+          valor ? new Date(valor).toLocaleString("es-BO") : "—",
       },
       {
         field: "_updated_at",
@@ -103,8 +192,8 @@ export function TablaArancelGeneral() {
         minWidth: 220,
         flex: 1,
         sortable: false,
-        valueFormatter: (value) =>
-          value ? new Date(value).toLocaleString("es-BO") : "—",
+        valueFormatter: (valor) =>
+          valor ? new Date(valor).toLocaleString("es-BO") : "—",
       },
     ],
     [],
@@ -115,6 +204,7 @@ export function TablaArancelGeneral() {
       cargar={listarArancelesGeneralesAction}
       esquema={arancelGeneralSchema}
       columnas={columnas}
+      campos={campos}
       filtrosDinamicos={(_parametros, actualizarFiltro) => (
         <TextField
           select
@@ -123,6 +213,7 @@ export function TablaArancelGeneral() {
           value={filtroEstado}
           onChange={(evento) => {
             const valor = evento.target.value;
+
             setFiltroEstado(valor);
 
             actualizarFiltro("status", valor === "TODOS" ? undefined : valor);
@@ -134,11 +225,11 @@ export function TablaArancelGeneral() {
           <MenuItem value="INACTIVO">Inactivos</MenuItem>
         </TextField>
       )}
-      campos={campos}
       valoresIniciales={(fila) => ({
+        codigo: fila?.codigo ?? "",
         nombre: fila?.nombre ?? "",
         descripcion: fila?.descripcion ?? "",
-        codigo: fila?.codigo ?? "",
+        unidad_ejecutora_id: fila?.unidad_ejecutora_id ?? "",
       })}
       crear={crearArancelGeneralAction}
       actualizar={actualizarArancelGeneralAction}
@@ -150,9 +241,18 @@ export function TablaArancelGeneral() {
       }}
       etiquetaCrear="Nuevo arancel general"
       etiquetaEntidad="arancel general"
-      searchPlaceholder="Buscar por nombre o descripción..."
+      searchPlaceholder="Buscar por código, nombre o descripción..."
       mostrarRefrescar
       ocultarEditar={(fila) => fila.estado === "INACTIVO"}
+      opcionesDinamicas={{
+        unidad_ejecutora_id: opcionesUnidades,
+      }}
+      cargandoOpciones={{
+        unidad_ejecutora_id: cargandoUnidades,
+      }}
+      onBuscarOpciones={{
+        unidad_ejecutora_id: cargarUnidades,
+      }}
       erroresServidorComoToast
       onVer={(fila) => {
         router.push(`${RUTAS.arancelGeneral}/${fila.id}`);

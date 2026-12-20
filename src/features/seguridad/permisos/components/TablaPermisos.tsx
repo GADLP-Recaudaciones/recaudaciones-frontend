@@ -113,7 +113,7 @@ export function TablaPermisos() {
           <EtiquetaEstado estado={parametros.row.estado} />
         ),
       },
-      {
+            {
         field: "responsable_creacion",
         headerName: "Creado por",
         minWidth: 150,
@@ -135,6 +135,13 @@ export function TablaPermisos() {
                 minute: "2-digit",
               })
             : "—",
+      },
+      {
+        field: "responsable_actualizacion",
+        headerName: "Actualizado por",
+        minWidth: 150,
+        flex: 0.8,
+        valueGetter: (_valor, fila) => fila.responsable_actualizacion ?? "—",
       },
       {
         field: "fecha_actualizacion",

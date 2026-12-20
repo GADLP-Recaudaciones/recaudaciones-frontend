@@ -150,3 +150,32 @@ export function obtenerArancelCalculoPorArancelDetalle(
     { token },
   );
 }
+
+export interface CalcularSwitchResponse {
+  monto_a_pagar: number;
+}
+
+export interface CalcularSwitchInput {
+  monto_contrato?: number;
+  monto_base?: number;
+  [key: string]: unknown;
+}
+
+export interface CalcularSwitchResponse {
+  monto_a_pagar: number;
+}
+
+export function calcularSwitchArancel(
+  token: string,
+  arancelDetalleId: string,
+  input: CalcularSwitchInput,
+): Promise<CalcularSwitchResponse> {
+  return solicitar<CalcularSwitchResponse>(
+    `/arancel-calculo/calcular-switch/${encodeURIComponent(arancelDetalleId)}`,
+    {
+      token,
+      method: "POST",
+      body: input,
+    },
+  );
+}

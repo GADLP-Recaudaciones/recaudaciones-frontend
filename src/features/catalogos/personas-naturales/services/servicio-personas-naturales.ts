@@ -1,7 +1,10 @@
 ﻿import "server-only";
 
 import { solicitar } from "@/lib/http/cliente-seguridad";
-import type { Pagina, ParametrosListado } from "@/features/seguridad/comun/tipos";
+import type {
+  Pagina,
+  ParametrosListado,
+} from "@/features/seguridad/comun/tipos";
 import type { PersonaNatural, PersonaNaturalDto } from "../tipos";
 
 async function listar<T>(
@@ -29,15 +32,25 @@ async function actualizar<TDto>(
   ruta: string,
   datos: Partial<TDto>,
 ): Promise<{ message: string }> {
-  return solicitar<{ message: string }>(ruta, { method: "PATCH", token, body: datos });
+  return solicitar<{ message: string }>(ruta, {
+    method: "PATCH",
+    token,
+    body: datos,
+  });
 }
 
-async function alternarEstado(token: string, ruta: string): Promise<{ message: string }> {
+async function alternarEstado(
+  token: string,
+  ruta: string,
+): Promise<{ message: string }> {
   return solicitar<{ message: string }>(ruta, { method: "PATCH", token });
 }
 
 /* --------------------------------------------------------- Personas naturales */
-export function listarPersonasNaturales(token: string, parametros: ParametrosListado) {
+export function listarPersonasNaturales(
+  token: string,
+  parametros: ParametrosListado,
+) {
   return listar<PersonaNatural>(
     token,
     "/catalogos/personas-naturales",
@@ -49,7 +62,16 @@ export function listarPersonasNaturales(token: string, parametros: ParametrosLis
 
 export function buscarPersonaNaturalPorDocumento(
   token: string,
-  parametros: { tipo_documento: string; numero_documento: string; complemento?: string; expedido?: string },
+  parametros: {
+    tipo_documento?: string;
+    numero_documento?: string;
+    complemento?: string;
+    expedido?: string;
+    fecha_nacimiento?: string;
+    nombres?: string;
+    apellido_paterno?: string;
+    apellido_materno?: string;
+  },
 ) {
   return solicitar<{ encontrada: boolean; persona: PersonaNatural[] }>(
     "/catalogos/personas-naturales/buscar",
@@ -58,11 +80,14 @@ export function buscarPersonaNaturalPorDocumento(
 }
 
 export function crearPersonaNatural(token: string, datos: PersonaNaturalDto) {
-  return solicitar<{ message: string; id: string }>("/catalogos/personas-naturales", {
-    method: "POST",
-    token,
-    body: datos,
-  });
+  return solicitar<{ message: string; id: string }>(
+    "/catalogos/personas-naturales",
+    {
+      method: "POST",
+      token,
+      body: datos,
+    },
+  );
 }
 export function actualizarPersonaNatural(
   token: string,
@@ -81,7 +106,3 @@ export function cambiarEstadoPersonaNatural(token: string, id: string) {
     `/catalogos/personas-naturales/${encodeURIComponent(id)}/estado`,
   );
 }
-
-
-
-

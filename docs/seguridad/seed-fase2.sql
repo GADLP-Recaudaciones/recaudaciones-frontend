@@ -69,6 +69,8 @@ BEGIN
     ('REQUISITO_GESTIONAR',         'Crear, editar y cambiar estado de requisitos.',   'ACTIVO', v_admin),
     ('UFV_VER',                     'Consultar valores UFV.',                         'ACTIVO', v_admin),
     ('UFV_GESTIONAR',               'Crear, editar, sincronizar y cambiar estado de UFV.', 'ACTIVO', v_admin),
+    ('MUNICIPIO_VER',               'Consultar municipios.',                              'ACTIVO', v_admin),
+    ('MUNICIPIO_GESTIONAR',         'Crear, editar y cambiar estado de municipios.',      'ACTIVO', v_admin),
     ('TIPO_TRAMITE_VER',            'Consultar tipos de trámite.',                    'ACTIVO', v_admin),
     ('TIPO_TRAMITE_GESTIONAR',      'Crear, editar y cambiar estado de tipos de trámite.', 'ACTIVO', v_admin),
     ('ARANCEL_GENERAL_VER',         'Consultar aranceles generales.',                 'ACTIVO', v_admin),
@@ -106,6 +108,7 @@ BEGIN
        OR p.codigo LIKE 'PERSONA\_JURIDICA\_%' ESCAPE '\'
        OR p.codigo LIKE 'REQUISITO\_%' ESCAPE '\'
        OR p.codigo LIKE 'UFV\_%' ESCAPE '\'
+       OR p.codigo LIKE 'MUNICIPIO\_%' ESCAPE '\'
        ))
     OR (m.codigo = 'ARANCELES' AND (
           p.codigo LIKE 'TIPO\_TRAMITE\_%' ESCAPE '\'

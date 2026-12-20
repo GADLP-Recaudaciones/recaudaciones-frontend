@@ -8,7 +8,7 @@ import type {
 import type {
   ArancelDetalle,
   ArancelDetalleDto,
-  ArancelDetalleIdResponse,
+  PreviewNroArancelResponse,
 } from "../tipos";
 
 interface Opcion {
@@ -162,8 +162,8 @@ export function opcionesArancelesDetalle(token: string): Promise<Opcion[]> {
 export function buscarArancelDetallePorId(
   token: string,
   id: string,
-): Promise<ArancelDetalleIdResponse> {
-  return solicitar<ArancelDetalleIdResponse>(
+): Promise<ArancelDetalleRelacionesResponse> {
+  return solicitar<ArancelDetalleRelacionesResponse>(
     `/arancel-detalle/${encodeURIComponent(id)}`,
     {
       token,
@@ -176,6 +176,7 @@ import type {
   ArancelDetalleRelacionItem,
   TipoRelacionArancel,
 } from "../tipos";
+import { ArancelDetalleRelacionesResponse } from "../arancel-detalle-relaciones.interface";
 
 /** Registrar relación entre aranceles. */
 export function crearRelacionArancelDetalle(
@@ -237,5 +238,14 @@ export function obtenerPadresPorHijo(
         ...(tipoRelacion ? { tipoRelacion } : {}),
       },
     },
+  );
+}
+export function previewNroArancelDetalle(
+  token: string,
+  arancelGeneralId: string,
+): Promise<PreviewNroArancelResponse> {
+  return solicitar<PreviewNroArancelResponse>(
+    `/arancel-detalle/preview-nro/${encodeURIComponent(arancelGeneralId)}`,
+    { token },
   );
 }

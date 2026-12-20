@@ -20,6 +20,7 @@ import { generarCodigo, normalizarCodigo } from "../utils/generar-codigo";
 import { PERMISOS } from "../../comun/constantes";
 import { EtiquetaEstado } from "../../comun/components/EtiquetaEstado";
 import { SelectorEstado } from "../../comun/components/SelectorEstado";
+import { textoOMa } from "../../comun/utilidades";
 
 import {
   actualizarUnidadOrganizacionalAction,
@@ -120,6 +121,12 @@ export function TablaUnidadesOrganizacionales() {
         resultado.pagina.items.map((unidad) => ({
           valor: unidad.id,
           etiqueta: `${unidad.codigo} - ${unidad.nombre}`,
+          nro_arancel: unidad.codigo,
+          descripcion: unidad.nombre,
+        } as OpcionSelect & {
+          nro_arancel?: string;
+          descripcion?: string;
+          grupo?: string;
         })),
       );
     } finally {
@@ -164,7 +171,7 @@ export function TablaUnidadesOrganizacionales() {
         headerName: "Creado por",
         minWidth: 150,
         flex: 0.8,
-        valueGetter: (_valor, fila) => fila.responsable_creacion ?? "—",
+        valueGetter: (_valor, fila) => textoOMa(fila.responsable_creacion),
       },
       {
         field: "fecha_creacion",
@@ -181,6 +188,13 @@ export function TablaUnidadesOrganizacionales() {
                 minute: "2-digit",
               })
             : "—",
+      },
+      {
+        field: "responsable_actualizacion",
+        headerName: "Actualizado por",
+        minWidth: 150,
+        flex: 0.8,
+        valueGetter: (_valor, fila) => textoOMa(fila.responsable_actualizacion),
       },
       {
         field: "fecha_actualizacion",

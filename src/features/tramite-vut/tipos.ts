@@ -1,8 +1,11 @@
-import type { ArancelGeneral, ArancelGeneralCompletoResponse } from '@/features/aranceles/arancel-general/tipos';
-import type { ArancelDetalle } from '@/features/aranceles/detalles/tipos';
-import type { Tramite } from '@/features/tramites/tipos';
-export type { TipoTramite, Tramite } from '@/features/tramites/tipos';
-export type { PagoVut } from './services/servicio-pago-vut';
+import type {
+  ArancelGeneral,
+  ArancelGeneralCompletoResponse,
+} from "@/features/aranceles/arancel-general/tipos";
+import type { ArancelDetalle } from "@/features/aranceles/detalles/tipos";
+import type { Tramite } from "@/features/tramites/tipos";
+export type { TipoTramite, Tramite } from "@/features/tramites/tipos";
+export type { PagoVut } from "./services/servicio-pago-vut";
 
 export interface AtencionVut {
   tramite: Tramite;
@@ -12,8 +15,21 @@ export interface AtencionVut {
     id: string;
     nro_arancel: string;
     descripcion: string;
-    monto: string | number | null;
-    monto_variable: boolean;
+    arancel_general?: string | null;
+    tarifa: {
+      id: string;
+      arancel_detalle_id: string;
+      vigente_desde: string;
+      vigente_hasta: string | null;
+      monto: string;
+      estado: string;
+      _created_at: string;
+      _updated_at: string | null;
+      _deleted_at: string | null;
+      _user_created: string;
+      _user_update: string | null;
+      _user_delete: string | null;
+    } | null;
   };
   requisitos: {
     id: string;
@@ -22,7 +38,7 @@ export interface AtencionVut {
     nombre: string;
     descripcion: string;
     orden: number;
-    estado_revision: 'PENDIENTE' | 'OBSERVADO' | 'VERIFICADO';
+    estado_revision: "PENDIENTE" | "OBSERVADO" | "VERIFICADO";
     observacion: string | null;
     adjuntos: AdjuntoVut[];
   }[];
@@ -60,6 +76,7 @@ export interface LineaLiquidacionVut {
   monto_base?: string | number | null;
   precio_unitario: string | number;
   sub_total?: string | number;
+  codigo_certificado?: string | null;
 }
 
 export interface ConceptoLiquidacionVut {
@@ -67,8 +84,13 @@ export interface ConceptoLiquidacionVut {
   nro_arancel: string;
   descripcion: string;
   arancel_general: string;
-  monto_variable: boolean;
-  monto: string | number;
+  tarifa: {
+    id: string;
+    vigente_desde: string;
+    vigente_hasta: string | null;
+    monto: string | number;
+    estado: string;
+  };
 }
 
 export type ResultadoLiquidacionVut =
@@ -96,6 +118,76 @@ export type ResultadoArancelSeleccionado =
   | { ok: false; mensaje: string };
 
 export type RespuestaCrearTramite =
-  | { ok: true; tramite: { id: string; nro_tramite: string; ingreso_tramite_id: string } }
+  | {
+      ok: true;
+      tramite: { id: string; nro_tramite: string; ingreso_tramite_id: string };
+    }
   | { ok: false; mensaje: string };
+export interface AtencionLiquidacionDetalleResumen {
+  id: string;
+  arancel_detalle_id: string;
+  nro_arancel: string | null;
+  descripcion: string | null;
+  cantidad: number;
+  precio_unitario: string;
+  subtotal: string;
+  codigo_certificado: string | null;
+}
 
+export interface AtencionLiquidacionResumen {
+  id: string;
+  nro_liquidacion: string;
+  fecha: string;
+  monto_total: string;
+  estado_liquidacion: string;
+  estado: string;
+  observacion: string | null;
+  detalles: AtencionLiquidacionDetalleResumen[];
+}
+
+export interface AtencionPagoResumen {
+  id: string;
+  monto: string;
+  moneda: string;
+  fecha: string;
+  nro_comprobante: string | null;
+  nro_transaccion: string | null;
+  tipo_pago: string;
+  estado_pago: string;
+  fecha_confirmacion: string | null;
+  nombre_pagador: string | null;
+  documento_pagador: string | null;
+  observacion: string | null;
+  motivo_rechazo: string | null;
+}
+
+export type EstadoAtencionResumen =
+  | "PENDIENTE_LIQUIDACION"
+  | "EN_CURSO"
+  | "CONCLUIDA";
+
+export interface AtencionResumenTramite {
+  ingreso_tramite_id: string;
+  fecha_ingreso: string;
+  estado_ingreso: string;
+  estado_atencion: EstadoAtencionResumen;
+  servicio: {
+    id: string;
+    nro_arancel: string;
+    descripcion: string;
+    arancel_general: string | null;
+  };
+  liquidacion: AtencionLiquidacionResumen | null;
+  pagos: AtencionPagoResumen[];
+  total_pagado: string;
+  saldo: string;
+}
+
+export interface AtencionesVutResponse {
+  tramite: Tramite;
+  atenciones: AtencionResumenTramite[];
+}
+
+export type ResultadoAtencionesVut =
+  | { ok: true; datos: AtencionesVutResponse }
+  | { ok: false; mensaje: string };

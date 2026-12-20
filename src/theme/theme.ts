@@ -34,10 +34,13 @@ export const theme = createTheme({
     divider: surfaces.border,
     background: { default: surfaces.page, paper: surfaces.paper },
   },
-  shape: { borderRadius: shape.radius },
+  // MUI multiplica los `borderRadius` numéricos de `sx` por este valor.
+  shape: { borderRadius: shape.base },
   typography: {
+    // La familia se resuelve en el equipo; no dependemos de una descarga
+    // externa para que el render sea el mismo en todas las estaciones.
     fontFamily:
-      'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      '"Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
     h4: { fontWeight: 700 },
     h5: { fontWeight: 700 },
     h6: { fontWeight: 700 },
@@ -46,13 +49,52 @@ export const theme = createTheme({
     button: { textTransform: "none", fontWeight: 700 },
   },
   components: {
-    MuiButton: { defaultProps: { disableElevation: true } },
-    MuiPaper: { defaultProps: { variant: "outlined" } },
+    MuiCssBaseline: {
+      styleOverrides: {
+        body: {
+          minWidth: 320,
+          backgroundColor: surfaces.page,
+          color: text.primary,
+        },
+        "::selection": {
+          backgroundColor: brand.primaryLight,
+          color: brand.primaryDark,
+        },
+        "a:focus-visible, button:focus-visible, [role='button']:focus-visible": {
+          outline: `3px solid ${feedback.info}`,
+          outlineOffset: 2,
+        },
+      },
+    },
+    MuiButton: {
+      defaultProps: { disableElevation: true },
+      styleOverrides: {
+        root: {
+          minHeight: 40,
+          borderRadius: shape.radiusSm,
+          paddingInline: 16,
+          transition:
+            "background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease",
+          "&.Mui-focusVisible": {
+            outline: `3px solid ${feedback.info}`,
+            outlineOffset: 2,
+          },
+        },
+        sizeSmall: { minHeight: 36, paddingInline: 12 },
+      },
+    },
+    MuiPaper: {
+      defaultProps: { variant: "outlined" },
+      styleOverrides: {
+        root: { borderColor: surfaces.border, borderRadius: shape.radius },
+      },
+    },
     MuiCard: {
       defaultProps: { variant: "outlined" },
       styleOverrides: {
         root: {
           borderColor: surfaces.border,
+          borderRadius: shape.radius,
           boxShadow: elevation.card,
         },
       },
@@ -60,23 +102,77 @@ export const theme = createTheme({
     MuiTextField: { defaultProps: { size: "small" } },
     MuiSelect: { defaultProps: { size: "small" } },
     MuiFormControl: { defaultProps: { size: "small" } },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          borderRadius: shape.radiusSm,
+          backgroundColor: surfaces.paper,
+          transition: "background-color 150ms ease, box-shadow 150ms ease",
+          "& .MuiOutlinedInput-notchedOutline": {
+            borderColor: surfaces.borderStrong,
+          },
+          "&:hover .MuiOutlinedInput-notchedOutline": {
+            borderColor: brand.primary,
+          },
+          "&.Mui-focused": {
+            boxShadow: `0 0 0 3px ${brand.primaryLight}`,
+          },
+        },
+      },
+    },
+    MuiFormLabel: {
+      styleOverrides: {
+        root: { color: text.secondary, fontWeight: 500 },
+      },
+    },
+    MuiFormHelperText: {
+      styleOverrides: {
+        root: { marginLeft: 2, lineHeight: 1.4 },
+      },
+    },
     MuiTableCell: {
       styleOverrides: {
         head: {
           fontWeight: 700,
           backgroundColor: surfaces.muted,
           color: text.primary,
+          whiteSpace: "nowrap",
+        },
+        root: { borderColor: surfaces.border, fontVariantNumeric: "tabular-nums" },
+      },
+    },
+    MuiChip: {
+      defaultProps: { size: "small" },
+      styleOverrides: {
+        // El dorado se mantiene en el borde; el texto usa una variante más
+        // oscura para cumplir contraste AA en etiquetas pequeñas.
+        colorSecondary: {
+          "&.MuiChip-outlined": {
+            color: brand.accentDark,
+            borderColor: brand.accent,
+          },
         },
       },
     },
-    MuiChip: { defaultProps: { size: "small" } },
     MuiDialog: {
       styleOverrides: {
-        paper: { borderRadius: shape.radiusLg },
+        paper: {
+          borderRadius: shape.radiusLg,
+          boxShadow: elevation.raised,
+        },
+      },
+    },
+    MuiAlert: {
+      styleOverrides: {
+        root: { borderRadius: shape.radiusSm, alignItems: "flex-start" },
+        message: { lineHeight: 1.5 },
       },
     },
     MuiTooltip: {
       defaultProps: { arrow: true },
+      styleOverrides: {
+        tooltip: { fontSize: 12, borderRadius: shape.radiusSm },
+      },
     },
     MuiListItemButton: {
       styleOverrides: {

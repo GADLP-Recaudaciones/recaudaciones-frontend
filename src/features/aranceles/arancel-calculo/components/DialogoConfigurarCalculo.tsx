@@ -6,20 +6,20 @@ import { Tooltip, IconButton } from "@mui/material";
 import SettingsIcon from "@mui/icons-material/Settings";
 
 import { useToast } from "@/common/components/ToastProvider";
-import { DialogoFormularioArancel } from "../../comun/components/DialogoFormularioArancel";
-
-import type {
-  CampoFormulario,
-  ValorFormulario,
-} from "../../comun/components/tipos";
-
+import { ValorCalculo } from "../tipos-calculo";
+import { DialogoFormularioCalculo } from "./DialogoFormularioArancelCalculo";
 import {
   crearArancelCalculoAction,
   tieneConfiguracionArancelAction,
 } from "../acciones";
 
-import { arancelCalculoSchema } from "../schemas/arancel-calculo.schema";
 import { RUTAS } from "@/features/seguridad/comun/constantes";
+import {
+  construirConfiguracion,
+  obtenerCamposCalculo,
+  valoresInicialesCalculo,
+  type TipoCalculo,
+} from "./plantillas-calculo";
 
 interface Props {
   arancelDetalleId: string;
@@ -32,28 +32,25 @@ export function DialogoConfigurarCalculo({ arancelDetalleId }: Props) {
   const [abierto, setAbierto] = useState(false);
   const [verificando, setVerificando] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [tipoCalculo, setTipoCalculo] =
+    useState<TipoCalculo>("PROTOCOLIZACION");
 
-  const campos = useMemo<CampoFormulario[]>(
-    () => [
-      {
-        nombre: "nombre",
-        etiqueta: "Nombre de configuración",
-        requerido: true,
-        maxLength: 150,
-      },
-      {
-        nombre: "vigencia_desde",
-        etiqueta: "Vigente desde",
-        tipo: "date",
-        requerido: true,
-      },
-      {
-        nombre: "vigencia_hasta",
-        etiqueta: "Vigente hasta",
-        tipo: "date",
-      },
-    ],
-    [],
+  const campos = useMemo(
+    () => obtenerCamposCalculo(tipoCalculo),
+    [tipoCalculo],
+  );
+
+  const valoresIniciales = useMemo(
+    () => ({
+      arancel_detalle_id: arancelDetalleId,
+      nombre: "",
+      vigencia_desde: "",
+      vigencia_hasta: "",
+      origen_calculo: "SISTEMA",
+      tipo_calculo: tipoCalculo,
+      ...valoresInicialesCalculo(tipoCalculo, null),
+    }),
+    [arancelDetalleId, tipoCalculo],
   );
 
   const verificarConfiguracion = async () => {
@@ -82,13 +79,17 @@ export function DialogoConfigurarCalculo({ arancelDetalleId }: Props) {
     }
   };
 
-  const guardar = async (valores: Record<string, ValorFormulario>) => {
+  const guardar = async (valores: Record<string, ValorCalculo>) => {
     setGuardando(true);
 
     try {
+      const configuracion = construirConfiguracion(tipoCalculo, valores);
+
       const resultado = await crearArancelCalculoAction({
         ...valores,
         arancel_detalle_id: arancelDetalleId,
+        tipo_calculo: tipoCalculo,
+        configuracion: JSON.stringify(configuracion),
       });
 
       if (!resultado.ok) {
@@ -126,22 +127,21 @@ export function DialogoConfigurarCalculo({ arancelDetalleId }: Props) {
         </span>
       </Tooltip>
 
-      <DialogoFormularioArancel
+      <DialogoFormularioCalculo
         abierto={abierto}
         titulo="Configurar cálculo de detalle"
         campos={campos}
-        valoresIniciales={{
-          arancel_detalle_id: arancelDetalleId,
-          nombre: "",
-          vigencia_desde: "",
-          vigencia_hasta: "",
-        }}
+        valoresIniciales={valoresIniciales}
         guardando={guardando}
         error={null}
-        esquema={arancelCalculoSchema}
         textoGuardar="Crear configuración"
         onCerrar={() => setAbierto(false)}
         onGuardar={guardar}
+        onCambioCampo={(nombre, valor) => {
+          if (nombre === "tipo_calculo") {
+            setTipoCalculo(valor as TipoCalculo);
+          }
+        }}
       />
     </>
   );

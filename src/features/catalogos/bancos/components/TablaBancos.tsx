@@ -115,9 +115,10 @@ export function TablaBancos() {
       actualizar={actualizarBancoAction}
       cambiarEstado={cambiarEstadoBancoAction}
       permisos={{
-        crear: PERMISOS.bancoGestionar,
-        editar: PERMISOS.bancoGestionar,
-        estado: PERMISOS.bancoGestionar,
+        crear: PERMISOS.bancoCrear,
+        editar: PERMISOS.bancoEditar,
+        activar: PERMISOS.bancoActivar,
+        desactivar: PERMISOS.bancoEliminar,
       }}
       etiquetaCrear="Nuevo banco"
       etiquetaEntidad="banco"

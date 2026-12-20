@@ -25,4 +25,6 @@ export const muebleSchema = z.object({
   potencia_motor: numeroOpcional("La potencia del motor", { min: 0 }),
   cilindrada: numeroOpcional("La cilindrada", { min: 0 }),
   procedencia: textoOpcional("La procedencia", 120),
+  tipo_casco: textoOpcional("El tipo de casco", 50),
+  tipo_vehiculo: textoOpcional("El tipo de vehículo", 50),
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import {
   Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography,
 } from "@mui/material";
@@ -35,9 +35,17 @@ export function ConfirmDialog({
   confirmLabel = "Eliminar", confirmColor = "error", maxWidth = "xs",
   loading, onCancel, onConfirm,
 }: Props) {
+  const titleId = useId();
+
   return (
-    <Dialog open={open} onClose={onCancel} maxWidth={maxWidth} fullWidth>
-      <DialogTitle>{title}</DialogTitle>
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      maxWidth={maxWidth}
+      fullWidth
+      aria-labelledby={titleId}
+    >
+      <DialogTitle id={titleId}>{title}</DialogTitle>
       <DialogContent>
         {typeof message === "string" ? (
           <Typography variant="body2">{message}</Typography>
@@ -46,7 +54,9 @@ export function ConfirmDialog({
         )}
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 2 }}>
-        <Button onClick={onCancel} color="inherit">Cancelar</Button>
+        <Button onClick={onCancel} color="inherit" disabled={loading}>
+          Cancelar
+        </Button>
         <LoadingButton
           onClick={onConfirm}
           loading={loading}

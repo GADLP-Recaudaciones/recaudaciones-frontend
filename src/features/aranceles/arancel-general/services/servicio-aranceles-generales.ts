@@ -5,10 +5,13 @@ import type {
   Pagina,
   ParametrosListado,
 } from "@/features/seguridad/comun/tipos";
+
 import type {
+  ArancelesGeneralesPorUnidadesResponse,
   ArancelGeneral,
   ArancelGeneralCompletoResponse,
   ArancelGeneralDto,
+  PreviewCodigoResponse,
 } from "../tipos";
 
 interface Opcion {
@@ -16,10 +19,19 @@ interface Opcion {
   etiqueta: string;
 }
 
+interface ParametrosArancelGeneral extends ParametrosListado {
+  status?: "TODOS" | "ACTIVO" | "INACTIVO";
+  startDate?: string;
+  endDate?: string;
+  unidad_ejecutora_id?: string;
+  nombre?: string;
+  codigo?: string;
+}
+
 async function listar<T>(
   token: string,
   ruta: string,
-  parametros: ParametrosListado,
+  parametros: ParametrosArancelGeneral,
   sortBy = "_created_at",
   sortOrder: "ASC" | "DESC" = "DESC",
 ): Promise<Pagina<T>> {
@@ -30,6 +42,11 @@ async function listar<T>(
       limit: parametros.limit ?? 10,
       search: parametros.search,
       status: parametros.status ?? "TODOS",
+      startDate: parametros.startDate,
+      endDate: parametros.endDate,
+      unidad_ejecutora_id: parametros.unidad_ejecutora_id,
+      nombre: parametros.nombre,
+      codigo: parametros.codigo,
       sortBy:
         parametros.sortBy === "createdAt"
           ? "_created_at"
@@ -102,7 +119,7 @@ async function opciones<T>(
 
 export function listarArancelesGenerales(
   token: string,
-  parametros: ParametrosListado,
+  parametros: ParametrosArancelGeneral,
 ) {
   return listar<ArancelGeneral>(token, "/arancel-general", parametros);
 }
@@ -132,9 +149,7 @@ export function obtenerArancelGeneralPorId(
 ): Promise<ArancelGeneralCompletoResponse> {
   return solicitar<ArancelGeneralCompletoResponse>(
     `/arancel-general/${encodeURIComponent(id)}`,
-    {
-      token,
-    },
+    { token },
   );
 }
 
@@ -147,4 +162,29 @@ export function opcionesArancelesGenerales(token: string): Promise<Opcion[]> {
     valor: arancel.id,
     etiqueta: arancel.nombre,
   }));
+}
+
+export function listarArancelesGeneralesPorUnidades(
+  token: string,
+  unidadesIds: string[],
+): Promise<ArancelesGeneralesPorUnidadesResponse> {
+  return solicitar<ArancelesGeneralesPorUnidadesResponse>(
+    "/arancel-general/por-unidades-organizacionales",
+    {
+      token,
+      query: {
+        unidadesIds: unidadesIds.join(","),
+      },
+    },
+  );
+}
+
+export function previewCodigoArancelGeneral(
+  token: string,
+  unidadEjecutoraId: string,
+): Promise<PreviewCodigoResponse> {
+  return solicitar<PreviewCodigoResponse>(
+    `/arancel-general/preview-codigo/${encodeURIComponent(unidadEjecutoraId)}`,
+    { token },
+  );
 }

@@ -20,7 +20,7 @@ import type { ModuloNavegacion } from "../../modulos/tipos";
  * Persistencia de la sesión en cookies httpOnly.
  *
  * Estrategia:
- * - `recaudacion_session` guarda el JWT del backend (nunca legible por JS).
+ * - `recaudacion_session` guarda el JWT del backend comprimido y nunca legible por JS.
  * - `recaudacion_session_contexto` guarda un JWT con el contexto comprimido
  *   y firmado con el JWT como clave HMAC. Así se reduce el tamaño de la cookie
  *   y el contexto sigue atado al token, sin requerir otro secreto.
@@ -43,6 +43,26 @@ function opcionesCookie(expira: Date) {
 /** Clave HMAC derivada del JWT del backend. */
 function claveDesdeToken(token: string): Uint8Array {
   return new TextEncoder().encode(token);
+}
+
+const PREFIJO_TOKEN_COMPRIMIDO = "z1.";
+
+/** Comprime el JWT antes de escribirlo para respetar el límite de tamaño de cookies. */
+function comprimirTokenParaCookie(token: string): string {
+  const comprimido = deflateRawSync(Buffer.from(token, "utf8")).toString("base64url");
+  return `${PREFIJO_TOKEN_COMPRIMIDO}${comprimido}`;
+}
+
+/** Recupera JWTs comprimidos nuevos y acepta cookies JWT sin comprimir de sesiones previas. */
+function leerTokenDeCookie(valor: string): string | null {
+  if (!valor.startsWith(PREFIJO_TOKEN_COMPRIMIDO)) return valor;
+  try {
+    return inflateRawSync(
+      Buffer.from(valor.slice(PREFIJO_TOKEN_COMPRIMIDO.length), "base64url"),
+    ).toString("utf8");
+  } catch {
+    return null;
+  }
 }
 
 /** Verifica que el payload firmado tenga la forma esperada. */
@@ -73,6 +93,18 @@ function esContextoValido(valor: unknown): valor is ContextoSesion {
       );
     });
 
+  const rolActivoValido =
+    datos.rol_activo_id === undefined ||
+    datos.rol_activo_id === null ||
+    (typeof datos.rol_activo_id === "string" &&
+      Array.isArray(datos.roles) &&
+      datos.roles.some(
+        (rol) =>
+          typeof rol === "object" &&
+          rol !== null &&
+          (rol as Record<string, unknown>).id === datos.rol_activo_id,
+      ));
+
   const permisosValidos =
     Array.isArray(datos.permisos) &&
     datos.permisos.every((permiso) => typeof permiso === "string");
@@ -92,6 +124,7 @@ function esContextoValido(valor: unknown): valor is ContextoSesion {
 
   return (
     rolesValidos &&
+    rolActivoValido &&
     permisosValidos &&
     modulosValidos &&
     (datos.sesion_id === null || typeof datos.sesion_id === "string") &&
@@ -144,7 +177,16 @@ async function verificarContexto(
     const contexto = valorContexto;
     if (!esContextoValido(contexto)) return null;
     if (new Date(contexto.expira_en).getTime() <= Date.now()) return null;
-    return contexto;
+    return {
+      ...contexto,
+      usuario: {
+        ...contexto.usuario,
+        sucursal: contexto.usuario.sucursal ?? null,
+        ventanilla: contexto.usuario.ventanilla ?? null,
+      },
+      rol_activo_id:
+        contexto.rol_activo_id ?? contexto.roles[0]?.id ?? null,
+    };
   } catch {
     return null;
   }
@@ -157,7 +199,8 @@ async function verificarContexto(
  */
 export async function leerSesion(): Promise<SesionServidor | null> {
   const store = await cookies();
-  const token = store.get(COOKIE_TOKEN)?.value;
+  const tokenGuardado = store.get(COOKIE_TOKEN)?.value;
+  const token = tokenGuardado ? leerTokenDeCookie(tokenGuardado) : null;
   const firmado = store.get(COOKIE_CONTEXTO)?.value;
   if (!token || !firmado) return null;
 
@@ -203,7 +246,7 @@ export async function guardarSesion(
   const firmado = await firmarContexto(contexto, token);
 
   const store = await cookies();
-  store.set(COOKIE_TOKEN, token, opciones);
+  store.set(COOKIE_TOKEN, comprimirTokenParaCookie(token), opciones);
   store.set(COOKIE_CONTEXTO, firmado, opciones);
 }
 
@@ -212,7 +255,8 @@ export async function actualizarContexto(
   contexto: ContextoSesion,
 ): Promise<void> {
   const store = await cookies();
-  const token = store.get(COOKIE_TOKEN)?.value;
+  const tokenGuardado = store.get(COOKIE_TOKEN)?.value;
+  const token = tokenGuardado ? leerTokenDeCookie(tokenGuardado) : null;
   if (!token) return;
 
   const expira = new Date(contexto.expira_en);
@@ -234,6 +278,7 @@ export async function borrarSesion(): Promise<void> {
 export function construirContexto(datos: {
   usuario: UsuarioSesion;
   roles: RolSesion[];
+  rolActivoId: string | null;
   permisos: string[];
   modulos: ModuloNavegacion[];
   sesionId: string | null;
@@ -243,6 +288,7 @@ export function construirContexto(datos: {
     v: 1,
     usuario: datos.usuario,
     roles: datos.roles,
+    rol_activo_id: datos.rolActivoId,
     permisos: datos.permisos,
     modulos: datos.modulos,
     sesion_id: datos.sesionId,

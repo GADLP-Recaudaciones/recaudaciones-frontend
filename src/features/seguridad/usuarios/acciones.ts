@@ -1,24 +1,36 @@
 "use server";
 
 import { PERMISOS, RUTAS } from "../comun/constantes";
-import type { ParametrosListado, ResultadoAccion, ResultadoListado } from "../comun/tipos";
-import { ejecutarAccion, ejecutarLectura } from "../auth/services/accion-protegida";
+import type {
+  ParametrosListado,
+  ResultadoAccion,
+  ResultadoListado,
+} from "../comun/tipos";
+import {
+  ejecutarAccion,
+  ejecutarLectura,
+} from "../auth/services/accion-protegida";
 import type {
   ActualizarUsuarioDto,
   CrearUsuarioDto,
+  ReasignarVentanillaDto,
   RolDeUsuario,
+  UnidadUsuarioResponse,
   UsuarioSeguridad,
 } from "./tipos";
 import {
   actualizarUsuario,
-  asignarRolesAUsuario,
   cambiarEstadoUsuario,
   crearUsuario,
-  desactivarRolesDeUsuario,
   listarUsuarios,
+  listarUsuariosPorSucursal,
   obtenerRolesDeUsuario,
+  reemplazarRolesDeUsuario,
+  obtenerUnidadesDeUsuario,
+  reasignarVentanilla,
 } from "./services/servicio-usuarios";
 import { listarRoles } from "../roles/services/servicio-roles";
+import { listarSucursalesActivasAction } from "@/features/catalogos/sucursales/acciones";
 
 /**
  * Módulo: Seguridad / Usuarios
@@ -60,7 +72,10 @@ export async function crearUsuarioAction(
     };
   }
   if (!email || !ci) {
-    return { ok: false, mensaje: "El correo electrónico y la CI son obligatorios." };
+    return {
+      ok: false,
+      mensaje: "El correo electrónico y la CI son obligatorios.",
+    };
   }
 
   return ejecutarAccion(
@@ -125,7 +140,9 @@ export async function cambiarEstadoUsuarioAction(
 /** Roles asignados, para precargar el diálogo de gestión. */
 export async function obtenerRolesDeUsuarioAction(
   usuarioId: string,
-): Promise<{ ok: true; roles: RolDeUsuario[] } | { ok: false; mensaje: string }> {
+): Promise<
+  { ok: true; roles: RolDeUsuario[] } | { ok: false; mensaje: string }
+> {
   const resultado = await ejecutarLectura(PERMISOS.usuarioVer, ({ token }) =>
     obtenerRolesDeUsuario(token, usuarioId),
   );
@@ -138,14 +155,16 @@ export async function obtenerRolesDeUsuarioAction(
 export async function listarRolesDisponiblesAction(): Promise<
   { ok: true; roles: RolDeUsuario[] } | { ok: false; mensaje: string }
 > {
-  const resultado = await ejecutarLectura(PERMISOS.usuarioAsignarRol, ({ token }) =>
-    listarRoles(token, {
-      page: 1,
-      limit: 100,
-      status: "ACTIVO",
-      sortBy: "codigo",
-      sortOrder: "ASC",
-    }),
+  const resultado = await ejecutarLectura(
+    PERMISOS.usuarioAsignarRol,
+    ({ token }) =>
+      listarRoles(token, {
+        page: 1,
+        limit: 100,
+        status: "ACTIVO",
+        sortBy: "codigo",
+        sortOrder: "ASC",
+      }),
   );
 
   if (!resultado.ok) return { ok: false, mensaje: resultado.mensaje };
@@ -161,31 +180,80 @@ export async function listarRolesDisponiblesAction(): Promise<
 }
 
 /**
- * Aplica el diferencial de roles de un usuario.
- *
- * El backend no ofrece una operación atómica de reemplazo: se asignan los
- * nuevos y luego se desactivan los retirados. Si el primer paso falla, no
- * se ejecuta el segundo y la UI informa el error.
+ * Reemplaza el conjunto de roles de un usuario en una única transacción.
  */
 export async function guardarRolesDeUsuarioAction(
   usuarioId: string,
-  agregar: string[],
-  quitar: string[],
+  roles: string[],
 ): Promise<ResultadoAccion> {
-  if (agregar.length === 0 && quitar.length === 0) {
-    return { ok: true, mensaje: "No hay cambios en los roles." };
-  }
-
   return ejecutarAccion(
     PERMISOS.usuarioAsignarRol,
     async ({ token }) => {
-      if (agregar.length > 0) {
-        await asignarRolesAUsuario(token, usuarioId, agregar);
-      }
-      if (quitar.length > 0) {
-        await desactivarRolesDeUsuario(token, usuarioId, quitar);
-      }
-      return "Roles del usuario actualizados correctamente.";
+      const respuesta = await reemplazarRolesDeUsuario(token, usuarioId, roles);
+      return (
+        respuesta.message || "Roles del usuario actualizados correctamente."
+      );
+    },
+    [RUTAS.usuarios],
+  );
+}
+
+/**
+ * Unidades organizacionales del usuario (relación N:N).
+ *
+ * Todas las unidades viven en la tabla puente
+ * `seguridad.usuario_unidad_organizacional`. No existe unidad
+ * principal ni secundaria.
+ */
+export async function obtenerUnidadesDeUsuarioAction(
+  usuarioId: string,
+): Promise<
+  | { ok: true; unidades: UnidadUsuarioResponse[] }
+  | { ok: false; mensaje: string }
+> {
+  const resultado = await ejecutarLectura(PERMISOS.usuarioVer, ({ token }) =>
+    obtenerUnidadesDeUsuario(token, usuarioId),
+  );
+
+  return resultado.ok
+    ? { ok: true, unidades: resultado.datos }
+    : { ok: false, mensaje: resultado.mensaje };
+}
+
+/**
+ * Sucursales activas para selects del formulario de usuarios.
+ * Reutiliza la acción del módulo de sucursales para no duplicar.
+ */
+export async function listarSucursalesParaUsuarioAction(): Promise<
+  | { ok: true; opciones: { valor: string; etiqueta: string }[] }
+  | { ok: false; mensaje: string }
+> {
+  return listarSucursalesActivasAction();
+}
+
+/**
+ * Reasigna sucursal y ventanilla de un usuario (supervisores).
+ * Usa el permiso de edición de usuarios.
+ */
+export async function reasignarVentanillaAction(
+  usuarioId: string,
+  datos: ReasignarVentanillaDto,
+): Promise<ResultadoAccion> {
+  if (!texto(usuarioId)) {
+    return { ok: false, mensaje: "Usuario no válido." };
+  }
+  if (!datos.sucursal_id) {
+    return { ok: false, mensaje: "Debe seleccionar una sucursal." };
+  }
+
+  return ejecutarAccion(
+    PERMISOS.usuarioEditar,
+    async ({ token }) => {
+      const respuesta = await reasignarVentanilla(token, usuarioId, {
+        sucursal_id: datos.sucursal_id,
+        ventanilla: texto(datos.ventanilla) || null,
+      });
+      return respuesta.message || "Ventanilla reasignada correctamente.";
     },
     [RUTAS.usuarios],
   );

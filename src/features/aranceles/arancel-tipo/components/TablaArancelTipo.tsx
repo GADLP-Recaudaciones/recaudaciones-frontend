@@ -27,7 +27,7 @@ import { TablaRecursoArancel } from "../../comun/components/TablaRecursoArancel"
  */
 export enum GrupoTipoArancel {
   TRIBUTARIA = "TRIBUTARIA",
-  TRAMITES_VUT = "TRAMITES_VUT",
+  TRAMITES_ARANCELES = "ARANCELES",
   MINERIA = "MINERIA",
 }
 
@@ -51,8 +51,8 @@ const GRUPOS_ARANCEL = [
     etiqueta: "Tributaria",
   },
   {
-    valor: GrupoTipoArancel.TRAMITES_VUT,
-    etiqueta: "Trámites VUT",
+    valor: GrupoTipoArancel.TRAMITES_ARANCELES,
+    etiqueta: "Trámites Aranceles",
   },
   {
     valor: GrupoTipoArancel.MINERIA,

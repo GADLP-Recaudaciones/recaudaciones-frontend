@@ -5,8 +5,10 @@ import type { Pagina, ParametrosListado } from "../../comun/tipos";
 import type {
   ActualizarUsuarioDto,
   CrearUsuarioDto,
+  ReasignarVentanillaDto,
   RolDeUsuario,
   RolesDeUsuario,
+  UnidadUsuarioResponse,
   UsuarioSeguridad,
 } from "../tipos";
 
@@ -22,6 +24,8 @@ import type {
 export interface ParametrosUsuarios extends ParametrosListado {
   /** Por defecto se muestran activos e inactivos. */
   status?: ParametrosListado["status"];
+  /** Filtra por sucursal (opcional). */
+  sucursal_id?: string;
 }
 
 /** Lista usuarios con búsqueda, orden y paginación. */
@@ -38,6 +42,7 @@ export async function listarUsuarios(
       sortBy: parametros.sortBy ?? "createdAt",
       sortOrder: parametros.sortOrder ?? "DESC",
       status: parametros.status ?? "TODOS",
+      sucursal_id: parametros.sucursal_id,
     },
   });
 }
@@ -88,6 +93,21 @@ export async function cambiarEstadoUsuario(
   );
 }
 
+/**
+ * Reasigna sucursal y ventanilla de un usuario.
+ * Endpoint orientado a supervisores.
+ */
+export async function reasignarVentanilla(
+  token: string,
+  id: string,
+  datos: ReasignarVentanillaDto,
+): Promise<{ message: string }> {
+  return solicitar<{ message: string }>(
+    `/usuarios/${encodeURIComponent(id)}/reasignar-ventanilla`,
+    { method: "PATCH", token, body: datos },
+  );
+}
+
 /** Roles activos asignados a un usuario. */
 export async function obtenerRolesDeUsuario(
   token: string,
@@ -121,5 +141,48 @@ export async function desactivarRolesDeUsuario(
   return solicitar<{ message: string }>(
     `/usuario-rol/usuario/${encodeURIComponent(usuarioId)}/desactivar-roles`,
     { method: "PATCH", token, body: { roles } },
+  );
+}
+
+/** Reemplaza en una sola operación el conjunto completo de roles del usuario. */
+export async function reemplazarRolesDeUsuario(
+  token: string,
+  usuarioId: string,
+  roles: string[],
+): Promise<{ message: string }> {
+  return solicitar<{ message: string }>(
+    `/usuario-rol/usuario/${encodeURIComponent(usuarioId)}/roles`,
+    { method: "PUT", token, body: { roles } },
+  );
+}
+
+/**
+ * Unidades organizacionales del usuario (relación N:N).
+ *
+ * Todas provienen de la tabla puente `usuario_unidad_organizacional`.
+ * No existe unidad principal ni secundaria.
+ */
+export async function obtenerUnidadesDeUsuario(
+  token: string,
+  usuarioId: string,
+): Promise<UnidadUsuarioResponse[]> {
+  return solicitar<UnidadUsuarioResponse[]>(
+    `/usuario-unidad-organizacional/usuario/${encodeURIComponent(usuarioId)}`,
+    { token },
+  );
+}
+
+/**
+ * Usuarios activos de una sucursal.
+ *
+ * Endpoint de solo lectura, usado en el detalle de sucursal.
+ */
+export async function listarUsuariosPorSucursal(
+  token: string,
+  sucursalId: string,
+): Promise<UsuarioSeguridad[]> {
+  return solicitar<UsuarioSeguridad[]>(
+    `/usuarios/sucursal/${encodeURIComponent(sucursalId)}`,
+    { token },
   );
 }

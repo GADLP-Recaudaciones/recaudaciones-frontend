@@ -1,7 +1,4 @@
-import Link from "next/link";
-
-import { Box, Button, Stack } from "@mui/material";
-import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { Box, Stack } from "@mui/material";
 
 import { PageHeader } from "@/common/components/PageHeader";
 import { PERMISOS } from "@/features/seguridad/comun/constantes";
@@ -9,6 +6,7 @@ import { exigirPermiso } from "@/features/seguridad/auth/services/guardias";
 
 import { DetalleArancel } from "@/features/aranceles/detalles/components/ArancelDetalle";
 import { buscarArancelDetallePorIdAction } from "@/features/aranceles/detalles/acciones";
+import { BotonVolver } from "@/features/aranceles/comun/components/BotonVolver";
 
 interface Props {
   params: Promise<{
@@ -37,11 +35,7 @@ export default async function ArancelDetallePage({ params }: Props) {
       />
 
       <Box>
-        <Link href="/arancel/detalle">
-          <Button variant="outlined" startIcon={<ArrowBackIcon />}>
-            Volver a detalles de arancel
-          </Button>
-        </Link>
+        <BotonVolver />
       </Box>
 
       {resultado.ok ? (

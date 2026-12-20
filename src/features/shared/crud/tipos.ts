@@ -1,4 +1,3 @@
-
 /**
  * Módulo: Común / CRUD
  * Archivo: tipos.ts
@@ -105,5 +104,7 @@ export interface CampoFormulario {
 export interface PermisosRecurso {
   crear: string;
   editar: string;
-  estado: string;
+  estado?: string;
+  activar?: string;
+  desactivar?: string;
 }

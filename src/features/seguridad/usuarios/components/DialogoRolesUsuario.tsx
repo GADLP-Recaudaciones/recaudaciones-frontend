@@ -26,9 +26,8 @@ import {
  * Módulo: Seguridad / Usuarios
  * Archivo: DialogoRolesUsuario.tsx
  *
- * Asigna y retira roles de un usuario mediante diferencial:
- * - roles marcados que no tenía → se asignan,
- * - roles desmarcados que tenía → se desactivan.
+ * Permite seleccionar varios roles y guardar el conjunto completo en una
+ * única operación atómica.
  */
 export function DialogoRolesUsuario({
   usuario,
@@ -112,15 +111,19 @@ export function DialogoRolesUsuario({
 
   const guardar = async () => {
     if (!usuario) return;
-    const agregar = [...seleccion].filter((id) => !originales.has(id));
-    const quitar = [...originales].filter((id) => !seleccion.has(id));
+    const sinCambios =
+      seleccion.size === originales.size &&
+      [...seleccion].every((id) => originales.has(id));
+    if (sinCambios) {
+      toast.info("No hay cambios en los roles.");
+      return;
+    }
 
     setGuardando(true);
     setError(null);
     const resultado = await guardarRolesDeUsuarioAction(
       usuario.id,
-      agregar,
-      quitar,
+      [...seleccion],
     );
     setGuardando(false);
 
@@ -156,8 +159,8 @@ export function DialogoRolesUsuario({
       }
     >
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Los permisos efectivos del usuario son la unión de los permisos de sus
-        roles activos.
+        El usuario puede tener varios roles asignados y elegir cuál usar desde
+        el menú de su cuenta.
       </Typography>
 
       {error ? (

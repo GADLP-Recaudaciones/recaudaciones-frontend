@@ -1,5 +1,5 @@
 /**
- * Tokens de diseño del sistema de viáticos.
+ * Tokens de diseño de SIGAF-GADLP, Sistema Integral de Gestión Administrativa y Financiera.
  *
  * Todo el color, el radio y la sombra del módulo sale de acá: antes había
  * gradientes y códigos hexadecimales repetidos dentro de `DataTable`, del shell
@@ -14,6 +14,7 @@ export const brand = {
   primaryContrast: "#FFFFFF",
   accent: "#B48B28",
   accentDark: "#8E6C1C",
+  accentDeep: "#6F5414",
   accentLight: "#FBF3DF",
 } as const;
 
@@ -35,7 +36,7 @@ export const text = {
 export const feedback = {
   success: "#1E7A46",
   successLight: "#E6F4EC",
-  warning: "#B26A00",
+  warning: "#9A5B00",
   warningLight: "#FDF2E2",
   error: "#B3261E",
   errorLight: "#FBEAE8",
@@ -49,10 +50,22 @@ export const gradients = {
   soft: `linear-gradient(180deg, ${surfaces.paper} 0%, ${surfaces.muted} 100%)`,
 } as const;
 
+/**
+ * `base` es la unidad que MUI multiplica en las propiedades `borderRadius`
+ * numéricas de `sx` (por ejemplo, 2 = 12 px). Los radios concretos se usan en
+ * los overrides del tema y en componentes que necesitan un valor explícito.
+ */
 export const shape = {
-  radius: 10,
-  radiusSm: 6,
+  base: 6,
+  radius: 12,
+  radiusSm: 8,
   radiusLg: 16,
+} as const;
+
+export const layout = {
+  contentMax: 1680,
+  pageGutter: { xs: 1.5, sm: 2.5, lg: 3 },
+  sectionGap: { xs: 2, md: 2.5 },
 } as const;
 
 export const elevation = {
@@ -109,6 +122,21 @@ const COLORES_ESTADO: Record<
     color: text.secondary,
     background: surfaces.muted,
     label: "Pendiente",
+  },
+  PAGADO: {
+    color: feedback.success,
+    background: feedback.successLight,
+    label: "Pagado",
+  },
+  CONFIRMADO: {
+    color: feedback.success,
+    background: feedback.successLight,
+    label: "Confirmado",
+  },
+  EN_VERIFICACION: {
+    color: feedback.warning,
+    background: feedback.warningLight,
+    label: "En verificación",
   },
   EN_REVISION: {
     color: feedback.info,
